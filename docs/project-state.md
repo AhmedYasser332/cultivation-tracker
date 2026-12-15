@@ -2,10 +2,13 @@
 
 > **Managed by Start-From-Scratch Plugin.** Authoritative approvals, hashes, and policies are stored outside the workspace to prevent drift.
 
-- **Lifecycle Mode:** `greenfield` (Baseline: `none`)
+- **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
-- **Active Track:** `mvp`
-- **Last Action:** User approved gate stage_8 (approved) on mvp; advanced to stage_9.
+- **Active Track:** `none`
+- **Last Action:** Promoted MVP to active Post-MVP baseline (1.0.0).
 
 ## Active Tracks
-- **`mvp`** [mvp] — MVP Build (0 -> Launch) *(active)* | Stage: `stage_9`
+- None (ready to launch a new Post-MVP lane).
+
+## Shipped & Archived Tracks
+- `mvp` (shipped) — MVP Build (0 -> Launch)
