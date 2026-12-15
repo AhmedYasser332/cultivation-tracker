@@ -1,0 +1,11 @@
+# Project State Index — Cultivation Tracker
+
+> **Managed by Start-From-Scratch Plugin.** Authoritative approvals, hashes, and policies are stored outside the workspace to prevent drift.
+
+- **Lifecycle Mode:** `greenfield` (Baseline: `none`)
+- **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
+- **Active Track:** `mvp`
+- **Last Action:** Approved gate stage_1_2 on mvp; advanced to stage_3.
+
+## Active Tracks
+- **`mvp`** [mvp] — MVP Build (0 -> Launch) *(active)* | Stage: `stage_3`
