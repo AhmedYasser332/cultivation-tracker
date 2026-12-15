@@ -5,7 +5,7 @@
 - **Lifecycle Mode:** `greenfield` (Baseline: `none`)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
 - **Active Track:** `mvp`
-- **Last Action:** Approved gate stage_1_2 on mvp; advanced to stage_3.
+- **Last Action:** User approved gate stage_3 (approved) on mvp; advanced to stage_4_5.
 
 ## Active Tracks
-- **`mvp`** [mvp] — MVP Build (0 -> Launch) *(active)* | Stage: `stage_3`
+- **`mvp`** [mvp] — MVP Build (0 -> Launch) *(active)* | Stage: `stage_4_5`
