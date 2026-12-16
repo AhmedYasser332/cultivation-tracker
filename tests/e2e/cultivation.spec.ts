@@ -182,7 +182,7 @@ async function installMockRoutes(page: Page, initialTheme: ThemeId = 'starlight-
     });
   });
   await page.route('**/api/settings', async (route) => {
-    if (route.request().method() === 'PATCH') {
+    if (route.request().method() === 'PUT') {
       const body = route.request().postDataJSON() as { config?: { account?: { theme?: ThemeId } } };
       if (body?.config?.account?.theme) currentTheme = body.config.account.theme;
       await route.fulfill({

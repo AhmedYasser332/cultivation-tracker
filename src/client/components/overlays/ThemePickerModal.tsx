@@ -40,7 +40,7 @@ export function ThemePickerModal() {
     setSavingTheme(themeId);
     try {
       await apiFetchJson('/api/settings', {
-        method: 'PATCH',
+        method: 'PUT',
         body: {
           expectedSettingsVersion: data.settingsVersion,
           config: {

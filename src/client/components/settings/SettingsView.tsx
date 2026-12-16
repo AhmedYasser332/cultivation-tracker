@@ -89,7 +89,7 @@ export function SettingsView() {
           queuedCount?: number;
           appliedImmediately?: string[];
         }>('/api/settings', {
-          method: 'PATCH',
+          method: 'PUT',
           body: {
             expectedSettingsVersion: data.settingsVersion,
             finalizeGate: finalizeGate ? true : undefined,
