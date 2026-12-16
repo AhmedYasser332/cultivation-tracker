@@ -4,11 +4,11 @@
 
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
-- **Active Track:** `none`
-- **Last Action:** Promoted MVP to active Post-MVP baseline (1.0.0).
+- **Active Track:** `lane2-fix-settings-client-put-method`
+- **Last Action:** User approved gate spec_approval (approved) on lane2-fix-settings-client-put-method; advanced to implement.
 
 ## Active Tracks
-- None (ready to launch a new Post-MVP lane).
+- **`lane2-fix-settings-client-put-method`** [lane2] — Fix client PUT method for /api/settings *(active)* | Stage: `implement` | Branch: `sfs/lane2/fix-settings-client-put-method`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
