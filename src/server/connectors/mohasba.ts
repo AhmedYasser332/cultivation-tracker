@@ -1,5 +1,6 @@
 import {
   addDaysIso,
+  buildMohasbaActionNameMap,
   computeDaoHeart,
   resolveMohasbaLogicalDate,
   type MohasbaActionLike,
@@ -261,10 +262,7 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
     orderColumn: 'external_key',
   });
 
-  const actionNames = new Map<string, string>();
-  for (const a of actions) {
-    actionNames.set(a.id, a.name ?? a.id);
-  }
+  const actionNames = buildMohasbaActionNameMap(actions, periods);
 
   const ops = planMohasbaReconciliation({
     currentLogicalDate: dh.currentLogicalDate,

@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { IconRefresh } from '@/client/components/icons';
+import { MohasbaDeedsAccordion } from '@/client/components/settings/MohasbaDeedsAccordion';
 import { useCultivation } from '@/client/store/cultivation-provider';
-import type { MohasbaActionMode, SettingsConfig, TimestripeHorizon } from '@/domain/types';
+import type { SettingsConfig, TimestripeHorizon } from '@/domain/types';
 
 interface Props {
   draft: SettingsConfig;
@@ -18,13 +19,6 @@ const HORIZONS: Array<{ id: TimestripeHorizon; label: string }> = [
   { id: 'quarter', label: 'ربع سنة (Quarter)' },
   { id: 'year', label: 'سنة (Year)' },
   { id: 'none', label: 'بدون أفق' },
-];
-
-const MOHASBA_MODES: Array<{ id: MohasbaActionMode; label: string }> = [
-  { id: 'OFF', label: 'معطّل' },
-  { id: 'DAO_HEART_ONLY', label: 'قلب الداو فقط' },
-  { id: 'QI_ONLY', label: 'تشي فقط' },
-  { id: 'QI_AND_STONES', label: 'تشي + أحجار' },
 ];
 
 export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
@@ -115,18 +109,6 @@ export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
       setBusy(null);
     }
   }
-
-  // Merge catalog actions with configured action_rules
-  const catalogActions = data.mohasbaCatalog?.actions_json ?? [];
-  const ruleKeys = Array.from(
-    new Set([
-      ...catalogActions.map((a) => a.id),
-      ...Object.keys(draft.mohasba.action_rules),
-    ])
-  );
-  const catalogLabelMap = new Map(
-    catalogActions.map((a) => [a.id, a.label_ar || a.name || a.id])
-  );
 
   return (
     <div className="space-y-5">
@@ -661,121 +643,23 @@ export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
           </button>
         </div>
 
-        {/* Per-Action 4-Mode Rules Table */}
-        <div className="space-y-2 pt-2">
-          <div className="text-xs font-bold">
-            تخصيص أعمال محاسبة (اختر ما يُكافأ بقلب الداو فقط أو التشي أو الأحجار)
-          </div>
-          {ruleKeys.length === 0 ? (
-            <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-              اربط موقع محاسبة أولاً لتظهر كل أعمالك هنا وتحدد قاعدة كل عمل بمرونة كاملة.
-            </div>
-          ) : (
-            <table className="ct-responsive-table w-full border-collapse text-xs">
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--hairline)' }}>
-                  <th className="py-2 text-start">العمل</th>
-                  <th className="py-2 text-start">الوضع</th>
-                  <th className="py-2 text-start">تشي</th>
-                  <th className="py-2 text-start">أحجار</th>
-                  <th className="py-2 text-start">قلب الداو</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ruleKeys.map((actionId) => {
-                  const rule = draft.mohasba.action_rules[actionId] ?? {
-                    mode: 'DAO_HEART_ONLY' as MohasbaActionMode,
-                    base_qi: 0,
-                    base_stones: 0,
-                    dao_heart_enabled: true,
-                  };
-                  const updateRule = (patch: Partial<typeof rule>) => {
-                    updateDraft((p) => ({
-                      ...p,
-                      mohasba: {
-                        ...p.mohasba,
-                        action_rules: {
-                          ...p.mohasba.action_rules,
-                          [actionId]: { ...rule, ...patch },
-                        },
-                      },
-                    }));
-                  };
-
-                  return (
-                    <tr key={actionId} style={{ borderBottom: '1px solid var(--hairline)' }}>
-                      <td className="py-2 font-semibold">
-                        {catalogLabelMap.get(actionId) ?? actionId}
-                      </td>
-                      <td className="py-2">
-                        <select
-                          value={rule.mode}
-                          onChange={(e) =>
-                            updateRule({ mode: e.target.value as MohasbaActionMode })
-                          }
-                          className="tap-target rounded-lg border px-2 text-xs"
-                          style={{
-                            background: 'var(--surface)',
-                            borderColor: 'var(--hairline-strong)',
-                            color: 'var(--ink)',
-                          }}
-                        >
-                          {MOHASBA_MODES.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-2">
-                        <input
-                          type="number"
-                          min={0}
-                          max={200}
-                          disabled={rule.mode === 'OFF' || rule.mode === 'DAO_HEART_ONLY'}
-                          value={rule.base_qi}
-                          onChange={(e) => updateRule({ base_qi: Math.max(0, Number(e.target.value) || 0) })}
-                          className="tap-target tabular w-16 rounded-lg border px-2 text-xs disabled:opacity-40"
-                          style={{
-                            background: 'var(--surface)',
-                            borderColor: 'var(--hairline-strong)',
-                            color: 'var(--ink)',
-                          }}
-                        />
-                      </td>
-                      <td className="py-2">
-                        <input
-                          type="number"
-                          min={0}
-                          max={50}
-                          disabled={rule.mode !== 'QI_AND_STONES'}
-                          value={rule.base_stones}
-                          onChange={(e) =>
-                            updateRule({ base_stones: Math.max(0, Number(e.target.value) || 0) })
-                          }
-                          className="tap-target tabular w-16 rounded-lg border px-2 text-xs disabled:opacity-40"
-                          style={{
-                            background: 'var(--surface)',
-                            borderColor: 'var(--hairline-strong)',
-                            color: 'var(--ink)',
-                          }}
-                        />
-                      </td>
-                      <td className="py-2">
-                        <input
-                          type="checkbox"
-                          checked={rule.dao_heart_enabled}
-                          onChange={(e) => updateRule({ dao_heart_enabled: e.target.checked })}
-                          className="h-5 w-5 accent-[var(--jade)]"
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {/* Per-Action Period-Grouped Rules Accordion */}
+        <MohasbaDeedsAccordion
+          catalog={data.mohasbaCatalog}
+          actionRules={draft.mohasba.action_rules}
+          onUpdateRule={(actionId, nextRule) =>
+            updateDraft((p) => ({
+              ...p,
+              mohasba: {
+                ...p.mohasba,
+                action_rules: {
+                  ...p.mohasba.action_rules,
+                  [actionId]: nextRule,
+                },
+              },
+            }))
+          }
+        />
       </section>
     </div>
   );

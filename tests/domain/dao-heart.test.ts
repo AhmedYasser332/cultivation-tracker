@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildMohasbaActionNameMap,
   computeDaoHeart,
   computeDaoHeartBonusPct,
+  resolveMohasbaActionTitle,
   resolveMohasbaLogicalDate,
 } from '@/domain/dao-heart';
 import type { MohasbaActionRule } from '@/domain/types';
@@ -96,5 +98,28 @@ describe('dao-heart & adhan Fajr rollover (FR-04 / US-05)', () => {
     });
     expect(empty.scorePct).toBe(0);
     expect(empty.bonusPct).toBe(0);
+  });
+
+  it('resolves Mohasba Arabic title (title > label_ar > name > id) and disambiguates repeated titles by period', () => {
+    expect(resolveMohasbaActionTitle({ id: 'u1', title: 'ورد القرآن', name: 'old' })).toBe('ورد القرآن');
+    expect(resolveMohasbaActionTitle({ id: 'u2', label_ar: 'تسمية', name: 'fallback' })).toBe('تسمية');
+    expect(resolveMohasbaActionTitle({ id: 'u3', name: 'اسم' })).toBe('اسم');
+    expect(resolveMohasbaActionTitle({ id: 'u4' })).toBe('u4');
+
+    const map = buildMohasbaActionNameMap(
+      [
+        { id: 'a1', title: 'الجماعة الأولى', period_id: 'p1', active_from: '2026-01-01', archived_at: null },
+        { id: 'a2', title: 'الجماعة الأولى', period_id: 'p2', active_from: '2026-01-01', archived_at: null },
+        { id: 'a3', title: 'ورد القرآن', period_id: 'p2', active_from: '2026-01-01', archived_at: null },
+      ],
+      [
+        { id: 'p1', title: 'الصبح' },
+        { id: 'p2', title: 'الظهر' },
+      ]
+    );
+
+    expect(map.get('a1')).toBe('الجماعة الأولى (الصبح)');
+    expect(map.get('a2')).toBe('الجماعة الأولى (الظهر)');
+    expect(map.get('a3')).toBe('ورد القرآن');
   });
 });

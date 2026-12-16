@@ -13,4 +13,5 @@ Baseline Status: active
 - **External Connectors Parity (Toggl / Timestripe / Mohasba):**
   - `Toggl Track`: Auto-selects `default_workspace_id` on connect, fetches and displays strictly active (`active=true`, non-archived) projects, and maps `project_id -> toggl_project_id` in bootstrap.
   - `Timestripe`: Targets official `https://timestripe.com/api/v3` and auto-fetches all spaces when `space_ids` is empty.
-  - `Mohasba`: Authenticates via `/api/auth/native/login` (`device_label`, `platform: 'desktop_linux'`) and immediately hydrates `mohasba_catalog_cache` so all actions appear on connect.
+  - `Mohasba`: Authenticates via `/api/auth/native/login` (`device_label`, `platform: 'desktop_linux'`), hydrates `mohasba_catalog_cache` (`periods_json` + `actions_json`), resolves deed titles via `resolveMohasbaActionTitle` (`title || label_ar || name || id`, with period disambiguation for duplicate names in ledger entries), and renders per-deed rules grouped by Mohasba periods inside `MohasbaDeedsAccordion.tsx` (defaulting unconfigured keys to `DEFAULT_MOHASBA_ACTION_RULE` to match backend `computeDaoHeart`).
+- **Seclusion Curve Settings (`SettingsSeclusionSection.tsx`):** Displays plain-Arabic explanations for micro-break grace, context-merge rule, quarantine threshold, marginal bracket stages, and live effective session multipliers.

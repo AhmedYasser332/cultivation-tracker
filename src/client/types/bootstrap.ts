@@ -76,16 +76,32 @@ export interface TogglProjectRow {
   synced_at: string;
 }
 
+export interface MohasbaCatalogPeriod {
+  id: string;
+  title?: string;
+  name?: string;
+  side?: 'TIME_BOUND' | 'DAILY_GROUP' | string;
+  sort_order?: number;
+  archived_at?: string | null;
+}
+
 export interface MohasbaCatalogAction {
   id: string;
+  title?: string;
   label_ar?: string;
   name?: string;
+  period_id?: string | null;
+  sort_order?: number;
+  archived_at?: string | null;
+  supports_percentage?: boolean;
+  analytics_role?: string;
   category?: string;
   default_category?: string;
 }
 
 export interface MohasbaCatalogRow {
   id: 1;
+  periods_json?: MohasbaCatalogPeriod[];
   actions_json: MohasbaCatalogAction[];
   fetched_at: string;
 }

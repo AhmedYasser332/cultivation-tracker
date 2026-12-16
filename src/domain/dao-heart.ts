@@ -31,12 +31,69 @@ export interface MohasbaDisabledDaysEntry {
 
 export interface MohasbaActionLike {
   id: string;
+  title?: string;
+  label_ar?: string;
   name?: string;
   period_id?: string | null;
+  sort_order?: number;
   active_from: string;
   archived_at: string | null;
+  supports_percentage?: boolean;
+  analytics_role?: string;
   default_disabled_days?: number[];
   disabled_days_schedule?: MohasbaDisabledDaysEntry[];
+}
+
+export interface MohasbaPeriodLike {
+  id?: string | unknown;
+  title?: string | unknown;
+  name?: string | unknown;
+}
+
+export function resolveMohasbaActionTitle(
+  action: Pick<MohasbaActionLike, 'id' | 'title' | 'label_ar' | 'name'>
+): string {
+  const candidates = [action.title, action.label_ar, action.name];
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim().length > 0) {
+      return c.trim();
+    }
+  }
+  return action.id;
+}
+
+export function buildMohasbaActionNameMap(
+  actions: readonly MohasbaActionLike[],
+  periods: readonly MohasbaPeriodLike[] = []
+): Map<string, string> {
+  const periodTitleById = new Map<string, string>();
+  for (const p of periods) {
+    if (typeof p.id !== 'string' || !p.id) continue;
+    const label =
+      typeof p.title === 'string' && p.title.trim()
+        ? p.title.trim()
+        : typeof p.name === 'string' && p.name.trim()
+          ? p.name.trim()
+          : '';
+    if (label) periodTitleById.set(p.id, label);
+  }
+
+  const baseTitles = new Map<string, string>();
+  const titleCounts = new Map<string, number>();
+  for (const a of actions) {
+    const base = resolveMohasbaActionTitle(a);
+    baseTitles.set(a.id, base);
+    titleCounts.set(base, (titleCounts.get(base) ?? 0) + 1);
+  }
+
+  const result = new Map<string, string>();
+  for (const a of actions) {
+    const base = baseTitles.get(a.id) ?? a.id;
+    const isDuplicate = (titleCounts.get(base) ?? 0) > 1;
+    const periodTitle = a.period_id ? periodTitleById.get(a.period_id) : undefined;
+    result.set(a.id, isDuplicate && periodTitle ? `${base} (${periodTitle})` : base);
+  }
+  return result;
 }
 
 export interface MohasbaDailyLogLike {
