@@ -5,10 +5,10 @@
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
 - **Active Track:** `lane2-ledger-toggl-duration-and-project`
-- **Last Action:** User approved gate spec_approval (approved) on lane2-ledger-toggl-duration-and-project; advanced to implement.
+- **Last Action:** User approved gate implement (approved) on lane2-ledger-toggl-duration-and-project; advanced to verify_archive.
 
 ## Active Tracks
-- **`lane2-ledger-toggl-duration-and-project`** [lane2] — Show HH:MM:SS duration and Toggl project name in Ledger *(active)* | Stage: `implement` | Branch: `sfs/lane2/ledger-toggl-duration-and-project`
+- **`lane2-ledger-toggl-duration-and-project`** [lane2] — Show HH:MM:SS duration and Toggl project name in Ledger *(active)* | Stage: `verify_archive` | Branch: `sfs/lane2/ledger-toggl-duration-and-project`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
