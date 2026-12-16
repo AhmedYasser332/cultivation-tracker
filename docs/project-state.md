@@ -4,11 +4,11 @@
 
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
-- **Active Track:** `none`
-- **Last Action:** Archived completed track "Fix pg_safeupdate WHERE clause in Postgres RPCs" (lane3-fix-rpc-safeupdate-where).
+- **Active Track:** `lane2-mohasba-deeds-ui-and-seclusion-clarity`
+- **Last Action:** User approved gate spec_approval (approved) on lane2-mohasba-deeds-ui-and-seclusion-clarity; advanced to implement.
 
 ## Active Tracks
-- None (ready to launch a new Post-MVP lane).
+- **`lane2-mohasba-deeds-ui-and-seclusion-clarity`** [lane2] — Fix Mohasba deed titles, period-grouped rules UI & Seclusion curve clarity *(active)* | Stage: `implement` | Branch: `sfs/lane2/mohasba-deeds-ui-and-seclusion-clarity`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
