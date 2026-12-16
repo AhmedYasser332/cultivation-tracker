@@ -32,7 +32,7 @@ BEGIN
         updated_at = now()
     WHERE id = 1;
 
-    DELETE FROM public.sessions;
+    DELETE FROM public.sessions WHERE true;
 
     RETURN jsonb_build_object('changed', true, 'inserted', false, 'session_epoch', v_epoch);
   END IF;
@@ -58,7 +58,7 @@ BEGIN
   WHERE id = 1
   RETURNING session_epoch INTO v_epoch;
 
-  DELETE FROM public.sessions;
+  DELETE FROM public.sessions WHERE true;
 
   RETURN jsonb_build_object('session_epoch', COALESCE(v_epoch, 1));
 END;
@@ -591,7 +591,7 @@ BEGIN
   END IF;
 
   -- Replace raw entries cache atomically
-  DELETE FROM public.toggl_raw_entries_cache;
+  DELETE FROM public.toggl_raw_entries_cache WHERE true;
   FOR v_r IN SELECT value FROM jsonb_array_elements(COALESCE(p_raw_entries_cache, '[]'::jsonb))
   LOOP
     INSERT INTO public.toggl_raw_entries_cache (
@@ -1680,7 +1680,7 @@ BEGIN
 
   -- Allow deleting seeded settings_versions v1 strictly inside empty-workspace restore
   PERFORM set_config('app.restore_empty_workspace', 'true', true);
-  DELETE FROM public.settings_versions;
+  DELETE FROM public.settings_versions WHERE true;
 
   -- 1. Realms (upsert)
   FOR v_rec IN SELECT value FROM jsonb_array_elements(COALESCE(p_backup -> 'realm_definitions', '[]'::jsonb))
