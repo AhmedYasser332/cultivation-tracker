@@ -44,6 +44,14 @@ export function formatDurationAr(totalSeconds: number): string {
   return rem === 0 ? `${hrs} س` : `${hrs} س ${rem} د`;
 }
 
+export function formatHmsDuration(totalSeconds: number): string {
+  const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.round(totalSeconds)) : 0;
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
 export function formatRelativeSinceAr(isoTimestamp: string | null, nowMs = Date.now()): string {
   if (!isoTimestamp) return 'لم تتم المزامنة بعد';
   const ts = Date.parse(isoTimestamp);

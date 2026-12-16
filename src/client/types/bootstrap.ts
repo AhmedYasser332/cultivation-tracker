@@ -120,6 +120,12 @@ export interface QuarantineRow {
   created_at: string;
 }
 
+export interface LedgerProjectRef {
+  project_id: number;
+  name: string;
+  color: string | null;
+}
+
 export interface LedgerFeedItem {
   id: number;
   entry_type: 'ledger' | 'audit';
@@ -133,6 +139,8 @@ export interface LedgerFeedItem {
   credit_delta?: number;
   metadata_json?: Record<string, unknown>;
   is_voided?: boolean;
+  duration_seconds?: number | null;
+  projects?: LedgerProjectRef[];
   // Audit fields
   event_type?: string;
   summary?: string;

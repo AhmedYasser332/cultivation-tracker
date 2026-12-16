@@ -507,19 +507,36 @@ export async function executeTogglSync(
   const scored = stitchAndScoreSeclusion(eligibleEntries, versions);
   const filtered = filterLookbackCandidateBlocks(scored, reconcileFromMs, existingMutableBlocks);
 
-  const candidateBlocksPayload = filtered.map((b) => ({
-    block_key: b.blockKey,
-    settings_version_id: b.settingsVersionId,
-    start_at: new Date(b.startAtMs).toISOString(),
-    end_at: new Date(b.endAtMs).toISOString(),
-    effective_date: formatIsoDateInTimezone(b.startAtMs, tz),
-    active_seconds: b.activeSeconds,
-    excluded_gap_seconds: b.excludedGapSeconds,
-    constituent_entry_ids: b.constituentEntryIds,
-    base_qi: b.baseQi,
-    target_stones: b.targetStones,
-    title: b.title,
-  }));
+  const candidateBlocksPayload = filtered.map((b) => {
+    let resolvedTitle = b.title;
+    if (resolvedTitle === 'خلوة تركيز') {
+      const resolvedProjectNames = Array.from(
+        new Set(
+          b.projectIds
+            .filter((pid): pid is number => pid !== null)
+            .map((pid) => projectNames.get(pid))
+            .filter((name): name is string => Boolean(name && name.trim().length > 0))
+        )
+      );
+      if (resolvedProjectNames.length > 0) {
+        resolvedTitle = resolvedProjectNames.join(' · ');
+      }
+    }
+
+    return {
+      block_key: b.blockKey,
+      settings_version_id: b.settingsVersionId,
+      start_at: new Date(b.startAtMs).toISOString(),
+      end_at: new Date(b.endAtMs).toISOString(),
+      effective_date: formatIsoDateInTimezone(b.startAtMs, tz),
+      active_seconds: b.activeSeconds,
+      excluded_gap_seconds: b.excludedGapSeconds,
+      constituent_entry_ids: b.constituentEntryIds,
+      base_qi: b.baseQi,
+      target_stones: b.targetStones,
+      title: resolvedTitle,
+    };
+  });
 
   const rawCachePayload = completed.map((e) => ({
     toggl_entry_id: e.id,

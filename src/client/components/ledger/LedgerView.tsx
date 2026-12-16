@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { IconAlert, IconChevronDown, IconTrash } from '@/client/components/icons';
+import { IconAlert, IconChevronDown, IconClock, IconTrash } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { LedgerFeedItem } from '@/client/types/bootstrap';
-import { formatNumber, formatSignedDelta } from '@/domain/i18n/ar';
+import { formatHmsDuration, formatNumber, formatSignedDelta } from '@/domain/i18n/ar';
 
 type LedgerFilterKey = 'all' | 'toggl' | 'timestripe' | 'mohasba' | 'manual' | 'spend' | 'audit';
 
@@ -159,6 +159,22 @@ export function LedgerView() {
             {items.map((item) => {
               const isExpanded = expandedId === item.id;
               const isAudit = item.entry_type === 'audit';
+              const projects = !isAudit && Array.isArray(item.projects) ? item.projects : [];
+              const hasProjects = projects.length > 0;
+              const joinedProjectNames = projects.map((p) => p.name).join(' · ');
+              const rawTitle = (isAudit ? item.summary : item.title)?.trim() ?? '';
+              const hideRedundantTitle =
+                !isAudit &&
+                hasProjects &&
+                (!rawTitle || rawTitle === 'خلوة تركيز' || rawTitle === joinedProjectNames);
+              const durationSeconds =
+                !isAudit &&
+                typeof item.duration_seconds === 'number' &&
+                Number.isFinite(item.duration_seconds) &&
+                item.duration_seconds > 0
+                  ? item.duration_seconds
+                  : null;
+              const isReconcileDelta = !isAudit && item.kind === 'reconcile_delta';
               const canVoid =
                 !isOffline &&
                 !isAudit &&
@@ -170,7 +186,7 @@ export function LedgerView() {
                 <li key={`${item.entry_type}:${item.id}`} className="ct-row-hover px-4 py-3.5 sm:px-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <span
                           className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
                           style={{
@@ -183,9 +199,59 @@ export function LedgerView() {
                             ? item.event_type ?? 'تدقيق'
                             : SOURCE_LABELS[item.source ?? ''] ?? item.source}
                         </span>
-                        <span className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-                          {isAudit ? item.summary : item.title}
-                        </span>
+                        {!hideRedundantTitle ? (
+                          <span className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                            {rawTitle || 'قيد سجل'}
+                          </span>
+                        ) : null}
+                        {hasProjects
+                          ? projects.map((proj) => (
+                              <span
+                                key={proj.project_id}
+                                className="inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold"
+                                style={{
+                                  background: 'var(--surface)',
+                                  borderColor: 'var(--hairline-strong)',
+                                  color: 'var(--ink)',
+                                }}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ background: proj.color || 'var(--jade)' }}
+                                />
+                                <bdi className="truncate">{proj.name}</bdi>
+                              </span>
+                            ))
+                          : null}
+                        {durationSeconds !== null ? (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold"
+                            style={{
+                              background: 'var(--jade-wash)',
+                              borderColor: 'var(--jade-border)',
+                              color: 'var(--jade)',
+                            }}
+                            title="مدة الجلسة"
+                          >
+                            <IconClock size={12} className="shrink-0" />
+                            <bdi dir="ltr" className="tabular">
+                              {formatHmsDuration(durationSeconds)}
+                            </bdi>
+                          </span>
+                        ) : null}
+                        {isReconcileDelta ? (
+                          <span
+                            className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{
+                              background: 'var(--gold-wash)',
+                              color: 'var(--gold)',
+                              border: '1px solid var(--gold-border)',
+                            }}
+                          >
+                            تحديث جلسة
+                          </span>
+                        ) : null}
                         {item.is_voided ? (
                           <span
                             className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
