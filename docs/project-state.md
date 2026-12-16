@@ -5,10 +5,10 @@
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
 - **Active Track:** `lane2-fix-settings-client-put-method`
-- **Last Action:** User approved gate spec_approval (approved) on lane2-fix-settings-client-put-method; advanced to implement.
+- **Last Action:** User approved gate implement (approved) on lane2-fix-settings-client-put-method; advanced to verify_archive.
 
 ## Active Tracks
-- **`lane2-fix-settings-client-put-method`** [lane2] — Fix client PUT method for /api/settings *(active)* | Stage: `implement` | Branch: `sfs/lane2/fix-settings-client-put-method`
+- **`lane2-fix-settings-client-put-method`** [lane2] — Fix client PUT method for /api/settings *(active)* | Stage: `verify_archive` | Branch: `sfs/lane2/fix-settings-client-put-method`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
