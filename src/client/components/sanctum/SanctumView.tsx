@@ -176,12 +176,7 @@ export function SanctumView() {
             <button
               type="button"
               onClick={() => setOverlay('manual')}
-              className="tap-target rounded-xl border px-4 py-2 text-sm font-semibold"
-              style={{
-                background: 'var(--surface-lift)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-lift-btn tap-target rounded-xl border px-4 py-2 text-sm font-semibold"
             >
               تسجيل جلسة يدوية
             </button>
@@ -337,12 +332,7 @@ export function SanctumView() {
             <button
               type="button"
               onClick={() => setActiveTab('ledger')}
-              className="tap-target rounded-xl border px-3 py-1.5 text-xs font-medium"
-              style={{
-                borderColor: 'var(--hairline)',
-                background: 'var(--surface)',
-                color: 'var(--ink-soft)',
-              }}
+              className="ct-surface-btn tap-target rounded-xl border px-3 py-1.5 text-xs font-medium"
             >
               عرض السجل الكامل
             </button>
@@ -358,7 +348,7 @@ export function SanctumView() {
           ) : (
             <ul className="m-0 mt-3 list-none divide-y p-0" style={{ ['--tw-divide-color' as string]: 'var(--hairline)' }}>
               {todayBlocks.map((b) => (
-                <li key={b.block_key} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <li key={b.block_key} className="ct-row-hover -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
                       <span>{formatDurationAr(b.active_seconds)}</span>
@@ -467,12 +457,7 @@ export function SanctumView() {
             <button
               type="button"
               onClick={() => setActiveTab('shop')}
-              className="tap-target flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-surface-btn tap-target flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold"
             >
               <IconShield size={15} />
               <span>شراء باقة فصول أو مكافأة مخصصة</span>

@@ -245,7 +245,7 @@ export function ShopView() {
             return (
               <div
                 key={b.id}
-                className="flex flex-col justify-between rounded-2xl border p-4"
+                className="ct-card-hover flex flex-col justify-between rounded-2xl border p-4"
                 style={{
                   background: 'var(--surface-lift)',
                   borderColor: isBest ? 'var(--jade-border)' : 'var(--hairline)',
@@ -280,12 +280,12 @@ export function ShopView() {
                   type="button"
                   disabled={!affordable || busyKey !== null}
                   onClick={() => handleBuyBundle(b.id)}
-                  className="tap-target mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-45"
-                  style={{
-                    background: isBest ? 'var(--jade)' : 'var(--surface)',
-                    color: isBest ? 'var(--jade-contrast)' : 'var(--ink)',
-                    border: isBest ? 'none' : '1px solid var(--hairline-strong)',
-                  }}
+                  className={`${isBest ? '' : 'ct-surface-btn border '}tap-target mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-45`}
+                  style={
+                    isBest
+                      ? { background: 'var(--jade)', color: 'var(--jade-contrast)' }
+                      : undefined
+                  }
                 >
                   {busyKey === `bundle:${b.id}` ? 'جارٍ الشراء...' : 'شراء الباقة'}
                 </button>
@@ -359,12 +359,7 @@ export function ShopView() {
             <button
               type="submit"
               disabled={isOffline || hasDebt || busyKey !== null || !chapterInput.trim()}
-              className="tap-target rounded-xl border px-3.5 py-2 text-sm font-semibold disabled:opacity-45"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-sm font-semibold disabled:opacity-45"
             >
               فتح
             </button>
@@ -387,12 +382,7 @@ export function ShopView() {
             type="button"
             disabled={isOffline}
             onClick={openCreateReward}
-            className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
-            style={{
-              background: 'var(--surface-lift)',
-              borderColor: 'var(--hairline-strong)',
-              color: 'var(--ink)',
-            }}
+            className="ct-lift-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
           >
             <IconPlus size={15} />
             <span>إضافة مكافأة</span>
@@ -418,7 +408,7 @@ export function ShopView() {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between rounded-2xl border p-4"
+                  className="ct-card-hover flex flex-col justify-between rounded-2xl border p-4"
                   style={{
                     background: 'var(--surface-lift)',
                     borderColor: 'var(--hairline)',
@@ -435,12 +425,7 @@ export function ShopView() {
                           onClick={() => openEditReward(item)}
                           disabled={isOffline}
                           aria-label={`تعديل ${item.title}`}
-                          className="tap-target inline-flex items-center justify-center rounded-lg border"
-                          style={{
-                            borderColor: 'var(--hairline)',
-                            background: 'var(--surface)',
-                            color: 'var(--ink-soft)',
-                          }}
+                          className="ct-surface-btn tap-target inline-flex items-center justify-center rounded-lg border"
                         >
                           <IconEdit size={15} />
                         </button>
@@ -449,12 +434,8 @@ export function ShopView() {
                           onClick={() => handleArchiveReward(item)}
                           disabled={isOffline || busyKey !== null}
                           aria-label={`حذف ${item.title}`}
-                          className="tap-target inline-flex items-center justify-center rounded-lg border"
-                          style={{
-                            borderColor: 'var(--hairline)',
-                            background: 'var(--surface)',
-                            color: 'var(--crimson-text)',
-                          }}
+                          className="ct-surface-btn tap-target inline-flex items-center justify-center rounded-lg border"
+                          style={{ color: 'var(--crimson-text)' }}
                         >
                           <IconTrash size={15} />
                         </button>

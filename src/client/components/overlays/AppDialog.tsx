@@ -71,12 +71,7 @@ export function AppDialog({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="tap-target inline-flex shrink-0 items-center justify-center rounded-lg border transition-colors"
-            style={{
-              borderColor: 'var(--hairline)',
-              background: 'var(--surface)',
-              color: 'var(--ink-soft)',
-            }}
+            className="ct-surface-btn tap-target inline-flex shrink-0 items-center justify-center rounded-lg border"
           >
             <IconX size={18} />
           </button>

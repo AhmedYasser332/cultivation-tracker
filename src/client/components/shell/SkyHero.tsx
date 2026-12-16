@@ -47,13 +47,13 @@ export function SkyHero({
   const fledglingSpectrum = realmProgress.fledglingSpectrum;
   const isApexRank = realmProgress.isApex;
 
-  // Build 5-bar stamina ladder from configured qi_brackets (30, 60, 90, 120, 240 min checkpoints)
+  // Build 5-bar stamina ladder matching the 5 escalating qi_brackets (30m, 1h, 2h, 3h, 4h)
   const checkpoints = [
     { label: '30د', min: 15 },
-    { label: '60د', min: 45 },
-    { label: '90د', min: 75 },
-    { label: '2س', min: 105 },
-    { label: '4س', min: 180 },
+    { label: '1س', min: 45 },
+    { label: '2س', min: 90 },
+    { label: '3س', min: 150 },
+    { label: '4س', min: 210 },
   ];
   const brackets = settings.toggl.qi_brackets;
   const ladderBars = checkpoints.map((cp) => {
@@ -103,11 +103,9 @@ export function SkyHero({
               onClick={onToggleMobileAtlas}
               aria-expanded={mobileAtlasOpen}
               aria-label="إظهار أو إخفاء أطلس المراتب"
-              className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium lg:hidden"
+              className="ct-sky-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium lg:hidden"
               style={{
-                background: 'var(--sky-surface)',
-                borderColor: 'var(--sky-border)',
-                color: mobileAtlasOpen ? 'var(--sky-accent)' : 'var(--sky-ink)',
+                color: mobileAtlasOpen ? 'var(--sky-accent)' : undefined,
               }}
             >
               <IconPanelRight size={15} />
@@ -119,12 +117,7 @@ export function SkyHero({
             <button
               type="button"
               onClick={() => setOverlay('diagnostics')}
-              className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium sm:px-3"
-              style={{
-                background: 'var(--sky-surface)',
-                borderColor: 'var(--sky-border)',
-                color: 'var(--sky-ink)',
-              }}
+              className="ct-sky-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium sm:px-3"
             >
               <IconRefresh size={15} className={syncing ? 'animate-spin' : ''} />
               <span>المزامنة</span>
@@ -142,12 +135,7 @@ export function SkyHero({
               type="button"
               onClick={() => setOverlay('themes')}
               aria-label="الثيمات (12)"
-              className="tap-target inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-medium sm:gap-1.5 sm:px-3"
-              style={{
-                background: 'var(--sky-surface)',
-                borderColor: 'var(--sky-border)',
-                color: 'var(--sky-ink)',
-              }}
+              className="ct-sky-btn tap-target inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-medium sm:gap-1.5 sm:px-3"
             >
               <IconPalette size={15} />
               <span className="hidden sm:inline">الثيمات</span>
@@ -182,10 +170,8 @@ export function SkyHero({
                     ? 'إخفاء أطلس المراتب'
                     : 'إظهار أطلس المراتب'
               }
-              className="tap-target hidden items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs lg:inline-flex"
+              className="ct-sky-btn tap-target hidden items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs lg:inline-flex"
               style={{
-                background: 'var(--sky-surface)',
-                borderColor: 'var(--sky-border)',
                 color: atlasState === 'hidden' ? 'var(--sky-muted)' : 'var(--sky-accent)',
               }}
             >
@@ -367,40 +353,52 @@ export function SkyHero({
 
           {/* 5-Bar Stamina Mini-Ladder + Taper Pill */}
           <div
-            className="mx-auto w-full max-w-xs rounded-2xl border p-3.5 md:mx-0 md:w-56"
+            className="mx-auto w-full max-w-xs rounded-2xl border p-4 md:mx-0 md:w-64"
             style={{
               background: 'var(--sky-surface)',
               borderColor: 'var(--sky-border)',
             }}
           >
-            <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-              <span style={{ color: 'var(--sky-muted)' }}>منحنى الخلوة</span>
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold" style={{ color: 'var(--sky-muted)' }}>
+                منحنى الخلوة
+              </span>
               <span
-                className="tabular inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
+                className="tabular inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium"
                 style={{ background: 'var(--sky-bg)', color: 'var(--sky-gold)' }}
+                title="مضاعف التركيز بعد تجاوز 4 ساعات متواصلة"
               >
-                <bdi dir="ltr">+4</bdi>
-                <span>س</span>
-                <bdi dir="ltr">×{(taperBracket?.mult ?? 1).toFixed(2)}</bdi>
+                <span>بعد 4س</span>
+                <bdi dir="ltr">×{(taperBracket?.mult ?? 1).toFixed(1)}</bdi>
               </span>
             </div>
-            <div className="flex h-16 items-end justify-between gap-1.5 pt-2">
+            <div className="flex min-h-[88px] items-end justify-between gap-2 pt-2">
               {ladderBars.map((bar) => {
-                const heightPct = Math.max(24, Math.round((bar.mult / maxMult) * 100));
+                const heightPx = Math.max(12, Math.round((bar.mult / maxMult) * 40));
                 return (
-                  <div key={bar.label} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="tabular text-[10px]" style={{ color: 'var(--sky-muted)' }}>
+                  <div
+                    key={bar.label}
+                    className="group flex flex-1 flex-col items-center gap-1.5"
+                    title={`جلسة حتى ${bar.label}: مضاعف ×${bar.mult.toFixed(1)}`}
+                  >
+                    <span
+                      className="tabular text-[11px] leading-none"
+                      style={{ color: 'var(--sky-muted)' }}
+                    >
                       <bdi dir="ltr">×{bar.mult.toFixed(1)}</bdi>
                     </span>
                     <div
-                      className="w-full rounded-t"
+                      className="w-full rounded-t-md transition-opacity group-hover:opacity-100"
                       style={{
-                        height: `${Math.round((heightPct / 100) * 34)}px`,
+                        height: `${heightPx}px`,
                         background: 'var(--sky-accent)',
-                        opacity: 0.55 + (bar.mult / maxMult) * 0.45,
+                        opacity: 0.52 + (bar.mult / maxMult) * 0.48,
                       }}
                     />
-                    <span className="text-[10px]" style={{ color: 'var(--sky-ink)' }}>
+                    <span
+                      className="text-[11px] leading-none font-medium"
+                      style={{ color: 'var(--sky-ink)' }}
+                    >
                       {bar.label}
                     </span>
                   </div>

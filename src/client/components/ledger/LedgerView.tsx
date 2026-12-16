@@ -125,16 +125,12 @@ export function LedgerView() {
               type="button"
               role="tab"
               aria-selected={active}
+              data-active={active ? 'true' : undefined}
               onClick={() => {
                 setLoading(true);
                 setFilter(f.id);
               }}
-              className="tap-target rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors"
-              style={{
-                background: active ? 'var(--jade)' : 'var(--surface-lift)',
-                borderColor: active ? 'var(--jade)' : 'var(--hairline)',
-                color: active ? 'var(--jade-contrast)' : 'var(--ink-soft)',
-              }}
+              className="ct-chip-btn tap-target rounded-xl border px-3.5 py-2 text-xs font-semibold"
             >
               {f.label}
             </button>
@@ -171,7 +167,7 @@ export function LedgerView() {
                 !item.is_voided;
 
               return (
-                <li key={`${item.entry_type}:${item.id}`} className="px-4 py-3.5 sm:px-5">
+                <li key={`${item.entry_type}:${item.id}`} className="ct-row-hover px-4 py-3.5 sm:px-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -270,12 +266,7 @@ export function LedgerView() {
                         onClick={() => setExpandedId(isExpanded ? null : item.id)}
                         aria-expanded={isExpanded}
                         aria-label="عرض تفاصيل الحساب"
-                        className="tap-target inline-flex items-center justify-center rounded-lg border"
-                        style={{
-                          borderColor: 'var(--hairline)',
-                          background: 'var(--surface)',
-                          color: 'var(--ink-muted)',
-                        }}
+                        className="ct-surface-btn tap-target inline-flex items-center justify-center rounded-lg border"
                       >
                         <IconChevronDown
                           size={15}
@@ -317,12 +308,7 @@ export function LedgerView() {
               type="button"
               disabled={loadingMore}
               onClick={() => loadFeed(filter, nextCursor)}
-              className="tap-target rounded-xl border px-5 py-2 text-xs font-semibold"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-surface-btn tap-target rounded-xl border px-5 py-2 text-xs font-semibold"
             >
               {loadingMore ? 'جارٍ التحميل...' : 'تحميل المزيد'}
             </button>

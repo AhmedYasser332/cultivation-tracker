@@ -51,10 +51,9 @@ export function RealmAtlasPanel({
           type="button"
           onClick={() => setAtlasState('expanded')}
           aria-label="توسيع أطلس المراتب"
-          className="tap-target mb-3 inline-flex items-center justify-center rounded-xl border"
+          className="ct-spine-btn tap-target mb-3 inline-flex items-center justify-center rounded-xl border"
           style={{
             background: 'var(--spine-surface)',
-            borderColor: 'var(--spine-border)',
             color: 'var(--spine-accent)',
           }}
         >
@@ -74,14 +73,15 @@ export function RealmAtlasPanel({
                   setAtlasState('expanded');
                 }}
                 title={`${r.rank}. ${r.name_ar}`}
-                className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold transition-colors"
+                data-active={isCurrent ? 'true' : undefined}
+                className="ct-spine-btn tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold"
                 style={{
                   background: isCurrent
                     ? 'var(--spine-accent)'
                     : isPassed
                       ? 'var(--spine-surface)'
-                      : 'transparent',
-                  borderColor: isCurrent ? 'var(--spine-accent)' : 'var(--spine-border)',
+                      : undefined,
+                  borderColor: isCurrent ? 'var(--spine-accent)' : undefined,
                   color: isCurrent
                     ? 'var(--sky-bg)'
                     : isPassed
@@ -131,10 +131,9 @@ export function RealmAtlasPanel({
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="min-h-[36px] rounded-lg border px-2.5 text-xs font-medium"
+            className="ct-spine-btn min-h-[36px] rounded-lg border px-2.5 text-xs font-medium"
             style={{
               background: 'var(--spine-surface)',
-              borderColor: 'var(--spine-border)',
               color: 'var(--spine-accent)',
             }}
           >
@@ -162,19 +161,9 @@ export function RealmAtlasPanel({
               key={realm.rank}
               type="button"
               onClick={() => setSelectedRank(realm.rank)}
-              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start"
-              style={{
-                background: isCurrent
-                  ? 'var(--spine-surface)'
-                  : isInspected
-                    ? 'rgba(255,255,255,0.04)'
-                    : 'transparent',
-                borderColor: isCurrent
-                  ? 'var(--spine-accent)'
-                  : isInspected
-                    ? 'var(--spine-gold)'
-                    : 'var(--spine-border)',
-              }}
+              data-active={isCurrent ? 'true' : undefined}
+              data-inspected={isInspected ? 'true' : undefined}
+              className="ct-spine-btn flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span

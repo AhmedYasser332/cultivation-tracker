@@ -45,7 +45,8 @@ export interface SyncRunRow {
   qi_delta: number;
   stone_delta: number;
   error_code: string | null;
-  error_detail: string | null;
+  error_message?: string | null;
+  error_detail?: string | null;
 }
 
 export interface CustomRewardRow {

@@ -291,12 +291,7 @@ export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
               type="button"
               disabled={busy !== null || isOffline}
               onClick={refreshTogglProjects}
-              className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold"
             >
               <IconRefresh size={14} className={busy === 'toggl_projects' ? 'animate-spin' : ''} />
               <span>تحديث المشاريع</span>

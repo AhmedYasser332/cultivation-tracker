@@ -277,12 +277,7 @@ export function SettingsView() {
                 setDraft(structuredClone(data.settings));
                 applyThemePreview(data.settings.account.theme);
               }}
-              className="tap-target rounded-xl border px-4 py-2 text-xs font-semibold"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-semibold"
             >
               تراجع
             </button>

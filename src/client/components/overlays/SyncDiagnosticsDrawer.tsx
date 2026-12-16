@@ -134,12 +134,7 @@ export function SyncDiagnosticsDrawer() {
                     type="button"
                     disabled={syncing || isOffline}
                     onClick={() => triggerSync([src.id])}
-                    className="tap-target rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
-                    style={{
-                      background: 'var(--surface-lift)',
-                      borderColor: 'var(--hairline-strong)',
-                      color: 'var(--ink)',
-                    }}
+                    className="ct-lift-btn tap-target rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
                   >
                     مزامنة
                   </button>
@@ -163,54 +158,68 @@ export function SyncDiagnosticsDrawer() {
               {syncStatus.recentRuns.map((run) => (
                 <div
                   key={run.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+                  className="ct-row-hover space-y-1 rounded-lg border px-3 py-2 text-xs"
                   style={{ borderColor: 'var(--hairline)', background: 'var(--surface-lift)' }}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold">{run.source}</span>
-                    <span style={{ color: 'var(--ink-muted)' }}>
-                      ({run.trigger === 'manual' ? 'يدوي' : 'تلقائي'})
-                    </span>
-                    <span
-                      className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold">{run.source}</span>
+                      <span style={{ color: 'var(--ink-muted)' }}>
+                        ({run.trigger === 'manual' ? 'يدوي' : 'تلقائي'})
+                      </span>
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                        style={{
+                          background:
+                            run.status === 'ok'
+                              ? 'var(--jade-wash)'
+                              : run.status === 'error' || run.status === 'needs_reconnect'
+                                ? 'var(--crimson-wash)'
+                                : 'var(--gold-wash)',
+                          color:
+                            run.status === 'ok'
+                              ? 'var(--jade)'
+                              : run.status === 'error' || run.status === 'needs_reconnect'
+                                ? 'var(--crimson-text)'
+                                : 'var(--gold)',
+                        }}
+                      >
+                        {run.status}
+                      </span>
+                    </div>
+                    <div className="tabular flex items-center gap-2">
+                      {run.qi_delta !== 0 ? (
+                        <span style={{ color: 'var(--jade)' }}>
+                          <bdi dir="ltr">{formatSignedDelta(run.qi_delta, 'Qi')}</bdi>
+                        </span>
+                      ) : null}
+                      {run.stone_delta !== 0 ? (
+                        <span style={{ color: 'var(--gold)' }}>
+                          <bdi dir="ltr">{formatSignedDelta(run.stone_delta, 'حجر')}</bdi>
+                        </span>
+                      ) : null}
+                      <span style={{ color: 'var(--ink-muted)' }}>
+                        <bdi dir="ltr">
+                          {new Date(run.started_at).toLocaleTimeString('ar-EG-u-nu-latn', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </bdi>
+                      </span>
+                    </div>
+                  </div>
+                  {run.error_message || run.error_detail ? (
+                    <div
+                      dir="ltr"
+                      className="break-words rounded-md px-2 py-1 text-[11px]"
                       style={{
-                        background:
-                          run.status === 'ok'
-                            ? 'var(--jade-wash)'
-                            : run.status === 'error' || run.status === 'needs_reconnect'
-                              ? 'var(--crimson-wash)'
-                              : 'var(--gold-wash)',
-                        color:
-                          run.status === 'ok'
-                            ? 'var(--jade)'
-                            : run.status === 'error' || run.status === 'needs_reconnect'
-                              ? 'var(--crimson-text)'
-                              : 'var(--gold)',
+                        background: 'var(--crimson-wash)',
+                        color: 'var(--crimson-text)',
                       }}
                     >
-                      {run.status}
-                    </span>
-                  </div>
-                  <div className="tabular flex items-center gap-2">
-                    {run.qi_delta !== 0 ? (
-                      <span style={{ color: 'var(--jade)' }}>
-                        <bdi dir="ltr">{formatSignedDelta(run.qi_delta, 'Qi')}</bdi>
-                      </span>
-                    ) : null}
-                    {run.stone_delta !== 0 ? (
-                      <span style={{ color: 'var(--gold)' }}>
-                        <bdi dir="ltr">{formatSignedDelta(run.stone_delta, 'حجر')}</bdi>
-                      </span>
-                    ) : null}
-                    <span style={{ color: 'var(--ink-muted)' }}>
-                      <bdi dir="ltr">
-                        {new Date(run.started_at).toLocaleTimeString('ar-EG-u-nu-latn', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </bdi>
-                    </span>
-                  </div>
+                      {run.error_message || run.error_detail}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

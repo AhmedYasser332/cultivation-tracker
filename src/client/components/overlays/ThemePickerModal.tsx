@@ -83,12 +83,9 @@ export function ThemePickerModal() {
                     key={t.id}
                     type="button"
                     disabled={savingTheme !== null}
+                    data-selected={isSelected ? 'true' : undefined}
                     onClick={() => selectTheme(t.id)}
-                    className="tap-target flex items-center justify-between gap-3 rounded-xl border p-3 text-start transition-colors"
-                    style={{
-                      background: isSelected ? 'var(--jade-wash)' : 'var(--surface)',
-                      borderColor: isSelected ? 'var(--jade-border)' : 'var(--hairline)',
-                    }}
+                    className="ct-theme-card tap-target flex items-center justify-between gap-3 rounded-xl border p-3 text-start"
                   >
                     <div className="min-w-0">
                       <div className="truncate text-sm font-bold" style={{ color: 'var(--ink)' }}>

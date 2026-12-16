@@ -75,12 +75,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
         <button
           type="button"
           onClick={() => setOverlay('themes')}
-          className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
-          style={{
-            background: 'var(--surface)',
-            borderColor: 'var(--hairline-strong)',
-            color: 'var(--ink)',
-          }}
+          className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
         >
           <IconPalette size={15} />
           <span>استعراض الثيمات (12)</span>
@@ -145,8 +140,8 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
       </div>
 
       {/* Hijri + Natural Non-Musical Audio */}
-      <div className="space-y-3 rounded-xl border p-4" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
-        <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm">
+      <div className="space-y-2 rounded-xl border p-4" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
+        <label className="ct-toggle-row flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm">
           <span>عرض التاريخ الهجري بجانب الميلادي في المحراب</span>
           <input
             type="checkbox"
@@ -157,11 +152,11 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
                 account: { ...prev.account, show_hijri_date: e.target.checked },
               }))
             }
-            className="h-5 w-5 accent-[var(--jade)]"
+            className="h-5 w-5 shrink-0 accent-[var(--jade)]"
           />
         </label>
 
-        <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm">
+        <label className="ct-toggle-row flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm">
           <span>تفعيل المؤثرات الصوتية الطبيعية (أصوات طبيعة فقط دون أي موسيقى)</span>
           <input
             type="checkbox"
@@ -172,7 +167,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
                 account: { ...prev.account, sound_enabled: e.target.checked },
               }))
             }
-            className="h-5 w-5 accent-[var(--jade)]"
+            className="h-5 w-5 shrink-0 accent-[var(--jade)]"
           />
         </label>
 
@@ -232,12 +227,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
               onClick={() =>
                 playNaturalSound(draft.account.sound_id, draft.account.sound_volume)
               }
-              className="tap-target inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold sm:w-auto"
-              style={{
-                background: 'var(--surface-lift)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
+              className="ct-lift-btn tap-target inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold sm:w-auto"
             >
               <IconVolume size={15} />
               <span>تجربة</span>
@@ -253,18 +243,14 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
           <div className="grid grid-cols-2 gap-1.5">
             {([
               { id: 'bottom', label: 'سفلي عائم' },
-              { id: 'top', label: 'علوي ثابت' },
+              { id: 'top', label: 'أعلى الصفحة' },
             ] as const).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
+                data-active={navPosition === opt.id ? 'true' : undefined}
                 onClick={() => setNavPosition(opt.id)}
-                className="tap-target rounded-xl border px-2 text-xs font-semibold"
-                style={{
-                  background: navPosition === opt.id ? 'var(--jade-wash)' : 'var(--surface)',
-                  borderColor: navPosition === opt.id ? 'var(--jade-border)' : 'var(--hairline)',
-                  color: navPosition === opt.id ? 'var(--jade)' : 'var(--ink-soft)',
-                }}
+                className="ct-seg-btn tap-target rounded-xl border px-2 text-xs font-semibold"
               >
                 {opt.label}
               </button>
@@ -283,13 +269,9 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
               <button
                 key={opt.id}
                 type="button"
+                data-active={atlasState === opt.id ? 'true' : undefined}
                 onClick={() => setAtlasState(opt.id)}
-                className="tap-target rounded-xl border px-1 text-xs font-semibold"
-                style={{
-                  background: atlasState === opt.id ? 'var(--jade-wash)' : 'var(--surface)',
-                  borderColor: atlasState === opt.id ? 'var(--jade-border)' : 'var(--hairline)',
-                  color: atlasState === opt.id ? 'var(--jade)' : 'var(--ink-soft)',
-                }}
+                className="ct-seg-btn tap-target rounded-xl border px-1 text-xs font-semibold"
               >
                 {opt.label}
               </button>
@@ -304,13 +286,9 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
               <button
                 key={sc}
                 type="button"
+                data-active={fontScale === sc ? 'true' : undefined}
                 onClick={() => setFontScale(sc)}
-                className="tap-target tabular rounded-xl border px-1 text-xs font-semibold"
-                style={{
-                  background: fontScale === sc ? 'var(--jade-wash)' : 'var(--surface)',
-                  borderColor: fontScale === sc ? 'var(--jade-border)' : 'var(--hairline)',
-                  color: fontScale === sc ? 'var(--jade)' : 'var(--ink-soft)',
-                }}
+                className="ct-seg-btn tap-target tabular rounded-xl border px-1 text-xs font-semibold"
               >
                 <bdi dir="ltr">{sc}%</bdi>
               </button>
@@ -336,12 +314,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
           <button
             type="button"
             onClick={() => setOverlay('shortcuts')}
-            className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold"
-            style={{
-              background: 'var(--surface)',
-              borderColor: 'var(--hairline-strong)',
-              color: 'var(--ink)',
-            }}
+            className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold"
           >
             <IconKeyboard size={15} />
             <span>اختصارات لوحة المفاتيح</span>

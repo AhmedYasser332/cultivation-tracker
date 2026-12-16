@@ -156,7 +156,7 @@ export function AppShell() {
         {toasts.length > 0 ? (
           <div
             aria-live="polite"
-            className="pointer-events-none fixed end-4 top-[4.5rem] z-50 flex w-[min(320px,calc(100vw-2rem))] flex-col gap-2"
+            className="pointer-events-none fixed end-4 top-4 z-50 flex w-[min(320px,calc(100vw-2rem))] flex-col gap-2"
           >
             {toasts.map((t) => (
               <div
@@ -181,8 +181,7 @@ export function AppShell() {
                   type="button"
                   onClick={() => dismissToast(t.id)}
                   aria-label="إغلاق التنبيه"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                  style={{ color: 'var(--ink-muted)' }}
+                  className="ct-surface-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border"
                 >
                   <IconX size={14} />
                 </button>

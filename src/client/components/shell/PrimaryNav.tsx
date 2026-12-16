@@ -25,13 +25,13 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
     return (
       <nav
         aria-label="التنقل الرئيسي"
-        className="sticky top-0 z-40 border-b backdrop-blur-md"
+        className="relative z-20 border-b"
         style={{
-          background: 'color-mix(in srgb, var(--surface-lift) 92%, transparent)',
+          background: 'var(--surface-lift)',
           borderColor: 'var(--hairline)',
         }}
       >
-        <div className="mx-auto flex max-w-5xl items-center justify-around gap-1 px-2 py-1.5 sm:justify-start sm:gap-2 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-around gap-1 px-2 py-2 sm:justify-start sm:gap-2 sm:px-6">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -40,12 +40,7 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className="tap-target relative inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:flex-none sm:text-sm"
-                style={{
-                  background: active ? 'var(--jade-wash)' : 'transparent',
-                  color: active ? 'var(--jade)' : 'var(--ink-soft)',
-                  border: active ? '1px solid var(--jade-border)' : '1px solid transparent',
-                }}
+                className="ct-nav-btn tap-target relative inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold sm:flex-none sm:text-sm"
               >
                 {item.icon}
                 <span className="truncate">{item.label}</span>
@@ -88,11 +83,7 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
               type="button"
               onClick={() => setActiveTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className="tap-target relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold sm:flex-row sm:gap-1.5 sm:text-xs"
-              style={{
-                background: active ? 'var(--jade)' : 'transparent',
-                color: active ? 'var(--jade-contrast)' : 'var(--ink-soft)',
-              }}
+              className="ct-dock-btn tap-target relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold sm:flex-row sm:gap-1.5 sm:text-xs"
             >
               {item.icon}
               <span className="truncate">{item.label}</span>
