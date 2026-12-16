@@ -20,3 +20,17 @@
   - `GET /api/bootstrap` → `periodsCount: 12`, `actionsCount: 53` with Arabic `title`
   - `PUT /api/settings` (`expectedSettingsVersion: 19`) → `200` (`settingsVersion: 20`, `queuedCoolingOff: 0`, `53` rules saved: `2 QI_AND_STONES` + `51 DAO_HEART_ONLY`)
   - `POST /api/sync/now` (`mohasba`) → `200 status=ok`, `fetchedCount: 791`, `daoHeartScore: 71.46%`, `daoHeartBonusPct: +8.58%`
+
+## Scope / Proposal
+- Fixed Mohasba action title resolution (`title || label_ar || name || id`) with period disambiguation for repeated names, replaced the flat 53-row table with `MohasbaDeedsAccordion.tsx` mirroring Mohasba's 12 period groups, clarified `SettingsSeclusionSection.tsx` marginal brackets and stitching controls in plain Arabic, and seeded calibrated live rules via `PUT /api/settings`.
+
+## Delta / Acceptance
+- All 53 Mohasba deeds render with Arabic titles inside 12 collapsible period accordions with expand/collapse all, mode filters, Arabic search, and `360px` mobile parity.
+- Unconfigured deed rules default to `DEFAULT_MOHASBA_ACTION_RULE` (`OFF`), matching backend `computeDaoHeart`.
+- `SettingsSeclusionSection.tsx` explains micro-break grace, merge rule, quarantine threshold, and marginal brackets in plain Arabic with live effective multipliers.
+- Verified with `npm run typecheck`, `npm run test:unit` (`31/31`), `eslint` (`0` warnings), `verify-theme-contrast.mjs` (`210/210`), and live VPS HTTPS checks.
+
+## Risks & Edge Cases
+- **Duplicate deed titles across periods:** Disambiguated via `(${periodTitle})` in ledger descriptions and grouped by `period_id` in UI.
+- **Unconfigured / archived deeds:** Missing keys default honestly to `OFF`; archived deeds with inactive rules are hidden while configured orphan keys remain editable in a fallback group.
+- **Double-counting with Toggl:** Guided by Single Source of Truth and balanced for a 4-month (`120,000 Qi`) pace.
