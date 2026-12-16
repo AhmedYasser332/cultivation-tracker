@@ -5,10 +5,10 @@
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
 - **Active Track:** `lane3-fix-rpc-safeupdate-where`
-- **Last Action:** User approved gate design_review (approved) on lane3-fix-rpc-safeupdate-where; advanced to implement.
+- **Last Action:** User approved gate implement (approved) on lane3-fix-rpc-safeupdate-where; advanced to verify_archive.
 
 ## Active Tracks
-- **`lane3-fix-rpc-safeupdate-where`** [lane3] — Fix pg_safeupdate WHERE clause in Postgres RPCs *(active)* | Stage: `implement` | Branch: `sfs/lane3/fix-rpc-safeupdate-where`
+- **`lane3-fix-rpc-safeupdate-where`** [lane3] — Fix pg_safeupdate WHERE clause in Postgres RPCs *(active)* | Stage: `verify_archive` | Branch: `sfs/lane3/fix-rpc-safeupdate-where`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
