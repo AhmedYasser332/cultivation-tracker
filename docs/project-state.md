@@ -4,11 +4,11 @@
 
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
-- **Active Track:** `none`
-- **Last Action:** Archived completed track "Fix Mohasba deed titles, period-grouped rules UI & Seclusion curve clarity" (lane2-mohasba-deeds-ui-and-seclusion-clarity).
+- **Active Track:** `lane2-ledger-toggl-duration-and-project`
+- **Last Action:** User approved gate spec_approval (approved) on lane2-ledger-toggl-duration-and-project; advanced to implement.
 
 ## Active Tracks
-- None (ready to launch a new Post-MVP lane).
+- **`lane2-ledger-toggl-duration-and-project`** [lane2] — Show HH:MM:SS duration and Toggl project name in Ledger *(active)* | Stage: `implement` | Branch: `sfs/lane2/ledger-toggl-duration-and-project`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
