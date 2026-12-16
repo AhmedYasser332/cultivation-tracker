@@ -12,7 +12,7 @@ import { loadDecryptedConnectorSecret, saveEncryptedConnectorSecret } from '@/se
 import { dbRpc } from '@/server/db/rpc';
 import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { safeConnectorFetch } from '@/server/security/crypto';
-import { promoteDuePendingIfNeeded } from '@/server/services/settings-service';
+import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 const TOGGL_API_BASE = 'https://api.track.toggl.com/api/v9';
 
@@ -122,6 +122,7 @@ export async function testAndSaveTogglConnection(params: {
   }
 
   const me = (await res.json()) as {
+    default_workspace_id?: number | null;
     workspaces?: Array<{ id: number; name: string }>;
     projects?: RawTogglProject[];
   };
@@ -138,25 +139,64 @@ export async function testAndSaveTogglConnection(params: {
     initialBaseline,
   });
 
-  const projects = (me.projects ?? []).map((p) => ({
-    project_id: p.id,
-    workspace_id: p.workspace_id,
-    name: p.name,
-    color: p.color ?? null,
-    active: p.active ?? true,
-    fetched_at: new Date().toISOString(),
-  }));
+  // Auto-select default workspace into settings_versions if workspace_id is not set yet
+  const resolvedWorkspaceId =
+    me.default_workspace_id ??
+    me.workspaces?.[0]?.id ??
+    (me.projects ?? []).find((p) => p.active !== false)?.workspace_id ??
+    null;
 
-  if (projects.length > 0) {
-    const db = getSupabaseAdmin();
-    await db.from('toggl_projects').upsert(projects, { onConflict: 'project_id' });
+  if (resolvedWorkspaceId) {
+    try {
+      const latest = await getLatestSettingsVersion();
+      if (latest.config_json.toggl.workspace_id === null) {
+        const nextCfg = structuredClone(latest.config_json);
+        nextCfg.toggl.workspace_id = Number(resolvedWorkspaceId);
+        await dbRpc.saveSettings({
+          expectedVersion: latest.version_num,
+          immediateConfig: nextCfg,
+          queuedChanges: [],
+          cancelledKeys: [],
+          finalizeGate: false,
+          changeSummary: 'toggl_workspace_auto_selected',
+          isSettingsImport: false,
+        });
+      }
+    } catch {
+      // Non-fatal; user can still select/save workspace via settings
+    }
+  }
+
+  // Keep active (non-archived) projects only, scoped to the active workspace when known
+  const activeProjects = (me.projects ?? [])
+    .filter((p) => p.active !== false && (!resolvedWorkspaceId || p.workspace_id === resolvedWorkspaceId))
+    .map((p) => ({
+      project_id: p.id,
+      workspace_id: p.workspace_id,
+      name: p.name,
+      color: p.color ?? null,
+      active: true,
+      fetched_at: new Date().toISOString(),
+    }));
+
+  const db = getSupabaseAdmin();
+  if (activeProjects.length > 0) {
+    await db.from('toggl_projects').upsert(activeProjects, { onConflict: 'project_id' });
+  }
+  const activeIds = new Set(activeProjects.map((p) => p.project_id));
+  const { data: existingProjects } = await db.from('toggl_projects').select('project_id');
+  const staleIds = (existingProjects ?? [])
+    .map((r) => Number(r.project_id))
+    .filter((id) => !activeIds.has(id));
+  if (staleIds.length > 0) {
+    await db.from('toggl_projects').delete().in('project_id', staleIds);
   }
 
   return {
     ok: true,
     maskedHint,
     workspaces: (me.workspaces ?? []).map((w) => ({ id: w.id, name: w.name })),
-    projects,
+    projects: activeProjects,
   };
 }
 
@@ -183,7 +223,7 @@ export async function refreshTogglProjects(
 
   let res: Response;
   try {
-    res = await safeConnectorFetch(`${TOGGL_API_BASE}/workspaces/${workspaceId}/projects`, {
+    res = await safeConnectorFetch(`${TOGGL_API_BASE}/workspaces/${workspaceId}/projects?active=true`, {
       method: 'GET',
       headers: { Authorization: togglBasicAuthHeader(stored.secret) },
     });
@@ -202,21 +242,31 @@ export async function refreshTogglProjects(
   } catch {
     return { ok: false, status: 502, error: 'INTERNAL_ERROR' };
   }
-  const rows = (Array.isArray(raw) ? raw : []).map((p) => ({
-    project_id: p.id,
-    workspace_id: p.workspace_id,
-    name: p.name,
-    color: p.color ?? null,
-    active: p.active ?? true,
-    fetched_at: new Date().toISOString(),
-  }));
+  const rows = (Array.isArray(raw) ? raw : [])
+    .filter((p) => p.active !== false)
+    .map((p) => ({
+      project_id: p.id,
+      workspace_id: p.workspace_id,
+      name: p.name,
+      color: p.color ?? null,
+      active: true,
+      fetched_at: new Date().toISOString(),
+    }));
 
+  const db = getSupabaseAdmin();
   if (rows.length > 0) {
-    const db = getSupabaseAdmin();
     const { error: upsertErr } = await db.from('toggl_projects').upsert(rows, { onConflict: 'project_id' });
     if (upsertErr) {
       return { ok: false, status: 500, error: 'INTERNAL_ERROR' };
     }
+  }
+  const activeIds = new Set(rows.map((r) => r.project_id));
+  const { data: existingRows } = await db.from('toggl_projects').select('project_id');
+  const staleIds = (existingRows ?? [])
+    .map((r) => Number(r.project_id))
+    .filter((id) => !activeIds.has(id));
+  if (staleIds.length > 0) {
+    await db.from('toggl_projects').delete().in('project_id', staleIds);
   }
 
   return { ok: true, count: rows.length };
@@ -251,7 +301,7 @@ export async function executeTogglSync(
       select: '*',
       orderColumn: 'version_num',
     }),
-    db.from('toggl_projects').select('project_id, name'),
+    db.from('toggl_projects').select('project_id, workspace_id, name'),
   ]);
 
   if (acctRes.error || !acctRes.data) {
@@ -263,11 +313,11 @@ export async function executeTogglSync(
 
   const versions = versionsAsc.slice().reverse();
   const latestConfig = versions[0]!.config_json;
-  if (!latestConfig.toggl.enabled || latestConfig.toggl.workspace_id === null) {
+  const fallbackWsId = projectsRes.data?.[0]?.workspace_id ? Number(projectsRes.data[0].workspace_id) : null;
+  const targetWorkspaceId = latestConfig.toggl.workspace_id ?? fallbackWsId;
+  if (!latestConfig.toggl.enabled || targetWorkspaceId === null) {
     return { status: 'ok', fetchedCount: 0, qiDelta: 0, stoneDelta: 0 };
   }
-
-  const targetWorkspaceId = latestConfig.toggl.workspace_id;
   const tz = latestConfig.account.iana_timezone || 'Africa/Cairo';
   const nowMs = Date.now();
   const reconcileFromMs = computeTogglReconcileFromMs(

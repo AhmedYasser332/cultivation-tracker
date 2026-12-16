@@ -154,7 +154,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     db.from('toggl_http_budget_log').select('requested_at').gt('requested_at', oneHourAgoIso).order('requested_at', { ascending: true }),
     db.from('sync_runs').select('*').order('started_at', { ascending: false }).limit(30),
     db.from('custom_rewards').select('*').eq('is_archived', false).order('created_at', { ascending: true }),
-    db.from('toggl_projects').select('*').order('name', { ascending: true }),
+    db.from('toggl_projects').select('*').eq('active', true).order('name', { ascending: true }),
     db.from('mohasba_catalog_cache').select('*').eq('id', 1).maybeSingle(),
   ]);
 
@@ -316,7 +316,14 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     },
     customRewards: customRewardsRes.data ?? [],
     connectorsSummary: connectorsRes.data ?? [],
-    togglProjects: togglProjectsRes.data ?? [],
+    togglProjects: (togglProjectsRes.data ?? []).map((p) => ({
+      toggl_project_id: Number(p.project_id),
+      workspace_id: Number(p.workspace_id),
+      name: String(p.name),
+      color: (p.color as string | null) ?? null,
+      active: Boolean(p.active),
+      synced_at: String(p.fetched_at),
+    })),
     mohasbaCatalog: mohasbaCatalogRes.data ?? null,
   };
 }

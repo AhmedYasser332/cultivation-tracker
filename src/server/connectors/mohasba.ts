@@ -57,7 +57,9 @@ export async function connectMohasbaWithNativeLogin(params: {
       body: JSON.stringify({
         username: params.username,
         password: params.password,
-        device_name: 'Cultivation Tracker',
+        device_label: 'Cultivation Tracker',
+        platform: 'desktop_linux',
+        client_version: '1.0.0',
       }),
     });
   } catch (err) {
@@ -82,8 +84,9 @@ export async function connectMohasbaWithNativeLogin(params: {
     return { ok: false, status: 502, error: 'INTERNAL_ERROR', detail: 'Mohasba returned no device token' };
   }
 
-  // Fetch initial bootstrap to resolve Mohasba logical date cleanly
+  // Fetch initial bootstrap to resolve Mohasba logical date AND immediately cache actions catalog
   let logicalDate = resolveMohasbaLogicalDate(Date.now(), { iana_timezone: params.ianaTimezone }, params.ianaTimezone);
+  let initialBoot: MohasbaBootstrapPayload | null = null;
   try {
     const bootRes = await safeConnectorFetch(`${origin}/api/bootstrap`, {
       method: 'GET',
@@ -91,6 +94,7 @@ export async function connectMohasbaWithNativeLogin(params: {
     });
     if (bootRes.ok) {
       const boot = (await bootRes.json()) as MohasbaBootstrapPayload;
+      initialBoot = boot;
       const serverNowMs = boot.server_now ? Date.parse(boot.server_now) : Date.now();
       logicalDate = resolveMohasbaLogicalDate(
         Number.isFinite(serverNowMs) ? serverNowMs : Date.now(),
@@ -110,6 +114,20 @@ export async function connectMohasbaWithNativeLogin(params: {
     plaintext: deviceToken,
     initialBaseline: baselineDate,
   });
+
+  if (initialBoot && Array.isArray(initialBoot.actions)) {
+    const db = getSupabaseAdmin();
+    await db.from('mohasba_catalog_cache').upsert(
+      {
+        id: 1,
+        periods_json: Array.isArray(initialBoot.periods) ? initialBoot.periods : [],
+        actions_json: initialBoot.actions,
+        mohasba_settings_json: initialBoot.settings ?? {},
+        fetched_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+  }
 
   return { ok: true, maskedHint, logicalDate };
 }

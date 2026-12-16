@@ -10,7 +10,7 @@ import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { safeConnectorFetch } from '@/server/security/crypto';
 import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
-const TIMESTRIPE_API_BASE = 'https://api.timestripe.com/v3';
+const TIMESTRIPE_API_BASE = 'https://timestripe.com/api/v3';
 const MAX_PAGES_PER_SPACE = 20;
 
 interface RawTimestripeSpace {
@@ -98,14 +98,38 @@ export async function executeTimestripeSync(
   }
 
   const cfg = activeVersion.config_json;
-  if (!cfg.timestripe.enabled || cfg.timestripe.space_ids.length === 0) {
+  if (!cfg.timestripe.enabled) {
     return { status: 'ok', fetchedCount: 0, qiDelta: 0, stoneDelta: 0 };
+  }
+
+  let targetSpaceIds = cfg.timestripe.space_ids.filter((s) => s.trim().length > 0);
+  if (targetSpaceIds.length === 0) {
+    const spacesRes = await safeConnectorFetch(`${TIMESTRIPE_API_BASE}/spaces/`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${stored.secret}` },
+    });
+    if (!spacesRes.ok) {
+      return {
+        status: 'error',
+        fetchedCount: 0,
+        qiDelta: 0,
+        stoneDelta: 0,
+        errorCode: `TIMESTRIPE_HTTP_${spacesRes.status}`,
+        errorMessage: `Timestripe /spaces/ returned HTTP ${spacesRes.status}`,
+      };
+    }
+    const payload = (await spacesRes.json()) as { results?: RawTimestripeSpace[] } | RawTimestripeSpace[];
+    const list = Array.isArray(payload) ? payload : payload.results ?? [];
+    targetSpaceIds = list.map((s) => String(s.id)).filter(Boolean);
+    if (targetSpaceIds.length === 0) {
+      return { status: 'ok', fetchedCount: 0, qiDelta: 0, stoneDelta: 0 };
+    }
   }
 
   const remoteGoals: TimestripeRemoteGoal[] = [];
   let lastRenewMs = Date.now();
 
-  for (const spaceId of cfg.timestripe.space_ids) {
+  for (const spaceId of targetSpaceIds) {
     let nextUrl: string | null = `${TIMESTRIPE_API_BASE}/goals/?space_id=${encodeURIComponent(spaceId)}`;
     let pages = 0;
 
@@ -159,7 +183,7 @@ export async function executeTimestripeSync(
   });
 
   const remoteIds = new Set(remoteGoals.map((g) => g.id));
-  const selectedSpaces = new Set(cfg.timestripe.space_ids);
+  const selectedSpaces = new Set(targetSpaceIds);
   const sevenDaysAgoMs = Date.now() - 7 * 86_400_000;
   const confirmedAbsentReversals = new Set<string>();
 
@@ -203,7 +227,7 @@ export async function executeTimestripeSync(
     activeVersion,
     daoHeartBonusPct: Number(acctRes.data.dao_heart_bonus_pct ?? 0),
     existingSpaceBaselines: (acctRes.data.timestripe_space_baselines ?? {}) as Record<string, string>,
-    selectedSpaceIds: cfg.timestripe.space_ids,
+    selectedSpaceIds: targetSpaceIds,
     remoteGoals,
     persistedGoals,
     confirmedAbsentReversals,
