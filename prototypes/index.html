@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>معرض النماذج الأولية — Cultivation Tracker (29 نموذج · الجولة 3 النهائية)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0f0e;
+      --surface: #141917;
+      --surface-2: #1b221f;
+      --border: #26312d;
+      --text: #eef2ef;
+      --muted: #98a8a0;
+      --jade: #2eae7d;
+      --gold: #c8a253;
+    }
+    * { box-sizing: border-box; letter-spacing: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    .shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg button {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms ease-out, color 160ms ease-out;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--jade);
+      color: #07140f;
+      font-weight: 700;
+    }
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      transition: border-color 160ms ease-out, background-color 160ms ease-out;
+    }
+    .open-btn:hover { border-color: var(--jade); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: calc(100vh - 155px);
+      overflow-y: auto;
+      padding-inline-end: 4px;
+    }
+    @media (max-width: 1024px) {
+      .list { max-height: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    }
+    .card {
+      text-align: start;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 160ms ease-out, background-color 160ms ease-out;
+    }
+    .card:hover { border-color: #3d524a; background: var(--surface-2); }
+    .card[aria-current="true"] {
+      border-color: var(--jade);
+      background: #13221c;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .swatches {
+      display: inline-flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .sw {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .card-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+    .card-en {
+      font-size: 12.5px;
+      color: var(--gold);
+      margin-top: 5px;
+      display: block;
+    }
+
+    .stage-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stage-info strong { font-size: 16px; display: block; }
+    .stage-info span { font-size: 13px; color: var(--muted); }
+    .frame-host {
+      display: flex;
+      justify-content: center;
+      background: #070908;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 760px;
+      overflow-x: auto;
+    }
+    iframe {
+      border: 0;
+      border-radius: 8px;
+      background: #0c0f0e;
+      height: 760px;
+      width: 100%;
+      transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    iframe.mobile-view {
+      width: 360px;
+      border: 6px solid #26312d;
+      border-radius: 26px;
+      height: 740px;
+    }
+    .nav-pair {
+      display: inline-flex;
+      gap: 8px;
+    }
+    .nav-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn:hover { border-color: var(--jade); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>معرض النماذج الأولية — <bdi dir="ltr">Cultivation Tracker</bdi></h1>
+        <p class="subtitle">الجولة 3 النهائية: 5 توليفات مدمجة من (<bdi dir="ltr">#14 · #22 · #24</bdi>) مع محرك 12 ثيمًا كاملًا + أرشيف الجولتين 1 و 2</p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="اختيار الجولة">
+          <button type="button" id="btnRound3" aria-pressed="true">الجولة 3 النهائية (5)</button>
+          <button type="button" id="btnRound2" aria-pressed="false">الجولة 2 (12)</button>
+          <button type="button" id="btnRound1" aria-pressed="false">الجولة 1 (12)</button>
+        </div>
+        <div class="seg" role="group" aria-label="عرض الشاشة">
+          <button type="button" id="btnDesktop" aria-pressed="true">ديسكتوب</button>
+          <button type="button" id="btnMobile" aria-pressed="false">موبايل <bdi dir="ltr">360px</bdi></button>
+        </div>
+        <a id="openDirect" class="open-btn" href="p25-jade-horizon-spine.html" target="_blank" rel="noopener">فتح في تبويب مستقل</a>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="list" id="protoList" aria-label="قائمة النماذج"></aside>
+
+      <main class="stage-wrap">
+        <div class="stage-bar">
+          <div class="stage-info">
+            <strong id="activeTitle"></strong>
+            <span id="activeDesc"></span>
+          </div>
+          <div class="nav-pair">
+            <button type="button" class="nav-btn" id="prevBtn">السابق</button>
+            <button type="button" class="nav-btn" id="nextBtn">التالي</button>
+          </div>
+        </div>
+        <div class="frame-host">
+          <iframe id="previewFrame" title="معاينة النموذج الأولي" src="p25-jade-horizon-spine.html"></iframe>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const round3 = [
+      { id: 'p25', file: 'p25-jade-horizon-spine.html', ar: '25. محراب الأفق والمسلّة (التوليفة القياسية)', en: 'Canonical Fusion (#14 + #22 + #24)', desc: 'التوليفة الأنقى: حلقة Qi وجبال #14 في أفق داكن يتحول لأرضية فاتحة (#22) + عمود مراتب يمين (#24) + Dock عائم ودرج سريع + 12 ثيمًا', swatches: ['#0A1311', '#FAF9F6', '#0F766E'] },
+      { id: 'p26', file: 'p26-floating-scroll-atlas.html', ar: '26. لفافة السماء المفتوحة والأطلس', en: 'Collapsible 39-Realm Atlas + Top Nav', desc: 'لوحة يمين قابلة للطي تعرض محيطك من الـ 39 مرتبة أو الكل + تنقل علوي نظيف بدون Dock + بوابة فصول جانبية + 12 ثيمًا', swatches: ['#070E1A', '#FAF9F6', '#4CB9CE'] },
+      { id: 'p27', file: 'p27-sanctum-command-tower.html', ar: '27. برج الصقل والتحمّل (التركيز العميق)', en: 'Deep-Focus Stamina Tower + Simulator', desc: 'عمود مراتب يمين مع نبض قلب الداو والمزامنة بالأسفل + سلم الـ 4 ساعات داخل الأفق الداكن + محاكي سلايدر فوري + 12 ثيمًا', swatches: ['#0E1D19', '#EEF3EF', '#15674E'] },
+      { id: 'p28', file: 'p28-imperial-seal-ledger.html', ar: '28. المخطوطة الإمبراطورية وختم الاختراق', en: 'Ceremonial Chop-Seal & Spectrum Horizon', desc: 'أختام مربعة للمراتب باليمين مع عداد المتبقي للاختراق + زر ختم قرمزي مربع + خط طيف الناشئ الـ 8 على الأفق + Dock عائم + 12 ثيمًا', swatches: ['#120C0D', '#FBF8F4', '#B41E24'] },
+      { id: 'p29', file: 'p29-twin-sanctuary-hub.html', ar: '29. المحراب المزدوج وبوابة الفصول', en: 'Unified Right Rail + Live Novel Gate Hub', desc: 'شريط يمين موحّد (تنقل + مراتب + ثيمات) يحرر الأعلى تمامًا + أرضية فاتحة مقسومة بين الجلسات وبوابة فصول الرواية التفاعلية', swatches: ['#15100B', '#F7F2E8', '#E2AE52'] }
+    ];
+
+    const round2 = [
+      { id: 'p13', file: 'p13-obsidian-ink-wash.html', ar: '13. حبر الليل والجبال الضبابية', en: 'Nocturnal Ink-Wash (#12 × #1)', desc: 'جبال الحبر الضبابية وخط Amiri الفخم والـ Dock العائم في عالم اليشم الأسود الليلي', swatches: ['#090C0B', '#2EAE7D', '#C8A253'] },
+      { id: 'p14', file: 'p14-jade-scroll-dual.html', ar: '14. لفافة الحبر واليشم المزدوجة', en: 'Day/Night Ink-Wash Sanctuary (#12 × #1)', desc: 'أفق الحبر النهاري مع تبديل فوري لليل اليشم + حلقة الـ Qi الدائرية فوق الوادي', swatches: ['#FAF9F6', '#0E0E0E', '#2EAE7D'] },
+      { id: 'p15', file: 'p15-crimson-ink-seal.html', ar: '15. حبر القرمزي وطيف الدم', en: 'Calligraphic Crimson Ink-Wash (#12 × #3)', desc: 'لوحة حبر أبيض وأسود يخترقها شريط طيف الناشئ الـ 8 وختم قرمزي مربع للاختراق', swatches: ['#FAF8F5', '#0D0D0D', '#C2292E'] },
+      { id: 'p16', file: 'p16-jade-constellation.html', ar: '16. كوكبة اليشم الخلوية', en: 'Imperial Jade Observatory (#7 × #1)', desc: 'سماء يشم داكنة تجمع الـ Sidebar اليمين + خريطة النجوم التفاعلية الـ 5 + حلقة الـ Qi', swatches: ['#060B0A', '#2EAE7D', '#D4A853'] },
+      { id: 'p17', file: 'p17-blood-star-forge.html', ar: '17. نجوم الطيف الدموي', en: 'Crimson Astral Forge (#7 × #3)', desc: 'شبكة نجوم تضيء بألوان الطيف الـ 8 (حتى الأحمر الدموي) مع عدّاد حرارة الـ 4 ساعات', swatches: ['#08070A', '#C92A35', '#C89B5B'] },
+      { id: 'p18', file: 'p18-celestial-astrolabe.html', ar: '18. الأسطرلاب السماوي', en: 'Concentric Astral Astrolabe (#7 Evolution)', desc: 'أسطرلاب SVG دائري متداخل الحلقات: العوالم الـ 5 + طيف الألوان + قلب الـ Qi والتركيز', swatches: ['#070C14', '#45B3C9', '#DFB968'] },
+      { id: 'p19', file: 'p19-emerald-furnace.html', ar: '19. مرجل الصقل واليشم', en: 'Qi Furnace & Interactive Curve (#1 × #3)', desc: 'يشم وأوبسيديان #1 مع عدّاد حرارة #3 + سلايدر محاكاة فوري لـ 15–240 دقيقة جوه المحراب', swatches: ['#090C0B', '#29A878', '#C83232'] },
+      { id: 'p20', file: 'p20-obsidian-horizon.html', ar: '20. أفق الصقل الملكي', en: 'Widescreen Command Horizon (#1 Top-Nav)', desc: 'بانوراما عريضة بدون Sidebar: شريط الطيف الـ 8 بالأعلى + تقسيم بين جلسات اليوم وبوابة الفصول الحية', swatches: ['#0B0E0D', '#2EAE7D', '#B8252A'] },
+      { id: 'p21', file: 'p21-obsidian-dojo.html', ar: '21. محراب الانضباط الحديدي', en: 'Minimalist Obsidian & Crimson (#3 × #12)', desc: 'هيبة الأحمر الدموي والحديد الأسود بأسلوب #12 النظيف: أرقام ضخمة وفراغ مريح وDock عائم', swatches: ['#0B0A0C', '#C82D32', '#C49A62'] },
+      { id: 'p22', file: 'p22-ink-starlight-horizon.html', ar: '22. أفق الحبر والنجوم (السماء والأرض)', en: 'Split Sky & Earth Canvas (#12 + #7)', desc: 'سماء نجوم ليلية تفاعلية بالأعلى تلتقي عبر جبال SVG بأرضية ورق الحبر الصافي بالأسفل', swatches: ['#070C14', '#FAF9F6', '#0F766E'] },
+      { id: 'p23', file: 'p23-grand-synthesis.html', ar: '23. التوليفة الكبرى (الأربعة معًا)', en: 'The 4-Way Grand Synthesis (#1+#3+#7+#12)', desc: 'توحيد متوازن لأفضل عنصر في الأربعة: يشم #1 + جبال وخط #12 + مسار نجوم #7 + طيف وحرارة #3', swatches: ['#0A0E0D', '#2EAE7D', '#C83232'] },
+      { id: 'p24', file: 'p24-monolith-jade-crimson.html', ar: '24. مسلّة النجوم والحبر', en: 'Vertical Starlight Spine & Ink Scroll (#12×#7×#3)', desc: 'عمود نجوم رأسي يمين يتتبع صعودك من المرتبة 1 لـ OPM بجانب مساحة حبر رحبة (مع تبديل ليلي)', swatches: ['#0B1220', '#FAF9F6', '#B91C1C'] }
+    ];
+
+    const round1 = [
+      { id: 'p01', file: 'p01-obsidian-jade.html', ar: '★ 1. الحبر واليشم الإمبراطوري', en: 'Obsidian Ink & Imperial Jade', desc: 'أحد اختياراتك: Sidebar يمين + حلقة Qi دائرية + سلم 4 ساعات', swatches: ['#0B0E0D', '#2EAE7D', '#C8A253'] },
+      { id: 'p02', file: 'p02-warm-parchment.html', ar: '2. مخطوطة الداو والختم القرمزي', en: 'Warm Parchment & Vermilion Seal', desc: 'نهاري دافئ بروح المخطوطات وختم قرمزي للاختراق', swatches: ['#F5EFE4', '#1C1915', '#A63429'] },
+      { id: 'p03', file: 'p03-blood-fledgling.html', ar: '★ 3. طيف الناشئ الدموي', en: 'Fledgling Spectrum & Crimson Forge', desc: 'أحد اختياراتك: شريط الطيف الـ 8 الكامل + عدّاد حرارة التركيز', swatches: ['#0D0A0B', '#C2292E', '#C08E57'] },
+      { id: 'p04', file: 'p04-swiss-monastery.html', ar: '4. الدير السويسري', en: 'Swiss Grid Minimalism', desc: 'تباين أبيض نقي وخطوط شبكية دقيقة 1px بدون ظلال', swatches: ['#F8F8F6', '#111111', '#14532D'] },
+      { id: 'p05', file: 'p05-linear-command.html', ar: '5. لوحة الأوامر السريعة', en: 'Command-Palette Workspace', desc: 'مساحة عمل هادئة مع نافذة أوامر سريعة ⌘K', swatches: ['#0F1115', '#319795', '#D6A65A'] },
+      { id: 'p06', file: 'p06-celadon-ceramic.html', ar: '6. خزف السيلادون الهادئ', en: 'Song-Dynasty Celadon Porcelain', desc: 'أخضر سيلادون ناعم بدون شريط جانبي', swatches: ['#E8EFEA', '#1A2D27', '#B4653E'] },
+      { id: 'p07', file: 'p07-starlight-meridian.html', ar: '★ 7. شبكة النجوم الخلوية', en: 'Cellular Starlight Constellation', desc: 'أحد اختياراتك: خريطة نجوم تفاعلية لطبقات العوالم الـ 5', swatches: ['#070B12', '#38A3B8', '#D4A853'] },
+      { id: 'p08', file: 'p08-cockpit-stamina.html', ar: '8. قمرة التحمّل والتركيز', en: 'Stamina Telemetry Cockpit', desc: 'محاكي تفاعلي لمنحنى الـ 4 ساعات وخط زمني للتوقفات', swatches: ['#0E110E', '#E09F3E', '#5E9E6E'] },
+      { id: 'p09', file: 'p09-ledger-sanctuary.html', ar: '9. خزينة الروح وبوابة الفصول', en: 'Dual-Ledger & Novel Gate Hub', desc: 'شاشة مقسومة بين التطور وبوابة فصول محاكي الفانتازيا', swatches: ['#13100E', '#C8984B', '#3B9472'] },
+      { id: 'p10', file: 'p10-bento-stone.html', ar: '10. ألواح اليشم الحجرية', en: 'Carved Stone Stele & Slate', desc: 'عمود حجري طولي لمسار العوالم على اليمين', swatches: ['#ECEEEB', '#2D6A4F', '#B6423E'] },
+      { id: 'p11', file: 'p11-pocket-disciple.html', ar: '11. رفيق الجيب السريع', en: 'Mobile-First Pocket Disciple', desc: 'تصميم يبدأ بالموبايل مع Bottom Sheets سلسة', swatches: ['#121316', '#26A69A', '#DDB872'] },
+      { id: 'p12', file: 'p12-ink-wash-scroll.html', ar: '★ 12. لوحة الحبر الصيني', en: 'Monochrome Ink-Wash Split Stage', desc: 'أحد اختياراتك: أبيض وأسود حبري فني مع جبال SVG وخط Amiri', swatches: ['#FAF9F6', '#0E0E0E', '#0F766E'] }
+    ];
+
+    let activeRound = 3;
+    let activeIdx = 0;
+    const listEl = document.getElementById('protoList');
+    const frameEl = document.getElementById('previewFrame');
+    const titleEl = document.getElementById('activeTitle');
+    const descEl = document.getElementById('activeDesc');
+    const openEl = document.getElementById('openDirect');
+    const btnDesktop = document.getElementById('btnDesktop');
+    const btnMobile = document.getElementById('btnMobile');
+    const btnRound3 = document.getElementById('btnRound3');
+    const btnRound2 = document.getElementById('btnRound2');
+    const btnRound1 = document.getElementById('btnRound1');
+
+    function currentSet() { return activeRound === 3 ? round3 : activeRound === 2 ? round2 : round1; }
+
+    function renderList() {
+      const items = currentSet();
+      listEl.innerHTML = items.map((p, idx) => `
+        <button type="button" class="card" data-idx="${idx}" aria-current="${idx === activeIdx ? 'true' : 'false'}">
+          <div class="card-top">
+            <span class="card-title">${p.ar}</span>
+            <span class="swatches">${p.swatches.map(c => `<span class="sw" style="background:${c}"></span>`).join('')}</span>
+          </div>
+          <p class="card-meta">${p.desc}</p>
+          <span class="card-en"><bdi dir="ltr">${p.en}</bdi></span>
+        </button>
+      `).join('');
+      listEl.querySelectorAll('.card').forEach(btn => {
+        btn.addEventListener('click', () => select(Number(btn.dataset.idx)));
+      });
+    }
+
+    function select(idx) {
+      const items = currentSet();
+      activeIdx = (idx + items.length) % items.length;
+      const p = items[activeIdx];
+      frameEl.src = p.file;
+      titleEl.textContent = p.ar;
+      descEl.textContent = p.desc;
+      openEl.href = p.file;
+      renderList();
+    }
+
+    function setRound(r) {
+      activeRound = r;
+      btnRound3.setAttribute('aria-pressed', String(r === 3));
+      btnRound2.setAttribute('aria-pressed', String(r === 2));
+      btnRound1.setAttribute('aria-pressed', String(r === 1));
+      select(0);
+    }
+    btnRound3.addEventListener('click', () => setRound(3));
+    btnRound2.addEventListener('click', () => setRound(2));
+    btnRound1.addEventListener('click', () => setRound(1));
+    btnDesktop.addEventListener('click', () => {
+      frameEl.classList.remove('mobile-view');
+      btnDesktop.setAttribute('aria-pressed', 'true');
+      btnMobile.setAttribute('aria-pressed', 'false');
+    });
+    btnMobile.addEventListener('click', () => {
+      frameEl.classList.add('mobile-view');
+      btnMobile.setAttribute('aria-pressed', 'true');
+      btnDesktop.setAttribute('aria-pressed', 'false');
+    });
+    document.getElementById('prevBtn').addEventListener('click', () => select(activeIdx - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => select(activeIdx + 1));
+
+    select(0);
+  </script>
+</body>
+</html>

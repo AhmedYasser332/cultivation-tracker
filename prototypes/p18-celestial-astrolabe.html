@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الأسطرلاب السماوي — مرصد الصقل الفلكي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #070C14;
+      --bg-surface: #0E1624;
+      --bg-elevated: #142034;
+      --bg-hover: #1C2B45;
+
+      --border-subtle: #1D2D48;
+      --border-strong: #2E456B;
+
+      --ink-primary: #EAF0F7;
+      --ink-secondary: #A4B7CE;
+      --ink-muted: #849BB6;
+
+      --gold: #DFB968;
+      --gold-bright: #EED08B;
+      --gold-soft: rgba(223, 185, 104, 0.14);
+      --gold-border: rgba(223, 185, 104, 0.44);
+
+      --cyan: #45B3C9;
+      --cyan-bright: #6ACCE0;
+      --cyan-soft: rgba(69, 179, 201, 0.14);
+      --cyan-border: rgba(69, 179, 201, 0.44);
+
+      --jade: #46B284;
+      --jade-soft: rgba(70, 178, 132, 0.14);
+      --jade-border: rgba(70, 178, 132, 0.42);
+
+      --crimson: #D95760;
+      --crimson-bright: #F08088;
+      --crimson-soft: rgba(217, 87, 96, 0.15);
+      --crimson-border: rgba(217, 87, 96, 0.46);
+
+      --font-display: "Amiri", Georgia, serif;
+      --font-ui: "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-deep: 0 24px 64px rgba(2, 5, 11, 0.78);
+      --mobile-nav-h: 68px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    html {
+      background-color: var(--bg-void);
+      color: var(--ink-primary);
+      font-family: var(--font-ui);
+      font-size: 15.5px;
+      line-height: 1.68;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 50% 14%, rgba(69, 179, 201, 0.08), transparent 46%),
+        radial-gradient(circle at 82% 8%, rgba(223, 185, 104, 0.06), transparent 36%);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: rgba(69, 179, 201, 0.32);
+      color: var(--ink-primary);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan-bright);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-void); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+    bdi, .num {
+      font-variant-numeric: tabular-nums;
+      unicode-bidi: isolate;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.35; font-weight: 700; }
+
+    .calligraphy {
+      font-family: var(--font-display);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 0.94rem;
+      color: inherit;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    /* Slim Top Navigation Bar */
+    .top-nav-bar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 40;
+      background-color: rgba(7, 12, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-block-end: 1px solid var(--border-subtle);
+    }
+
+    .top-nav-inner {
+      max-width: 1280px;
+      margin-inline: auto;
+      padding: 12px clamp(14px, 2.8vw, 28px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .astrolabe-emblem {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-bright);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink-primary);
+      display: block;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .nav-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+    }
+
+    .nav-btn[aria-current="page"] {
+      background-color: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--cyan-bright);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.46; cursor: not-allowed; }
+
+    .btn-gold {
+      background-color: var(--gold);
+      color: #100D04;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .btn-gold:hover:not(:disabled) { background-color: var(--gold-bright); }
+
+    .btn-cyan {
+      background-color: var(--cyan);
+      color: #041317;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .btn-cyan:hover:not(:disabled) { background-color: var(--cyan-bright); }
+
+    .btn-slate {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+    }
+    .btn-slate:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      border-color: var(--gold-border);
+    }
+
+    .btn-full { width: 100%; }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .tag-gold {
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-bright);
+    }
+
+    .tag-cyan {
+      background-color: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan-bright);
+    }
+
+    .tag-jade {
+      background-color: var(--jade-soft);
+      border: 1px solid var(--jade-border);
+      color: var(--jade);
+    }
+
+    .tag-muted {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+    }
+
+    /* Main Workspace */
+    .main-wrap {
+      max-width: 1280px;
+      margin-inline: auto;
+      padding-inline: clamp(14px, 2.8vw, 28px);
+      padding-block: 20px 56px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* 3-Column Centered Astrolabe Focal Layout (Astrolabe first in DOM for h1->h2->h3 & mobile order) */
+    .sanctum-triad {
+      display: grid;
+      grid-template-columns: minmax(260px, 310px) minmax(360px, 1fr) minmax(260px, 310px);
+      grid-template-areas: "flank-start center flank-end";
+      gap: 18px;
+      align-items: start;
+    }
+
+    .flank-start { grid-area: flank-start; }
+    .astrolabe-stage { grid-area: center; }
+    .flank-end { grid-area: flank-end; }
+
+    .surface {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .surface-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 14px;
+    }
+
+    .surface-head h2 {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+    }
+
+    .muted {
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Center Astrolabe Stage */
+    .astrolabe-stage {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 22px clamp(16px, 2.5vw, 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .stage-title-row {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 10px;
+      text-align: start;
+    }
+
+    .stage-title-row h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .astrolabe-canvas {
+      width: 100%;
+      max-width: 440px;
+      margin-inline: auto;
+      margin-block: 6px 12px;
+    }
+
+    .astrolabe-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .astro-hit {
+      cursor: pointer;
+    }
+
+    .astro-arc {
+      transition: stroke-opacity 180ms ease, stroke-width 180ms ease;
+    }
+
+    .astro-hit:hover .astro-arc {
+      stroke-opacity: 1;
+    }
+
+    .stage-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      margin-block-end: 16px;
+    }
+
+    /* Inspector Drawer inside Astrolabe Column */
+    .inspector-box {
+      width: 100%;
+      text-align: start;
+      border-block-start: 1px solid var(--border-subtle);
+      padding-block-start: 14px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-block-end: 12px;
+    }
+
+    .sel-pill {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .sel-pill[aria-pressed="true"] {
+      background-color: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold-bright);
+    }
+
+    .realm-chips {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin-block-start: 10px;
+    }
+
+    .realm-chip {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .realm-chip.current {
+      background-color: var(--gold-soft);
+      border-color: var(--gold-border);
+    }
+
+    .realm-chip.done {
+      border-color: rgba(69, 179, 201, 0.35);
+    }
+
+    .spec-banner {
+      margin-block-start: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border-inline-start: 3px solid var(--gold);
+      font-size: 0.85rem;
+      color: var(--ink-primary);
+    }
+
+    /* Side Column Lists */
+    .list-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 8px;
+      border-block-end: 1px solid var(--border-subtle);
+    }
+
+    .list-row:last-child { border-block-end: none; }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--cyan-bright);
+      display: inline-block;
+      margin-inline-end: 6px;
+      flex-shrink: 0;
+    }
+
+    .dot.gold { background-color: var(--gold); }
+    .dot.jade { background-color: var(--jade); }
+
+    .divider {
+      height: 1px;
+      background-color: var(--border-subtle);
+      margin-block: 14px;
+    }
+
+    .bar-track {
+      height: 8px;
+      width: 100%;
+      background-color: var(--bg-void);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-block-start: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background-color: var(--cyan);
+      border-radius: 99px;
+      transition: width 300ms ease;
+    }
+
+    .bar-fill.gold { background-color: var(--gold); }
+
+    .gate-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-bright);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .gate-icon.open {
+      background-color: var(--jade-soft);
+      border-color: var(--jade-border);
+      color: var(--jade);
+    }
+
+    /* Shop / Ledger / Settings shared surfaces */
+    .page-stack {
+      max-width: 1020px;
+      margin-inline: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .pack-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .pack-tile {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pack-tile.featured { border-color: var(--gold-border); }
+
+    .pack-price {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      color: var(--gold-bright);
+    }
+
+    .reward-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(120px, 0.7fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .input {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-void);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      width: 100%;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--cyan-bright);
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: start;
+    }
+
+    th, td {
+      padding: 12px 12px;
+      border-block-end: 1px solid var(--border-subtle);
+      font-size: 0.89rem;
+    }
+
+    th { color: var(--ink-secondary); font-weight: 600; font-size: 0.82rem; }
+    th.num-col, td.num-col { text-align: end; white-space: nowrap; }
+
+    .toggle-btn {
+      min-height: 44px;
+      min-width: 78px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-secondary);
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .toggle-btn[aria-pressed="true"] {
+      background-color: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--cyan-bright);
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      inset-block-end: 0;
+      inset-inline: 0;
+      min-height: var(--mobile-nav-h);
+      background-color: var(--bg-surface);
+      border-block-start: 1px solid var(--border-subtle);
+      z-index: 45;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .mnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 46px;
+      min-width: 44px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-secondary);
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .mnav-btn[aria-current="page"] {
+      background-color: var(--cyan-soft);
+      color: var(--cyan-bright);
+      font-weight: 600;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(3, 6, 12, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 70;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-deep);
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-block-end: 14px;
+    }
+
+    .close-btn {
+      width: 44px;
+      height: 44px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+    }
+
+    .kv-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      margin-block: 14px;
+      font-size: 0.9rem;
+    }
+
+    .kv-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cap-warn {
+      display: none;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background-color: var(--crimson-soft);
+      border: 1px solid var(--crimson-border);
+      color: var(--crimson-bright);
+      font-size: 0.85rem;
+      margin-block-end: 12px;
+    }
+
+    .cap-warn.show { display: block; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-block-start: 16px;
+    }
+
+    /* Toast */
+    .toast-host {
+      position: fixed;
+      inset-block-end: 24px;
+      inset-inline-end: 24px;
+      z-index: 85;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(360px, calc(100vw - 32px));
+    }
+
+    .toast {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--cyan-border);
+      color: var(--ink-primary);
+      font-size: 0.9rem;
+      box-shadow: var(--shadow-deep);
+    }
+
+    .toast.gold { border-color: var(--gold-border); }
+    .toast.err { border-color: var(--crimson-border); color: var(--crimson-bright); }
+
+    /* Responsive Breakpoints (1280px -> 1080px -> 360px) */
+    @media (max-width: 1080px) {
+      .sanctum-triad {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "center"
+          "flank-start"
+          "flank-end";
+      }
+    }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .mobile-nav { display: grid; }
+      .main-wrap { padding-block-end: calc(var(--mobile-nav-h) + 28px); }
+      .pack-grid, .reward-form { grid-template-columns: 1fr; }
+      .toast-host {
+        inset-block-end: calc(var(--mobile-nav-h) + 12px);
+        inset-inline-end: 12px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      thead { display: none; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      tr { padding-block: 12px; border-block-end: 1px solid var(--border-subtle); }
+      td { border: none; padding: 8px 8px; text-align: start; }
+      td.num-col { text-align: start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Slim Top Navigation Bar -->
+  <header class="top-nav-bar">
+    <div class="top-nav-inner">
+      <div class="brand">
+        <div class="astrolabe-emblem" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="3" x2="12" y2="21" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">الأسطرلاب السماوي</span>
+          <span class="brand-sub">مرصد الصقل الفلكي</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="التنقل الرئيسي">
+        <button type="button" class="nav-btn" data-screen="sanctum" aria-current="page">المحراب</button>
+        <button type="button" class="nav-btn" data-screen="shop">السوق</button>
+        <button type="button" class="nav-btn" data-screen="ledger">السجل</button>
+        <button type="button" class="nav-btn" data-screen="settings">الإعدادات</button>
+      </nav>
+
+      <div class="top-actions">
+        <span class="stat-pill" style="color:var(--gold-bright);"><bdi dir="ltr" data-bind="stones">184</bdi> حجر</span>
+        <span class="stat-pill" style="color:var(--cyan-bright);"><bdi dir="ltr" data-bind="credits">4</bdi> تذاكر</span>
+        <button type="button" class="btn btn-slate" id="topManualBtn">تسجيل يدوي</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- SCREEN 1: المحراب (Centered Concentric Astrolabe Flanked by Telemetry & Gate Controls) -->
+    <section class="screen active" id="screen-sanctum" aria-label="المحراب">
+      <div class="sanctum-triad">
+        <!-- Center Focal Stage (First in DOM for h1->h2->h3 & Mobile-First Reading Order) -->
+        <section class="astrolabe-stage" aria-label="الأسطرلاب السماوي التفاعلي">
+          <div class="stage-title-row">
+            <div>
+              <h1>
+                <span id="realmAr">بناء الأساس</span>
+                <span style="font-family:var(--font-ui); font-size:0.86rem; font-weight:500; color:var(--ink-secondary);"><bdi dir="ltr" id="realmEn">Foundation Building</bdi></span>
+              </h1>
+              <p class="muted" id="rankSubtitle">
+                المرتبة <bdi dir="ltr">13</bdi> من <bdi dir="ltr">39</bdi> · <bdi dir="ltr">19,500 / 19,500 Qi</bdi>
+              </p>
+            </div>
+            <span class="tag tag-gold" id="bottleneckTag">عنق الزجاجة · جاهز للاختراق</span>
+          </div>
+
+          <div class="astrolabe-canvas">
+            <svg class="astrolabe-svg" id="astrolabeSvg" viewBox="0 0 460 460" role="img" aria-label="أسطرلاب سماوي متعدد الحلقات للمراتب الخمس وطيف الناشئ ومقياس الطاقة">
+              <!-- Astrolabe Brass Crown Suspension Ring -->
+              <circle cx="230" cy="18" r="10" fill="none" stroke="#DFB968" stroke-width="2" />
+              <path d="M 218 28 Q 230 22 242 28" fill="none" stroke="#DFB968" stroke-width="2" />
+
+              <!-- Subtle 8-point Arab-Islamic geometric frame -->
+              <g opacity="0.22" stroke="#DFB968" stroke-width="0.9" fill="none">
+                <rect x="74" y="74" width="312" height="312" />
+                <rect x="74" y="74" width="312" height="312" transform="rotate(45 230 230)" />
+              </g>
+
+              <!-- Fine Astrolabe Coordinate Circles & Crosshairs -->
+              <circle cx="230" cy="230" r="204" fill="#070C14" stroke="#2C4366" stroke-width="1.4" />
+              <circle cx="230" cy="230" r="168" fill="none" stroke="#1D2D48" stroke-width="1" />
+              <circle cx="230" cy="230" r="126" fill="none" stroke="#1D2D48" stroke-width="1" />
+              <line x1="230" y1="26" x2="230" y2="434" stroke="#182740" stroke-width="1" />
+              <line x1="26" y1="230" x2="434" y2="230" stroke="#182740" stroke-width="1" />
+
+              <!-- Outer Degree Ticks -->
+              <g id="astrolabeTicks"></g>
+
+              <!-- Outer Ring: 5 Clickable Realm Tiers -->
+              <g id="outerTierRing"></g>
+
+              <!-- Middle Ring: 8 Clickable Fledgling Spectrum Arcs -->
+              <g id="middleSpectrumRing"></g>
+
+              <!-- Inner Core: Live Qi & 4h Stamina Concentric Dials -->
+              <circle cx="230" cy="230" r="102" fill="#0B1320" stroke="#243859" stroke-width="1.2" />
+              <!-- Qi Track + Active Arc (r=88) -->
+              <circle cx="230" cy="230" r="88" fill="none" stroke="#152236" stroke-width="10" />
+              <circle id="coreQiArc" cx="230" cy="230" r="88" fill="none" stroke="#DFB968" stroke-width="10" stroke-linecap="round" transform="rotate(-90 230 230)" stroke-dasharray="552.92" stroke-dashoffset="0" />
+              <!-- 4h Stamina Track + Active Arc (r=70) -->
+              <circle cx="230" cy="230" r="70" fill="none" stroke="#152236" stroke-width="7" />
+              <circle id="coreStaminaArc" cx="230" cy="230" r="70" fill="none" stroke="#45B3C9" stroke-width="7" stroke-linecap="round" transform="rotate(-90 230 230)" stroke-dasharray="439.82" stroke-dashoffset="189" />
+
+              <!-- Rotating Gold Alidade Pointer -->
+              <g id="alidadeNeedle" style="transition: transform 320ms ease; transform-origin: 230px 230px;">
+                <line x1="230" y1="42" x2="230" y2="122" stroke="#EED08B" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.7" />
+                <polygon points="230,36 225,46 235,46" fill="#EED08B" />
+              </g>
+
+              <!-- Center Readout -->
+              <text x="230" y="212" text-anchor="middle" fill="#EAF0F7" font-family="Amiri, Georgia, serif" font-size="22" font-weight="700" id="astroCenterRealm">بناء الأساس</text>
+              <text x="230" y="236" text-anchor="middle" fill="#DFB968" font-family="Noto Sans Arabic, sans-serif" font-size="13.5" font-weight="700" id="astroCenterQi">19,500 / 19,500 Qi</text>
+              <text x="230" y="258" text-anchor="middle" fill="#6ACCE0" font-family="Noto Sans Arabic, sans-serif" font-size="12" font-weight="600" id="astroCenterStamina">تحمل اليوم: 137 / 240 د (×1.5)</text>
+            </svg>
+          </div>
+
+          <div class="stage-cta-row">
+            <button type="button" class="btn btn-gold" id="openBreakthroughBtn">محاولة الاختراق</button>
+            <button type="button" class="btn btn-slate" id="stageManualBtn">تسجيل يدوي سريع</button>
+          </div>
+
+          <!-- Interactive Tier & Spectrum Inspector -->
+          <div class="inspector-box">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-block-end:10px;">
+              <h2 class="calligraphy" style="font-size:1.25rem; color:var(--gold-bright);" id="inspectorTitle">بناء الأساس</h2>
+              <span class="tag tag-muted"><bdi dir="ltr" id="inspectorRange">16,800 – 19,500 Qi</bdi></span>
+            </div>
+            <div class="pill-row" id="tierPillsRow" role="group" aria-label="الحلقة الخارجية — المراتب الخمس"></div>
+            <p class="muted" id="inspectorLore"></p>
+            <div class="realm-chips" id="inspectorRealms"></div>
+            <div class="spec-banner" id="spectrumBanner">
+              الحلقة الوسطى (طيف الناشئ): الطور <bdi dir="ltr">8/8</bdi> — أحمر دموي: ذروة تطريق بناء الأساس قبل اجتياز الكارثة العظمى <bdi dir="ltr">1</bdi>.
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Flank (RTL Start): Seclusion Telemetry & Sync -->
+        <aside class="flank-start" style="display:flex; flex-direction:column; gap:16px;" aria-label="قياسات الخلوة والمزامنة">
+          <section class="surface" aria-labelledby="seclusionHeading">
+            <div class="surface-head">
+              <h2 id="seclusionHeading">خلوات اليوم</h2>
+              <span class="tag tag-cyan"><bdi dir="ltr" id="todayMinsBadge">137</bdi> دقيقة</span>
+            </div>
+            <div id="todayBlocksList"></div>
+          </section>
+
+          <section class="surface" aria-labelledby="daoSyncHeading">
+            <div class="surface-head">
+              <h2 id="daoSyncHeading">قلب الداو والمزامنة</h2>
+              <span class="tag tag-jade"><bdi dir="ltr">88%</bdi> (<bdi dir="ltr">+15% Qi</bdi>)</span>
+            </div>
+            <div class="list-row">
+              <span class="muted"><span class="dot"></span><bdi dir="ltr">Toggl</bdi></span>
+              <strong><bdi dir="ltr" id="syncTogglText">6/12</bdi> طلب/ساعة</strong>
+            </div>
+            <div class="list-row">
+              <span class="muted"><span class="dot gold"></span><bdi dir="ltr">Timestripe</bdi></span>
+              <strong>دنيا</strong>
+            </div>
+            <div class="list-row">
+              <span class="muted"><span class="dot jade"></span>المحاسبة</span>
+              <strong>متصل</strong>
+            </div>
+          </section>
+        </aside>
+
+        <!-- Left Flank (RTL End): Quick Chapter Gate & Balances -->
+        <aside class="flank-end" style="display:flex; flex-direction:column; gap:16px;" aria-label="بوابة الفصول والأرصدة">
+          <section class="surface" aria-labelledby="quickGateHeading">
+            <div class="surface-head">
+              <h2 id="quickGateHeading">بوابة الفصل التالي</h2>
+              <span class="tag tag-gold"><bdi dir="ltr" data-bind="credits">4</bdi> تذاكر</span>
+            </div>
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-block-end:14px;">
+              <div>
+                <h3 style="font-size:1rem;">محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi></h3>
+                <p class="muted" id="sanctumGateSub">مغلق حالياً · يتطلب تذكرة فصل واحدة.</p>
+              </div>
+              <div class="gate-icon" id="sanctumGateIcon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              </div>
+            </div>
+            <button type="button" class="btn btn-cyan btn-full" id="sanctumUnlockBtn">
+              فتح الفصل <bdi dir="ltr">401</bdi> (<bdi dir="ltr">-1</bdi> تذكرة)
+            </button>
+          </section>
+
+          <section class="surface" aria-labelledby="balancesHeading">
+            <div class="surface-head">
+              <h2 id="balancesHeading">خزينة المرصد</h2>
+              <button type="button" class="sel-pill" data-goto="shop">سوق الروح</button>
+            </div>
+            <div class="list-row">
+              <span class="muted">الأحجار الروحية</span>
+              <strong style="color:var(--gold-bright);"><bdi dir="ltr" data-bind="stones">184</bdi> حجر</strong>
+            </div>
+            <div class="list-row">
+              <span class="muted">تذاكر الفصول</span>
+              <strong style="color:var(--cyan-bright);"><bdi dir="ltr" data-bind="credits">4</bdi> تذاكر</strong>
+            </div>
+            <div class="divider"></div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem;">
+                <span class="muted">سقف الإدخال اليدوي اليوم</span>
+                <strong><bdi dir="ltr" data-bind="manualUsed">0</bdi> / <bdi dir="ltr">24</bdi> حجر</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill gold" id="manualCapBar" style="width:0%;"></div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: السوق -->
+    <section class="screen" id="screen-shop" aria-label="سوق الروح">
+      <div class="page-stack">
+        <div class="surface">
+          <div class="surface-head">
+            <div>
+              <h1 class="calligraphy" style="font-size:1.75rem;">سوق الروح</h1>
+              <p class="muted">تحويل الأحجار الروحية إلى تذاكر فصول أو مكافآت شخصية مخصصة.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <span class="tag tag-gold"><bdi dir="ltr" data-bind="stones">184</bdi> حجر روحي</span>
+              <span class="tag tag-cyan"><bdi dir="ltr" data-bind="credits">4</bdi> تذاكر فصول</span>
+            </div>
+          </div>
+
+          <div class="pack-grid">
+            <div class="pack-tile">
+              <h2 style="font-size:1.05rem;">باقة فصل واحد</h2>
+              <p class="muted">تذكرة فورية لفتح فصل واحد من قائمة القراءة.</p>
+              <div class="pack-price"><bdi dir="ltr">12</bdi> حجر</div>
+              <button type="button" class="btn btn-slate btn-full" data-buy-pack="1" data-cost="12">شراء الباقة</button>
+            </div>
+            <div class="pack-tile featured">
+              <h2 style="font-size:1.05rem;">باقة <bdi dir="ltr">5</bdi> فصول</h2>
+              <p class="muted">توفر <bdi dir="ltr">5</bdi> أحجار مقارنة بالشراء الفردي.</p>
+              <div class="pack-price"><bdi dir="ltr">55</bdi> حجر</div>
+              <button type="button" class="btn btn-gold btn-full" data-buy-pack="5" data-cost="55">شراء الباقة</button>
+            </div>
+            <div class="pack-tile">
+              <h2 style="font-size:1.05rem;">باقة <bdi dir="ltr">10</bdi> فصول</h2>
+              <p class="muted">أفضل كفاءة للأحجار لتغطية رصيد الأسبوع.</p>
+              <div class="pack-price"><bdi dir="ltr">100</bdi> حجر</div>
+              <button type="button" class="btn btn-slate btn-full" data-buy-pack="10" data-cost="100">شراء الباقة</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <div>
+              <h2 class="calligraphy" style="font-size:1.3rem;">فتح الفصل التالي: محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi></h2>
+              <p class="muted" id="shopGateStatus">الحالة: مغلق بانتظار صرف تذكرة فصل واحدة.</p>
+            </div>
+            <button type="button" class="btn btn-cyan" id="shopUnlockBtn">
+              فتح الفصل <bdi dir="ltr">401</bdi> (<bdi dir="ltr">-1</bdi> تذكرة)
+            </button>
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="surface-head">
+            <div>
+              <h2>مكافأة مخصصة</h2>
+              <p class="muted">أنشئ مكافأة من اختيارك وحدّد تكلفتها بالأحجار الروحية.</p>
+            </div>
+          </div>
+          <form class="reward-form" id="customRewardForm">
+            <div class="field">
+              <label for="rwName">اسم المكافأة</label>
+              <input type="text" id="rwName" class="input" placeholder="مثال: نزهة مسائية أو كتاب ورقي" required />
+            </div>
+            <div class="field">
+              <label for="rwCost">التكلفة (حجر)</label>
+              <input type="number" id="rwCost" class="input" min="5" max="500" value="30" required />
+            </div>
+            <button type="submit" class="btn btn-gold">إضافة مكافأة</button>
+          </form>
+          <div id="customRewardsList" style="margin-block-start:14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: السجل -->
+    <section class="screen" id="screen-ledger" aria-label="السجل">
+      <div class="page-stack">
+        <div class="surface">
+          <div class="surface-head">
+            <div>
+              <h1 class="calligraphy" style="font-size:1.75rem;">سجل الرصد والخلوات</h1>
+              <p class="muted">سجل زمني موثق للجلسات وعمليات سوق الروح والاختراقات.</p>
+            </div>
+            <button type="button" class="btn btn-slate" id="ledgerManualBtn">تسجيل يدوي سريع</button>
+          </div>
+
+          <div class="pill-row" role="group" aria-label="تصفية السجل">
+            <button type="button" class="sel-pill" data-filter="all" aria-pressed="true">الكل</button>
+            <button type="button" class="sel-pill" data-filter="seclusion" aria-pressed="false">الخلوات</button>
+            <button type="button" class="sel-pill" data-filter="shop" aria-pressed="false">السوق</button>
+            <button type="button" class="sel-pill" data-filter="breakthrough" aria-pressed="false">الاختراقات</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الوقت</th>
+                  <th>البيان</th>
+                  <th>المصدر</th>
+                  <th class="num-col">طاقة <bdi dir="ltr">Qi</bdi></th>
+                  <th class="num-col">الأثر على الرصيد</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: الإعدادات -->
+    <section class="screen" id="screen-settings" aria-label="الإعدادات">
+      <div class="page-stack">
+        <div class="surface">
+          <div class="surface-head">
+            <div>
+              <h1 class="calligraphy" style="font-size:1.75rem;">قواعد المحاسبة وضوابط الرصد</h1>
+              <p class="muted">تحديد أثر العبادات والأوراد وضوابط التهدئة والإدخال اليدوي.</p>
+            </div>
+          </div>
+
+          <div class="list-row" style="align-items:center;">
+            <div>
+              <h2 style="font-size:1rem;">صلوات الفجر والظهر</h2>
+              <p class="muted">تُقيّد في قلب الداو فقط دون منح أحجار روحية.</p>
+            </div>
+            <span class="tag tag-jade">قلب الداو فقط</span>
+          </div>
+
+          <div class="list-row" style="align-items:center;">
+            <div>
+              <h2 style="font-size:1rem;">ورد القراءة اليومي</h2>
+              <p class="muted">يمنح طاقة <bdi dir="ltr">Qi</bdi> وأحجاراً روحية عند توثيق الإتمام في المحاسبة.</p>
+            </div>
+            <button type="button" class="toggle-btn" id="readingToggle" aria-pressed="true"><bdi dir="ltr">Qi</bdi> + أحجار</button>
+          </div>
+
+          <div class="list-row" style="align-items:center;">
+            <div>
+              <h2 style="font-size:1rem;">حاجز التهدئة <bdi dir="ltr">24</bdi> ساعة</h2>
+              <p class="muted">حاجز انضباط يفرض مهلة يوم كامل قبل صرف مكافآت متكررة عند تراجع قلب الداو.</p>
+            </div>
+            <button type="button" class="toggle-btn" id="cooldownToggle" aria-pressed="true">مفعّل</button>
+          </div>
+
+          <div class="list-row" style="align-items:center;">
+            <div>
+              <h2 style="font-size:1rem;">سقف الإدخال اليدوي <bdi dir="ltr">24</bdi> حجر/يوم</h2>
+              <p class="muted">الحد الأقصى اليومي للأحجار المكتسبة من الإدخال اليدوي خارج <bdi dir="ltr">Toggl</bdi>.</p>
+            </div>
+            <span class="tag tag-gold"><bdi dir="ltr" data-bind="manualUsed">0</bdi> / <bdi dir="ltr">24</bdi> حجر اليوم</span>
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="surface-head">
+            <div>
+              <h2>المزامنة والمصادر</h2>
+              <p class="muted">حالة الاتصال مع أدوات التتبع والأهداف والمحاسبة.</p>
+            </div>
+            <button type="button" class="btn btn-slate" id="refreshSyncBtn">تحديث المزامنة</button>
+          </div>
+          <div class="list-row" style="align-items:center;">
+            <strong><bdi dir="ltr">Toggl Track</bdi></strong>
+            <span class="tag tag-cyan"><bdi dir="ltr" id="settingsToggl">6/12</bdi> طلب/ساعة</span>
+          </div>
+          <div class="list-row" style="align-items:center;">
+            <strong><bdi dir="ltr">Timestripe</bdi></strong>
+            <span class="tag tag-gold">دنيا · متصل</span>
+          </div>
+          <div class="list-row" style="align-items:center;">
+            <strong>المحاسبة</strong>
+            <span class="tag tag-jade">متصل</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="التنقل السفلي">
+    <button type="button" class="mnav-btn" data-screen="sanctum" aria-current="page">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+      <span>المحراب</span>
+    </button>
+    <button type="button" class="mnav-btn" data-screen="shop">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+      <span>السوق</span>
+    </button>
+    <button type="button" class="mnav-btn" data-screen="ledger">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>السجل</span>
+    </button>
+    <button type="button" class="mnav-btn" data-screen="settings">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+
+  <!-- Breakthrough Modal -->
+  <div class="modal-backdrop" id="breakthroughModal" role="dialog" aria-modal="true" aria-labelledby="btModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="calligraphy" id="btModalTitle" style="font-size:1.5rem;">محاولة اختراق المرتبة</h2>
+        <button type="button" class="close-btn" data-close aria-label="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="muted">اصطفت دوائر الأسطلاب واكتمل خزان بناء الأساس للعبور نحو الكارثة العظمى الأولى.</p>
+      <div class="kv-box">
+        <div class="kv-line"><span class="muted">المرتبة الحالية</span><strong>بناء الأساس (<bdi dir="ltr">13 / 39</bdi>)</strong></div>
+        <div class="kv-line"><span class="muted">المرتبة التالية</span><strong style="color:var(--gold-bright);">الكارثة العظمى <bdi dir="ltr">1</bdi> — بذرة العالم (<bdi dir="ltr">14 / 39</bdi>)</strong></div>
+        <div class="kv-line"><span class="muted">الطاقة المتراكمة</span><strong style="color:var(--cyan-bright);"><bdi dir="ltr">19,500 / 19,500 Qi</bdi></strong></div>
+        <div class="kv-line"><span class="muted">استقرار قلب الداو</span><strong style="color:var(--jade);"><bdi dir="ltr">88%</bdi> (<bdi dir="ltr">+15% Qi</bdi>)</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-slate" data-close>تأجيل</button>
+        <button type="button" class="btn btn-gold" id="confirmBtBtn">تأكيد الاختراق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Quick Entry Modal -->
+  <div class="modal-backdrop" id="manualModal" role="dialog" aria-modal="true" aria-labelledby="manModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="calligraphy" id="manModalTitle" style="font-size:1.5rem;">تسجيل يدوي سريع</h2>
+        <button type="button" class="close-btn" data-close aria-label="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="manualForm">
+        <div class="field" style="margin-block-end:12px;">
+          <label for="mLabel">وصف الخلوة</label>
+          <input type="text" id="mLabel" class="input" value="مراجعة مركزة خارج المتتبع" required />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-block-end:12px;">
+          <div class="field">
+            <label for="mMins">المدة (دقيقة)</label>
+            <input type="number" id="mMins" class="input" min="10" max="180" value="35" required />
+          </div>
+          <div class="field">
+            <label for="mCat">التصنيف</label>
+            <select id="mCat" class="input">
+              <option value="1.5">عمل عميق (×1.5)</option>
+              <option value="1.2" selected>دراسة (×1.2)</option>
+              <option value="1.0">ورد قراءة (×1.0)</option>
+            </select>
+          </div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-line"><span class="muted">طاقة <bdi dir="ltr">Qi</bdi></span><strong style="color:var(--cyan-bright);" id="mQiView"><bdi dir="ltr">+72 Qi</bdi></strong></div>
+          <div class="kv-line"><span class="muted">الأحجار المحتسبة</span><strong style="color:var(--gold-bright);" id="mStoneView"><bdi dir="ltr">+14</bdi> حجر</strong></div>
+          <div class="kv-line"><span class="muted">المتبقي من السقف اليومي</span><strong id="mRemView"><bdi dir="ltr">24</bdi> / <bdi dir="ltr">24</bdi> حجر</strong></div>
+        </div>
+        <div class="cap-warn" id="mCapWarn">
+          تتجاوز الجلسة سقف الإدخال اليدوي (<bdi dir="ltr">24</bdi> حجر/يوم)؛ سيتم صرف المتبقي فقط.
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-slate" data-close>إلغاء</button>
+          <button type="submit" class="btn btn-cyan">اعتماد التسجيل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const TIERS = [
+        {
+          id: "mortal",
+          name: "العوالم الفانية",
+          short: "الفانية",
+          range: "0 – 14,300 Qi",
+          angleDeg: 36,
+          lore: "اثنتا عشرة مرتبة لبناء القاعدة التأسيسية من تكثيف النبض إلى الذروة الفانية المطلقة.",
+          realms: [
+            { rank: 1, ar: "تكثيف النبض", qi: 0 },
+            { rank: 2, ar: "هوتيان", qi: 300 },
+            { rank: 3, ar: "زيانتيان", qi: 800 },
+            { rank: 4, ar: "الجوهر الدوار", qi: 1500 },
+            { rank: 5, ar: "تدمير الحياة", qi: 2400 },
+            { rank: 6, ar: "البحر الملكي", qi: 3500 },
+            { rank: 7, ar: "التحول الملكي", qi: 4800 },
+            { rank: 8, ar: "اللورد الملكي", qi: 6300 },
+            { rank: 9, ar: "سيد العالم", qi: 8000 },
+            { rank: 10, ar: "امبريان", qi: 9900 },
+            { rank: 11, ar: "عاهل حقيقي", qi: 12000 },
+            { rank: 12, ar: "الذروة الفانية المطلقة", qi: 14300 }
+          ]
+        },
+        {
+          id: "foundation",
+          name: "بناء الأساس",
+          short: "بناء الأساس",
+          range: "16,800 – 19,500 Qi",
+          angleDeg: 108,
+          lore: "إحكام مدار التركيز وتثبيت شبكة النجوم الداخلية قبل العبور إلى الكوارث التسع.",
+          realms: [
+            { rank: 13, ar: "بناء الأساس", qi: 16800 }
+          ]
+        },
+        {
+          id: "calamities",
+          name: "الكوارث التسع",
+          short: "الكوارث التسع",
+          range: "19,500 – 44,700 Qi",
+          angleDeg: 180,
+          lore: "تسع محطات فلكية من بذرة العالم إلى الأومني-فيرس تختبر الاستمرارية في الجلسات الطويلة.",
+          realms: [
+            { rank: 14, ar: "الكارثة 1 — بذرة العالم", qi: 19500 },
+            { rank: 15, ar: "الكارثة 2 — المنظومة", qi: 22300 },
+            { rank: 16, ar: "الكارثة 3 — بحر المنظومات", qi: 25200 },
+            { rank: 17, ar: "الكارثة 4 — المجرة", qi: 28200 },
+            { rank: 18, ar: "الكارثة 5 — العناقيد", qi: 31300 },
+            { rank: 19, ar: "الكارثة 6 — الكون", qi: 34500 },
+            { rank: 20, ar: "الكارثة 7 — المالتي-فيرس", qi: 37800 },
+            { rank: 21, ar: "الكارثة 8 — الهايبر-فيرس", qi: 41200 },
+            { rank: 22, ar: "الكارثة 9 — الأومني-فيرس", qi: 44700 }
+          ]
+        },
+        {
+          id: "pseudo",
+          name: "الخالد المزيف",
+          short: "الخالد المزيف",
+          range: "48,300 – 85,200 Qi",
+          angleDeg: 252,
+          lore: "عشر مراتب تبدأ بطيف الناشئ ذي الألوان الثمانية وصولاً إلى نصف خالد.",
+          realms: [
+            { rank: 23, ar: "الناشئ (طيف الألوان)", qi: 48300 },
+            { rank: 24, ar: "المبتدئ", qi: 52000 },
+            { rank: 25, ar: "الحقيقي", qi: 55800 },
+            { rank: 26, ar: "الروح", qi: 59700 },
+            { rank: 27, ar: "الأرض", qi: 63700 },
+            { rank: 28, ar: "السماء", qi: 67800 },
+            { rank: 29, ar: "الإمبراطور", qi: 72000 },
+            { rank: 30, ar: "الطاغية", qi: 76300 },
+            { rank: 31, ar: "السيادة", qi: 80700 },
+            { rank: 32, ar: "نصف خالد", qi: 85200 }
+          ]
+        },
+        {
+          id: "immortal",
+          name: "عوالم الخالد والأسطورية",
+          short: "الخالد",
+          range: "89,800 – 120,000 Qi",
+          angleDeg: 324,
+          lore: "سبع مراتب عليا تتوج بالمرتبة الأسطورية التاسعة والثلاثين بعد أربعة أشهر من الصقل المنضبط.",
+          realms: [
+            { rank: 33, ar: "خالد", qi: 89800 },
+            { rank: 34, ar: "خالد سماوي", qi: 94500 },
+            { rank: 35, ar: "خالد ملكي", qi: 99300 },
+            { rank: 36, ar: "خالد مونارك", qi: 104200 },
+            { rank: 37, ar: "خالد إمبراطور", qi: 109200 },
+            { rank: 38, ar: "خالد سوبريم", qi: 114400 },
+            { rank: 39, ar: "المرتبة الأسطورية (OPM)", qi: 120000 }
+          ]
+        }
+      ];
+
+      const SPECTRUM = [
+        { id: 1, name: "أحمر", color: "#B33A3A", note: "إيقاد البذرة الأولى وكسر الخمول اليومي." },
+        { id: 2, name: "برتقالي", color: "#C7662D", note: "انتظام جلسات الإحماء وتراكم الدقائق المتصلة." },
+        { id: 3, name: "أصفر", color: "#C99D33", note: "ترسيخ وتيرة التركيز وتجاوز التشتت المبكر." },
+        { id: 4, name: "أخضر", color: "#3D8F68", note: "اتزان المدار وتناغم العمل مع ثبات قلب الداو." },
+        { id: 5, name: "أزرق", color: "#3575A6", note: "صفاء الخلوة العميقة وارتفاع العائد الهامشي." },
+        { id: 6, name: "نيلي", color: "#425B94", note: "صلابة التحمل الممتد فوق حاجز الساعتين." },
+        { id: 7, name: "بنفسجي", color: "#7D557C", note: "اكتمال صقل بناء الأساس واقتراب العتبة." },
+        { id: 8, name: "أحمر دموي", color: "#C92A35", note: "ذروة تطريق بناء الأساس قبل اجتياز الكارثة العظمى 1." }
+      ];
+
+      const state = {
+        rank: 13,
+        qi: 19500,
+        qiTarget: 19500,
+        bottleneck: true,
+        stones: 184,
+        credits: 4,
+        ch401Unlocked: false,
+        manualUsed: 0,
+        manualCap: 24,
+        togglReq: 6,
+        todayMins: 137,
+        selectedTierId: "foundation",
+        selectedSpecId: 8,
+        filter: "all",
+        readingMode: true,
+        cooldownOn: true,
+        blocks: [
+          { title: "95 دقيقة متصلة", source: "Toggl · Deep Work ×1.5", note: "توقف 5د غير محسوب", qi: 278, stones: 136 },
+          { title: "42 دقيقة", source: "Study ×1.2", note: "جلسة استذكار مركزة", qi: 88, stones: 44 }
+        ],
+        customRewards: [
+          { id: 1, name: "استراحة شاي هادئة مع قراءة حرة", cost: 25 }
+        ],
+        ledger: [
+          { time: "14:25", desc: "خلوة عمل عميق (95 دقيقة متصلة · توقف 5د غير محسوب)", source: "Toggl", type: "seclusion", qi: "+278 Qi", res: "+136 حجر" },
+          { time: "11:10", desc: "جلسة دراسة (42 دقيقة · Study ×1.2)", source: "Toggl", type: "seclusion", qi: "+88 Qi", res: "+44 حجر" },
+          { time: "08:30", desc: "الفجر والظهر — تثبيت قلب الداو", source: "المحاسبة", type: "seclusion", qi: "—", res: "قلب الداو 88%" },
+          { time: "أمس", desc: "شراء باقة 5 فصول", source: "سوق الروح", type: "shop", qi: "—", res: "-55 حجر · +5 تذاكر" }
+        ]
+      };
+
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => Array.from(document.querySelectorAll(s));
+      const fmt = (n) => new Intl.NumberFormat("en-US").format(n);
+
+      function nowStr() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function toast(msg, kind = "cyan") {
+        const host = $("#toastHost");
+        const el = document.createElement("div");
+        el.className = "toast " + kind;
+        el.textContent = msg;
+        host.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function switchScreen(id) {
+        $$(".screen").forEach((s) => s.classList.toggle("active", s.id === "screen-" + id));
+        $$("[data-screen]").forEach((btn) => {
+          if (btn.dataset.screen === id) btn.setAttribute("aria-current", "page");
+          else btn.removeAttribute("aria-current");
+        });
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+
+      // SVG Arc Helper (0 deg = 12 o'clock, clockwise)
+      function polar(cx, cy, r, deg) {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      function arcPath(cx, cy, r, startDeg, endDeg) {
+        const s = polar(cx, cy, r, startDeg);
+        const e = polar(cx, cy, r, endDeg);
+        const large = endDeg - startDeg > 180 ? 1 : 0;
+        return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+      }
+
+      function initAstrolabeTicks() {
+        const ns = "http://www.w3.org/2000/svg";
+        const g = $("#astrolabeTicks");
+        g.innerHTML = "";
+        for (let d = 0; d < 360; d += 6) {
+          const isMajor = d % 30 === 0;
+          const p1 = polar(230, 230, 204, d);
+          const p2 = polar(230, 230, isMajor ? 194 : 199, d);
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", p1.x.toFixed(1));
+          line.setAttribute("y1", p1.y.toFixed(1));
+          line.setAttribute("x2", p2.x.toFixed(1));
+          line.setAttribute("y2", p2.y.toFixed(1));
+          line.setAttribute("stroke", isMajor ? "#DFB968" : "#2C4366");
+          line.setAttribute("stroke-width", isMajor ? "1.3" : "0.8");
+          line.setAttribute("opacity", isMajor ? "0.7" : "0.55");
+          g.appendChild(line);
+        }
+      }
+
+      function tierState(id) {
+        const cur = state.rank === 13 ? "foundation" : "calamities";
+        const order = ["mortal", "foundation", "calamities", "pseudo", "immortal"];
+        const ci = order.indexOf(cur);
+        const i = order.indexOf(id);
+        return i < ci ? "done" : i === ci ? "active" : "locked";
+      }
+
+      function renderAstrolabe() {
+        const ns = "http://www.w3.org/2000/svg";
+        const outerG = $("#outerTierRing");
+        const midG = $("#middleSpectrumRing");
+        const pillsRow = $("#tierPillsRow");
+        outerG.innerHTML = "";
+        midG.innerHTML = "";
+        pillsRow.innerHTML = "";
+
+        // Outer Ring: 5 Clickable Realm Tiers (72 deg each, 5 deg gap)
+        TIERS.forEach((tier, idx) => {
+          const start = idx * 72 + 4;
+          const end = (idx + 1) * 72 - 4;
+          const mid = idx * 72 + 36;
+          const st = tierState(tier.id);
+          const isSel = tier.id === state.selectedTierId;
+
+          const g = document.createElementNS(ns, "g");
+          g.setAttribute("class", "astro-hit");
+          g.setAttribute("tabindex", "0");
+          g.setAttribute("role", "button");
+          g.setAttribute("aria-label", tier.name);
+
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("class", "astro-arc");
+          path.setAttribute("d", arcPath(230, 230, 184, start, end));
+          path.setAttribute("fill", "none");
+          path.setAttribute(
+            "stroke",
+            isSel ? "#EED08B" : st === "active" ? "#DFB968" : st === "done" ? "#45B3C9" : "#283E61"
+          );
+          path.setAttribute("stroke-width", isSel ? "18" : "13");
+          path.setAttribute("stroke-opacity", isSel ? "0.95" : st === "locked" ? "0.55" : "0.82");
+          g.appendChild(path);
+
+          // Star marker on midpoint
+          const pt = polar(230, 230, 184, mid);
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("cx", pt.x.toFixed(1));
+          dot.setAttribute("cy", pt.y.toFixed(1));
+          dot.setAttribute("r", isSel ? "4.5" : "3");
+          dot.setAttribute("fill", "#070C14");
+          dot.setAttribute("stroke", "#EAF0F7");
+          dot.setAttribute("stroke-width", "1.3");
+          g.appendChild(dot);
+
+          // Calligraphy label slightly inside outer ring
+          const lp = polar(230, 230, 154, mid);
+          const lbl = document.createElementNS(ns, "text");
+          lbl.setAttribute("x", lp.x.toFixed(1));
+          lbl.setAttribute("y", (lp.y + 4).toFixed(1));
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.setAttribute("fill", isSel ? "#EED08B" : "#A4B7CE");
+          lbl.setAttribute("font-family", "Amiri, Georgia, serif");
+          lbl.setAttribute("font-size", isSel ? "13.5" : "12");
+          lbl.setAttribute("font-weight", "700");
+          lbl.textContent = tier.short;
+          g.appendChild(lbl);
+
+          const pick = () => {
+            state.selectedTierId = tier.id;
+            renderAstrolabe();
+          };
+          g.addEventListener("click", pick);
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              pick();
+            }
+          });
+          outerG.appendChild(g);
+
+          // Accessible pill mirror
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sel-pill";
+          btn.setAttribute("aria-pressed", String(isSel));
+          btn.textContent = tier.name;
+          btn.addEventListener("click", pick);
+          pillsRow.appendChild(btn);
+        });
+
+        // Rotate Alidade Pointer to Selected Tier
+        const activeTier = TIERS.find((t) => t.id === state.selectedTierId) || TIERS[1];
+        $("#alidadeNeedle").style.transform = `rotate(${activeTier.angleDeg}deg)`;
+
+        // Middle Ring: 8 Clickable Fledgling Spectrum Arcs (45 deg each, 4 deg gap)
+        SPECTRUM.forEach((sp, idx) => {
+          const start = idx * 45 + 3;
+          const end = (idx + 1) * 45 - 3;
+          const isSel = sp.id === state.selectedSpecId;
+
+          const g = document.createElementNS(ns, "g");
+          g.setAttribute("class", "astro-hit");
+          g.setAttribute("tabindex", "0");
+          g.setAttribute("role", "button");
+          g.setAttribute("aria-label", "طيف " + sp.name);
+
+          const arc = document.createElementNS(ns, "path");
+          arc.setAttribute("class", "astro-arc");
+          arc.setAttribute("d", arcPath(230, 230, 126, start, end));
+          arc.setAttribute("fill", "none");
+          arc.setAttribute("stroke", sp.color);
+          arc.setAttribute("stroke-width", isSel ? "13" : "9");
+          arc.setAttribute("stroke-opacity", isSel ? "1" : "0.72");
+          g.appendChild(arc);
+
+          const pickSp = () => {
+            state.selectedSpecId = sp.id;
+            renderAstrolabe();
+          };
+          g.addEventListener("click", pickSp);
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              pickSp();
+            }
+          });
+          midG.appendChild(g);
+        });
+
+        // Inner Core Dials (Qi + 4h Stamina)
+        const qiCirc = 2 * Math.PI * 88;
+        const qiPct = Math.min(1, state.qi / state.qiTarget);
+        const qiArc = $("#coreQiArc");
+        qiArc.style.strokeDasharray = String(qiCirc);
+        qiArc.style.strokeDashoffset = String(qiCirc * (1 - qiPct));
+        qiArc.setAttribute("stroke", state.bottleneck ? "#DFB968" : "#45B3C9");
+
+        const stCirc = 2 * Math.PI * 70;
+        const stPct = Math.min(1, state.todayMins / 240);
+        const stArc = $("#coreStaminaArc");
+        stArc.style.strokeDasharray = String(stCirc);
+        stArc.style.strokeDashoffset = String(stCirc * (1 - stPct));
+
+        const mult = state.todayMins >= 240 ? "×3.2" : state.todayMins >= 180 ? "×2.2" : state.todayMins >= 120 ? "×1.5" : state.todayMins >= 60 ? "×1.0" : "×0.7";
+        $("#astroCenterRealm").textContent = state.rank === 13 ? "بناء الأساس" : "بذرة العالم";
+        $("#astroCenterQi").textContent = `${fmt(state.qi)} / ${fmt(state.qiTarget)} Qi`;
+        $("#astroCenterStamina").textContent = `تحمل اليوم: ${state.todayMins} / 240 د (${mult})`;
+
+        // Inspector content
+        $("#inspectorTitle").textContent = activeTier.name;
+        $("#inspectorRange").textContent = activeTier.range;
+        $("#inspectorLore").textContent = activeTier.lore;
+        $("#inspectorRealms").innerHTML = activeTier.realms.map((r) => {
+          const isCur = r.rank === state.rank;
+          const isDone = r.rank < state.rank;
+          const cls = isCur ? "realm-chip current" : isDone ? "realm-chip done" : "realm-chip";
+          return `
+            <div class="${cls}">
+              <span style="font-weight:600;"><bdi dir="ltr">${r.rank}.</bdi> ${r.ar}</span>
+              <span style="color:${isCur ? "var(--gold-bright)" : "var(--cyan-bright)"}; font-weight:600; white-space:nowrap;"><bdi dir="ltr">${fmt(r.qi)} Qi</bdi></span>
+            </div>
+          `;
+        }).join("");
+
+        const spSel = SPECTRUM.find((s) => s.id === state.selectedSpecId) || SPECTRUM[7];
+        const spBanner = $("#spectrumBanner");
+        spBanner.style.borderInlineStartColor = spSel.color;
+        spBanner.innerHTML = `الحلقة الوسطى (طيف الناشئ): الطور <bdi dir="ltr">${spSel.id}/8</bdi> — <strong>${spSel.name}</strong>: ${spSel.note}`;
+      }
+
+      function render() {
+        $$('[data-bind="stones"]').forEach((el) => (el.textContent = fmt(state.stones)));
+        $$('[data-bind="credits"]').forEach((el) => (el.textContent = fmt(state.credits)));
+        $$('[data-bind="manualUsed"]').forEach((el) => (el.textContent = fmt(state.manualUsed)));
+
+        $("#todayMinsBadge").textContent = fmt(state.todayMins);
+        $("#syncTogglText").textContent = state.togglReq + "/12";
+        $("#settingsToggl").textContent = state.togglReq + "/12";
+        $("#manualCapBar").style.width = Math.min(100, (state.manualUsed / state.manualCap) * 100) + "%";
+
+        const isF = state.rank === 13;
+        $("#realmAr").textContent = isF ? "بناء الأساس" : "الكارثة العظمى 1 — بذرة العالم";
+        $("#realmEn").textContent = isF ? "Foundation Building" : "1st Great Calamity — World Seed";
+        $("#rankSubtitle").innerHTML = `المرتبة <bdi dir="ltr">${state.rank}</bdi> من <bdi dir="ltr">39</bdi> · <bdi dir="ltr">${fmt(state.qi)} / ${fmt(state.qiTarget)} Qi</bdi>`;
+
+        const bTag = $("#bottleneckTag");
+        const btBtn = $("#openBreakthroughBtn");
+        if (state.bottleneck) {
+          bTag.className = "tag tag-gold";
+          bTag.textContent = "عنق الزجاجة · جاهز للاختراق";
+          btBtn.disabled = false;
+          btBtn.textContent = "محاولة الاختراق";
+        } else {
+          bTag.className = "tag tag-cyan";
+          bTag.textContent = "بذرة العالم نشطة";
+          btBtn.disabled = true;
+          btBtn.textContent = "الاختراق مكتمل";
+        }
+
+        // Today blocks
+        $("#todayBlocksList").innerHTML = state.blocks.map((b) => `
+          <div class="list-row">
+            <div>
+              <div style="font-weight:600; margin-block-end:3px;">${b.title}</div>
+              <div class="muted" style="font-size:0.8rem;"><bdi dir="ltr">${b.source}</bdi> · ${b.note}</div>
+            </div>
+            <div style="text-align:end; white-space:nowrap; font-weight:700; font-size:0.84rem;">
+              <div style="color:var(--cyan-bright);"><bdi dir="ltr">+${fmt(b.qi)} Qi</bdi></div>
+              <div style="color:var(--gold-bright);"><bdi dir="ltr">+${fmt(b.stones)}</bdi> حجر</div>
+            </div>
+          </div>
+        `).join("");
+
+        // Chapter 401
+        const sBtn = $("#sanctumUnlockBtn");
+        const shBtn = $("#shopUnlockBtn");
+        const icon = $("#sanctumGateIcon");
+        if (state.ch401Unlocked) {
+          icon.classList.add("open");
+          icon.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>';
+          $("#sanctumGateSub").textContent = "مفتوح للقراءة وموثق في سجل المرصد.";
+          $("#shopGateStatus").textContent = "الحالة: مفتوح للقراءة.";
+          sBtn.disabled = true;
+          sBtn.textContent = "الفصل 401 مفتوح";
+          shBtn.disabled = true;
+          shBtn.textContent = "الفصل 401 مفتوح";
+        } else {
+          icon.classList.remove("open");
+          $("#sanctumGateSub").textContent = "مغلق حالياً · يتطلب تذكرة فصل واحدة.";
+          $("#shopGateStatus").textContent = "الحالة: مغلق بانتظار صرف تذكرة فصل واحدة.";
+          sBtn.disabled = false;
+          sBtn.innerHTML = 'فتح الفصل <bdi dir="ltr">401</bdi> (<bdi dir="ltr">-1</bdi> تذكرة)';
+          shBtn.disabled = false;
+          shBtn.innerHTML = 'فتح الفصل <bdi dir="ltr">401</bdi> (<bdi dir="ltr">-1</bdi> تذكرة)';
+        }
+
+        // Custom rewards
+        $("#customRewardsList").innerHTML = state.customRewards.map((rw) => `
+          <div class="list-row" style="align-items:center;">
+            <div>
+              <div style="font-weight:600;">${rw.name}</div>
+              <div class="muted">التكلفة: <bdi dir="ltr">${fmt(rw.cost)}</bdi> حجر روحي</div>
+            </div>
+            <button type="button" class="btn btn-slate" data-redeem="${rw.id}">صرف المكافأة</button>
+          </div>
+        `).join("");
+
+        $$("[data-redeem]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rw = state.customRewards.find((x) => x.id === Number(btn.dataset.redeem));
+            if (!rw) return;
+            if (state.stones < rw.cost) {
+              toast("رصيد الأحجار الروحية غير كافٍ لصرف المكافأة.", "err");
+              return;
+            }
+            state.stones -= rw.cost;
+            state.ledger.unshift({
+              time: nowStr(),
+              desc: "صرف مكافأة مخصصة: " + rw.name,
+              source: "سوق الروح",
+              type: "shop",
+              qi: "—",
+              res: "-" + rw.cost + " حجر"
+            });
+            render();
+            toast("تم صرف المكافأة المخصصة وتوثيقها في السجل.", "gold");
+          });
+        });
+
+        // Ledger
+        const list = state.ledger.filter((r) => state.filter === "all" || r.type === state.filter);
+        $("#ledgerBody").innerHTML = list.map((r) => `
+          <tr>
+            <td><bdi dir="ltr">${r.time}</bdi></td>
+            <td>${r.desc}</td>
+            <td><bdi dir="ltr">${r.source}</bdi></td>
+            <td class="num-col" style="color:${r.qi.startsWith("+") ? "var(--cyan-bright)" : "var(--ink-secondary)"};"><bdi dir="ltr">${r.qi}</bdi></td>
+            <td class="num-col" style="color:var(--gold-bright);"><bdi dir="ltr">${r.res}</bdi></td>
+          </tr>
+        `).join("");
+
+        renderAstrolabe();
+      }
+
+      // Navigation
+      $$("[data-screen]").forEach((btn) => btn.addEventListener("click", () => switchScreen(btn.dataset.screen)));
+      $$("[data-goto]").forEach((btn) => btn.addEventListener("click", () => switchScreen(btn.dataset.goto)));
+
+      // Modals
+      const openModal = (s) => $(s).classList.add("open");
+      const closeModals = () => $$(".modal-backdrop").forEach((m) => m.classList.remove("open"));
+      $$("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
+      $$(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeModals(); }));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+
+      // Breakthrough
+      $("#openBreakthroughBtn").addEventListener("click", () => openModal("#breakthroughModal"));
+      $("#confirmBtBtn").addEventListener("click", () => {
+        if (!state.bottleneck) return;
+        state.rank = 14;
+        state.qiTarget = 22300;
+        state.bottleneck = false;
+        state.selectedTierId = "calamities";
+        state.ledger.unshift({
+          time: nowStr(),
+          desc: "اختراق المرتبة إلى الكارثة العظمى 1 — بذرة العالم (المرتبة 14)",
+          source: "الأسطرلاب",
+          type: "breakthrough",
+          qi: "19,500 Qi",
+          res: "المرتبة 14"
+        });
+        closeModals();
+        render();
+        toast("تم الاختراق إلى الكارثة العظمى 1 — بذرة العالم.", "gold");
+      });
+
+      // Packs
+      $$("[data-buy-pack]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const qty = Number(b.dataset.buyPack);
+          const cost = Number(b.dataset.cost);
+          if (state.stones < cost) {
+            toast("رصيد الأحجار الروحية غير كافٍ لإتمام الشراء.", "err");
+            return;
+          }
+          state.stones -= cost;
+          state.credits += qty;
+          state.ledger.unshift({
+            time: nowStr(),
+            desc: "شراء باقة " + qty + (qty === 1 ? " فصل" : " فصول"),
+            source: "سوق الروح",
+            type: "shop",
+            qi: "—",
+            res: "-" + cost + " حجر · +" + qty + " تذاكر"
+          });
+          render();
+          toast("تم شراء الباقة وتحديث رصيد التذاكر.", "gold");
+        });
+      });
+
+      // Chapter 401
+      function unlockCh() {
+        if (state.ch401Unlocked) return;
+        if (state.credits < 1) {
+          toast("لا توجد تذاكر فصول متاحة حالياً.", "err");
+          return;
+        }
+        state.credits -= 1;
+        state.ch401Unlocked = true;
+        state.ledger.unshift({
+          time: nowStr(),
+          desc: "فتح الفصل 401 — محاكي الفانتازيا",
+          source: "بوابة الفصول",
+          type: "shop",
+          qi: "—",
+          res: "-1 تذكرة"
+        });
+        render();
+        toast("تم فتح الفصل 401 من محاكي الفانتازيا.", "cyan");
+      }
+      $("#sanctumUnlockBtn").addEventListener("click", unlockCh);
+      $("#shopUnlockBtn").addEventListener("click", unlockCh);
+
+      // Custom reward
+      $("#customRewardForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = $("#rwName").value.trim();
+        const cost = Number($("#rwCost").value);
+        if (!name || cost < 5) return;
+        state.customRewards.unshift({ id: Date.now(), name, cost });
+        $("#rwName").value = "";
+        render();
+        toast("أُضيفت المكافأة المخصصة إلى السوق.", "cyan");
+      });
+
+      // Manual quick log
+      function previewManual() {
+        const mins = Math.max(0, Number($("#mMins").value) || 0);
+        const mult = Number($("#mCat").value) || 1.2;
+        const qi = Math.round(mins * 1.5 * mult * 1.15);
+        const raw = Math.round(mins * 0.4);
+        const rem = Math.max(0, state.manualCap - state.manualUsed);
+        const granted = Math.min(raw, rem);
+        $("#mQiView").innerHTML = `<bdi dir="ltr">+${fmt(qi)} Qi</bdi>`;
+        $("#mStoneView").innerHTML = `<bdi dir="ltr">+${fmt(granted)}</bdi> حجر`;
+        $("#mRemView").innerHTML = `<bdi dir="ltr">${fmt(rem)}</bdi> / <bdi dir="ltr">24</bdi> حجر`;
+        $("#mCapWarn").classList.toggle("show", raw > rem);
+      }
+
+      const openManual = () => { previewManual(); openModal("#manualModal"); };
+      $("#topManualBtn").addEventListener("click", openManual);
+      $("#stageManualBtn").addEventListener("click", openManual);
+      $("#ledgerManualBtn").addEventListener("click", openManual);
+      $("#mMins").addEventListener("input", previewManual);
+      $("#mCat").addEventListener("change", previewManual);
+
+      $("#manualForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const label = $("#mLabel").value.trim() || "جلسة يدوية";
+        const mins = Math.max(10, Number($("#mMins").value) || 30);
+        const mult = Number($("#mCat").value) || 1.2;
+        const qi = Math.round(mins * 1.5 * mult * 1.15);
+        const raw = Math.round(mins * 0.4);
+        const rem = Math.max(0, state.manualCap - state.manualUsed);
+        const granted = Math.min(raw, rem);
+
+        state.manualUsed += granted;
+        state.stones += granted;
+        state.todayMins += mins;
+        if (!state.bottleneck) state.qi = Math.min(state.qiTarget, state.qi + qi);
+
+        state.blocks.unshift({
+          title: mins + " دقيقة (يدوي)",
+          source: "تسجيل يدوي ×" + mult,
+          note: label,
+          qi,
+          stones: granted
+        });
+        state.ledger.unshift({
+          time: nowStr(),
+          desc: label + " (" + mins + " دقيقة)",
+          source: "تسجيل يدوي",
+          type: "seclusion",
+          qi: "+" + fmt(qi) + " Qi",
+          res: "+" + granted + " حجر"
+        });
+        closeModals();
+        render();
+        toast(
+          granted < raw ? "تم التسجيل مع تطبيق سقف الإدخال اليدوي (24 حجر/يوم)." : "تم اعتماد الجلسة اليدوية.",
+          granted < raw ? "gold" : "cyan"
+        );
+      });
+
+      // Filters
+      $$("[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.dataset.filter;
+          $$("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          render();
+        });
+      });
+
+      // Settings toggles
+      $("#readingToggle").addEventListener("click", function () {
+        state.readingMode = !state.readingMode;
+        this.setAttribute("aria-pressed", String(state.readingMode));
+        this.innerHTML = state.readingMode ? '<bdi dir="ltr">Qi</bdi> + أحجار' : "قلب الداو فقط";
+        toast("تم تحديث قاعدة ورد القراءة اليومي.", "cyan");
+      });
+
+      $("#cooldownToggle").addEventListener("click", function () {
+        state.cooldownOn = !state.cooldownOn;
+        this.setAttribute("aria-pressed", String(state.cooldownOn));
+        this.textContent = state.cooldownOn ? "مفعّل" : "متوقف مؤقتاً";
+        toast("تم تحديث حاجز التهدئة 24 ساعة.", "cyan");
+      });
+
+      $("#refreshSyncBtn").addEventListener("click", () => {
+        if (state.togglReq < 12) state.togglReq += 1;
+        render();
+        toast("تم تحديث حالة المزامنة بنجاح.", "cyan");
+      });
+
+      initAstrolabeTicks();
+      render();
+    })();
+  </script>
+</body>
+</html>

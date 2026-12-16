@@ -1,0 +1,72 @@
+import { z } from 'zod';
+import { validateRealmsList } from '@/domain/realms';
+import { BackupDocumentSchema, SettingsConfigSchema } from '@/domain/validation';
+import { dbRpc } from '@/server/db/rpc';
+import { saveSettingsWithCoolingOff } from '@/server/services/settings-service';
+
+export async function exportWorkspaceBackup(): Promise<Record<string, unknown>> {
+  return dbRpc.exportBackup();
+}
+
+export async function restoreEmptyWorkspaceBackup(
+  rawBody: unknown
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const parsed = BackupDocumentSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
+  }
+
+  const realmCheck = validateRealmsList(parsed.data.realm_definitions);
+  if (!realmCheck.ok) {
+    return { status: 400, body: { error: 'VALIDATION_ERROR', detail: realmCheck.error } };
+  }
+
+  for (const sv of parsed.data.settings_versions) {
+    const cfgCheck = SettingsConfigSchema.safeParse(sv.config_json);
+    if (!cfgCheck.success) {
+      return {
+        status: 400,
+        body: { error: 'VALIDATION_ERROR', detail: 'Invalid config_json inside backup settings_versions' },
+      };
+    }
+  }
+
+  try {
+    return await dbRpc.restoreBackup(parsed.data as unknown as Record<string, unknown>);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Backup restore failed';
+    if (
+      msg.includes('parity mismatch') ||
+      msg.includes('invalid input syntax') ||
+      msg.includes('violates') ||
+      msg.includes('null value')
+    ) {
+      return { status: 400, body: { error: 'VALIDATION_ERROR', detail: msg } };
+    }
+    throw err;
+  }
+}
+
+const ImportSettingsOnlySchema = z.object({
+  expectedSettingsVersion: z.number().int().min(1),
+  config: SettingsConfigSchema,
+});
+
+export async function importSettingsOnly(
+  rawBody: unknown
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const parsed = ImportSettingsOnlySchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
+  }
+
+  // Preserves gate_initialized = true, routes diff through 24h cooling-off,
+  // and atomically blocks with 409 inside rpc_save_settings if stone_balance < 0 or pending queue non-empty
+  return saveSettingsWithCoolingOff(
+    {
+      expectedSettingsVersion: parsed.data.expectedSettingsVersion,
+      config: parsed.data.config,
+    },
+    { isSettingsImport: true }
+  );
+}

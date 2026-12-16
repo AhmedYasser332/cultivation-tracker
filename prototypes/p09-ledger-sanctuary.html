@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خزينة الروح وبوابة الفصول — محاكي الفانتازيا</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-espresso: #13100E;
+      --bg-walnut: #1D1815;
+      --bg-recess: #26201B;
+      --bg-hover: #2E2721;
+      --border-soft: #332B24;
+      --border-strong: #463B31;
+      --ink-parchment: #F0E8DB;
+      --ink-warm: #BEB1A0;
+      --ink-muted: #8B7E6F;
+      --brass: #C8984B;
+      --brass-soft: rgba(200, 152, 75, 0.15);
+      --brass-border: rgba(200, 152, 75, 0.48);
+      --jade: #3B9472;
+      --jade-soft: rgba(59, 148, 114, 0.15);
+      --jade-border: rgba(59, 148, 114, 0.45);
+      --terracotta: #C46858;
+      --font-serif: "Noto Naskh Arabic", serif;
+      --font-ui: "IBM Plex Sans Arabic", sans-serif;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-espresso);
+      color: var(--ink-parchment);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.7;
+      overflow-x: hidden;
+      max-width: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: rgba(200, 152, 75, 0.34);
+      color: var(--ink-parchment);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-espresso); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+    bdi, .num {
+      font-variant-numeric: tabular-nums;
+      unicode-bidi: isolate;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0;
+      color: var(--ink-parchment);
+    }
+
+    p { margin: 0; }
+
+    button, input, select {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
+
+    /* Top Sanctuary Bar */
+    .vault-header {
+      background-color: var(--bg-walnut);
+      border-bottom: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .vault-header-inner {
+      max-width: 1380px;
+      margin-inline: auto;
+      padding-block: 12px;
+      padding-inline: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    .vault-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seal-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-recess);
+      border: 1px solid var(--brass-border);
+      color: var(--brass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vault-brand h1 {
+      font-size: 19px;
+    }
+
+    .vault-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding-block: 10px;
+      padding-inline: 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-warm);
+      border: 1px solid transparent;
+      transition: background-color 170ms ease, color 170ms ease, border-color 170ms ease;
+    }
+
+    .nav-btn:hover {
+      background-color: var(--bg-recess);
+      color: var(--ink-parchment);
+    }
+
+    .nav-btn.active {
+      background-color: var(--brass-soft);
+      border-color: var(--brass-border);
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .vault-balances {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ledger-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding-block: 10px;
+      padding-inline: 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-recess);
+      border: 1px solid var(--border-soft);
+      font-size: 14px;
+    }
+
+    .ledger-badge .brass { color: var(--brass); font-weight: 700; }
+    .ledger-badge .jade { color: var(--jade); font-weight: 700; }
+
+    /* Shared Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      min-width: 44px;
+      padding-block: 10px;
+      padding-inline: 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      transition: background-color 170ms ease, border-color 170ms ease, color 170ms ease;
+    }
+
+    .btn-brass {
+      background-color: var(--brass);
+      color: #13100E;
+      border: 1px solid var(--brass);
+    }
+    .btn-brass:hover { background-color: #D5A85C; }
+
+    .btn-jade {
+      background-color: var(--jade-soft);
+      color: var(--jade);
+      border: 1px solid var(--jade-border);
+    }
+    .btn-jade:hover { background-color: rgba(59, 148, 114, 0.25); }
+
+    .btn-wood {
+      background-color: var(--bg-recess);
+      color: var(--ink-parchment);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-wood:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--brass-border);
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Main Layout Wrapper */
+    .workspace-wrap {
+      max-width: 1380px;
+      margin-inline: auto;
+      padding-block: 24px 44px;
+      padding-inline: 24px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Signature 50/50 Asymmetric Dual Workspace */
+    .split-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .pane {
+      background-color: var(--bg-walnut);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+
+    .pane.gate-pane {
+      border-color: var(--brass-border);
+    }
+
+    .pane-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block-end: 14px;
+      margin-block-end: 16px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .pane-head h2 {
+      font-size: 20px;
+    }
+
+    .pane-tag {
+      font-size: 13px;
+      color: var(--ink-warm);
+    }
+
+    /* Right Side (inline-start): Cultivation Realm + Seclusion Blocks */
+    .realm-block {
+      padding-block-end: 18px;
+      margin-block-end: 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .realm-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 6px;
+    }
+
+    .realm-title-row h3 {
+      font-size: 21px;
+    }
+
+    .realm-rank-pill {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brass);
+      background-color: var(--brass-soft);
+      border: 1px solid var(--brass-border);
+      padding-block: 8px;
+      padding-inline: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .realm-en-line {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-block-end: 12px;
+    }
+
+    .qi-meter-labels {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      margin-block-end: 8px;
+    }
+
+    .qi-bar-track {
+      height: 10px;
+      background-color: var(--bg-espresso);
+      border: 1px solid var(--border-soft);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-block-end: 14px;
+    }
+
+    .qi-bar-fill {
+      height: 100%;
+      background-color: var(--brass);
+      transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1), background-color 250ms ease;
+    }
+
+    .qi-bar-fill.normal {
+      background-color: var(--jade);
+    }
+
+    .realm-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .seclusion-list-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-block-end: 10px;
+    }
+
+    .seclusion-list-head h3 {
+      font-size: 17px;
+    }
+
+    .seclusion-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .seclusion-row:last-child {
+      border-bottom: none;
+    }
+
+    .seclusion-desc strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .seclusion-desc span {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-warm);
+    }
+
+    .seclusion-gain {
+      display: flex;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .sync-footer-inline {
+      margin-block-start: 16px;
+      padding-block-start: 14px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-warm);
+    }
+
+    .sync-dot-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dot-ok {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--jade);
+      margin-inline-end: 6px;
+    }
+
+    /* Left Side (inline-end): Interactive temp-novel Live Gate Strip + Preview */
+    .chapter-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-block-end: 18px;
+    }
+
+    .ch-node {
+      min-height: 60px;
+      min-width: 44px;
+      padding-block: 10px;
+      padding-inline: 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-recess);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .ch-node:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .ch-node.unlocked {
+      border-color: var(--jade-border);
+      color: var(--jade);
+    }
+
+    .ch-node.locked {
+      border-color: var(--border-strong);
+      color: var(--ink-warm);
+    }
+
+    .ch-node.selected {
+      background-color: var(--brass-soft);
+      border-color: var(--brass);
+      color: var(--ink-parchment);
+    }
+
+    .ch-num {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* temp-novel Reader / Lock Screen Preview */
+    .novel-preview-shell {
+      padding: 12px;
+      background-color: var(--bg-espresso);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-block-end: 18px;
+    }
+
+    .novel-preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-recess);
+      border: 1px solid var(--border-soft);
+    }
+
+    .novel-ch-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      gap: 6px;
+      background-color: var(--bg-espresso);
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-soft);
+    }
+
+    .mode-tab {
+      min-height: 44px;
+      min-width: 44px;
+      padding-block: 10px;
+      padding-inline: 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-warm);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .mode-tab.active {
+      background-color: var(--brass-soft);
+      color: var(--brass);
+    }
+
+    .novel-preview-body {
+      padding: 20px 18px;
+      min-height: 215px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .lock-gate-view {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lock-icon-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: var(--brass-soft);
+      border: 1px solid var(--brass-border);
+      color: var(--brass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lock-gate-view h4 {
+      font-size: 18px;
+    }
+
+    .lock-gate-view p {
+      font-size: 14px;
+      color: var(--ink-warm);
+      max-width: 42ch;
+    }
+
+    .unlocked-reader-text {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      line-height: 1.85;
+      color: var(--ink-parchment);
+    }
+
+    .reader-meta-note {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--jade);
+      margin-block-end: 8px;
+      font-weight: 600;
+    }
+
+    /* Inline Bundle Vault inside Gate Hub */
+    .inline-vault-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-block-end: 10px;
+    }
+
+    .inline-vault-head h3 {
+      font-size: 17px;
+    }
+
+    .inline-bundles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini-bundle-btn {
+      min-height: 68px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-recess);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .mini-bundle-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--brass);
+    }
+
+    .mini-bundle-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-parchment);
+    }
+
+    .mini-bundle-cost {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brass);
+    }
+
+    /* Secondary Screens */
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-block-end: 18px;
+    }
+
+    .section-top h2 { font-size: 22px; }
+    .section-top p { font-size: 14px; color: var(--ink-warm); margin-block-start: 4px; }
+
+    .item-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: 16px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .item-line:first-child { padding-block-start: 8px; }
+    .item-line:last-child { border-bottom: none; padding-block-end: 0; }
+
+    .item-copy { flex: 1 1 220px; min-width: 0; }
+    .item-copy strong { display: block; font-size: 15px; margin-block-end: 3px; }
+    .item-copy span { display: block; font-size: 13px; color: var(--ink-warm); }
+
+    .item-right { display: flex; align-items: center; gap: 12px; }
+    .price-text { font-weight: 700; color: var(--brass); white-space: nowrap; }
+
+    .filter-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; }
+    .filter-pill {
+      min-height: 44px;
+      padding-block: 10px;
+      padding-inline: 16px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-walnut);
+      border: 1px solid var(--border-soft);
+      color: var(--ink-warm);
+      font-size: 14px;
+    }
+    .filter-pill.active {
+      background-color: var(--brass-soft);
+      border-color: var(--brass-border);
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .table-box {
+      padding: 10px;
+      background-color: var(--bg-walnut);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 580px; }
+    th, td {
+      padding: 13px 16px;
+      text-align: start;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 14px;
+    }
+    th { background-color: var(--bg-recess); color: var(--ink-warm); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .col-end { text-align: end; white-space: nowrap; }
+
+    .select-wood {
+      min-height: 44px;
+      padding-block: 10px;
+      padding-inline: 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-recess);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-parchment);
+      font-size: 14px;
+    }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(10, 8, 7, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 490px;
+      background-color: var(--bg-walnut);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-block-end: 12px;
+      margin-block-end: 16px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .modal-top h3 { font-size: 20px; }
+
+    .close-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-warm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-icon:hover { background-color: var(--bg-recess); color: var(--ink-parchment); }
+
+    .field-grp { margin-block-end: 14px; }
+    .field-grp label { display: block; font-size: 14px; color: var(--ink-warm); margin-block-end: 6px; }
+    .field-input {
+      width: 100%;
+      min-height: 44px;
+      padding-block: 10px;
+      padding-inline: 12px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-espresso);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-parchment);
+    }
+
+    .cap-strip {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--brass-soft);
+      border: 1px solid var(--brass-border);
+      font-size: 13px;
+      margin-block-end: 14px;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-block-start: 18px;
+    }
+
+    .toast-area {
+      position: fixed;
+      inset-block-end: 18px;
+      inset-inline-start: 18px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(360px, calc(100vw - 32px));
+    }
+
+    .toast-item {
+      background-color: var(--bg-recess);
+      border: 1px solid var(--brass-border);
+      color: var(--ink-parchment);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 1040px) {
+      .split-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .vault-header-inner, .workspace-wrap {
+        padding-inline: 14px;
+      }
+      .vault-nav {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .nav-btn {
+        flex: 1;
+        padding-inline: 10px;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .pane { padding: 14px; }
+      .chapter-strip { gap: 6px; }
+      .inline-bundles { grid-template-columns: minmax(0, 1fr); }
+      .vault-balances { width: 100%; }
+      .ledger-badge { flex: 1 1 auto; justify-content: center; font-size: 13px; padding-inline: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="vault-header">
+    <div class="vault-header-inner">
+      <div class="vault-brand">
+        <div class="seal-emblem" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+          </svg>
+        </div>
+        <h1>خزينة الروح وبوابة الفصول</h1>
+      </div>
+
+      <nav class="vault-nav" aria-label="التنقل">
+        <button class="nav-btn active" data-screen="hub" aria-current="page">المحراب</button>
+        <button class="nav-btn" data-screen="shop">السوق</button>
+        <button class="nav-btn" data-screen="ledger">السجل</button>
+        <button class="nav-btn" data-screen="settings">الإعدادات</button>
+      </nav>
+
+      <div class="vault-balances">
+        <div class="ledger-badge"><span>أحجار روحية</span><span class="brass" id="hdrStones"><bdi dir="ltr">184</bdi></span></div>
+        <div class="ledger-badge"><span>تذاكر فصول</span><span class="brass" id="hdrCredits"><bdi dir="ltr">4</bdi></span></div>
+        <div class="ledger-badge"><span>قلب الداو</span><span class="jade"><bdi dir="ltr">88% (+15% Qi)</bdi></span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace-wrap">
+    <!-- SCREEN 1: المحراب — 50/50 Dual-Ledger Sanctuary & Live Novel Gate -->
+    <main class="screen active" id="screen-hub">
+      <div class="split-workspace">
+        <!-- RIGHT SIDE (inline-start): Cultivation Realm, Breakthrough & Seclusion -->
+        <section class="pane" aria-label="مسار الصقل والعزلة">
+          <div class="pane-head">
+            <h2>خزينة الصقل وكتل العزلة</h2>
+            <span class="pane-tag">العمل المتصل يغذي الطاقة وبوابة القراءة</span>
+          </div>
+
+          <div class="realm-block">
+            <div class="realm-title-row">
+              <h3 id="hubRealmAr">بناء الأساس</h3>
+              <span class="realm-rank-pill" id="hubRankPill">المرتبة <bdi dir="ltr">13 / 39</bdi></span>
+            </div>
+            <div class="realm-en-line"><bdi dir="ltr" id="hubRealmEn">Foundation Building</bdi></div>
+
+            <div class="qi-meter-labels">
+              <span id="hubQiState" style="color:var(--brass); font-weight:600;">عنق الزجاجة · جاهز للاختراق إلى الكارثة 1</span>
+              <span id="hubQiNums"><bdi dir="ltr">19,500 / 19,500 Qi</bdi></span>
+            </div>
+            <div class="qi-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div class="qi-bar-fill" id="hubQiFill" style="width: 100%;"></div>
+            </div>
+
+            <div class="realm-btn-row">
+              <button class="btn btn-brass" id="hubBreakthroughBtn">محاولة الاختراق</button>
+              <button class="btn btn-wood" id="hubManualBtn">تسجيل يدوي سريع</button>
+            </div>
+          </div>
+
+          <div class="seclusion-list-head">
+            <h3>كتل العزلة اليوم</h3>
+            <span style="font-size:13px; color:var(--ink-muted);">توقف حتى <bdi dir="ltr">7</bdi>د مدمج دون احتساب</span>
+          </div>
+
+          <div id="hubBlocksList"></div>
+
+          <div class="sync-footer-inline">
+            <div class="sync-dot-row">
+              <span><span class="dot-ok"></span><bdi dir="ltr">Toggl</bdi> (<strong id="hubTogglQuota"><bdi dir="ltr">6/12</bdi></strong> طلب/ساعة)</span>
+              <span><span class="dot-ok"></span><bdi dir="ltr">Timestripe</bdi> (دنيا)</span>
+              <span><span class="dot-ok"></span>المحاسبة (متصل)</span>
+            </div>
+            <button class="btn btn-jade" id="hubSyncBtn">مزامنة الآن</button>
+          </div>
+        </section>
+
+        <!-- LEFT SIDE (inline-end): Interactive temp-novel Live Gate Hub -->
+        <section class="pane gate-pane" aria-label="بوابة الفصول الحية">
+          <div class="pane-head">
+            <h2>بوابة الفصول الحية · محاكي الفانتازيا</h2>
+            <span class="pane-tag"><bdi dir="ltr">temp-novel</bdi> · محمية من الخادم</span>
+          </div>
+
+          <!-- Interactive Chapter Gate Strip (399..403) -->
+          <div class="chapter-strip" id="chapterStrip" role="group" aria-label="شريط الفصول"></div>
+
+          <!-- Live temp-novel Lock/Reader Preview with الفصل / ملخص / Juice Switcher -->
+          <div class="novel-preview-shell">
+            <div class="novel-preview-bar">
+              <span class="novel-ch-title" id="previewChapterTitle">الفصل <bdi dir="ltr">401</bdi> — بوابة العبور</span>
+              <div class="mode-switcher" role="tablist" aria-label="أوضاع العرض داخل القارئ">
+                <button class="mode-tab active" data-mode="chapter" role="tab" aria-selected="true">الفصل</button>
+                <button class="mode-tab" data-mode="summary" role="tab" aria-selected="false">ملخص</button>
+                <button class="mode-tab" data-mode="juice" role="tab" aria-selected="false"><bdi dir="ltr">Juice</bdi></button>
+              </div>
+            </div>
+
+            <div class="novel-preview-body" id="novelPreviewBody"></div>
+          </div>
+
+          <!-- Inline Bundle Vault (1 / 5 / 10) -->
+          <div class="inline-vault-head">
+            <h3>خزينة باقات الفصول السريعة</h3>
+            <span style="font-size:13px; color:var(--ink-warm);">شراء فوري بالأحجار الروحية</span>
+          </div>
+          <div class="inline-bundles">
+            <button class="mini-bundle-btn quick-bundle" data-chapters="1" data-cost="12">
+              <span class="mini-bundle-title">باقة <bdi dir="ltr">1</bdi> فصل</span>
+              <span class="mini-bundle-cost"><bdi dir="ltr">12</bdi> حجر</span>
+            </button>
+            <button class="mini-bundle-btn quick-bundle" data-chapters="5" data-cost="55">
+              <span class="mini-bundle-title">باقة <bdi dir="ltr">5</bdi> فصول</span>
+              <span class="mini-bundle-cost"><bdi dir="ltr">55</bdi> حجر</span>
+            </button>
+            <button class="mini-bundle-btn quick-bundle" data-chapters="10" data-cost="100">
+              <span class="mini-bundle-title">باقة <bdi dir="ltr">10</bdi> فصول</span>
+              <span class="mini-bundle-cost"><bdi dir="ltr">100</bdi> حجر</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: السوق -->
+    <section class="screen" id="screen-shop" aria-label="سوق الروح">
+      <div class="section-top">
+        <div>
+          <h2>سوق الروح والمكافآت المخصصة</h2>
+          <p>إدارة باقات فصول محاكي الفانتازيا والمكافآت الشخصية المنفصلة عن الرواية.</p>
+        </div>
+        <button class="btn btn-wood" id="shopManualBtn">تسجيل يدوي سريع</button>
+      </div>
+
+      <div class="split-workspace">
+        <div class="pane">
+          <div class="pane-head"><h3>باقات الفصول</h3></div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>باقة فصل واحد</strong>
+              <span>تضيف تذكرة واحدة صالحة داخل بوابة <bdi dir="ltr">temp-novel</bdi></span>
+            </div>
+            <div class="item-right">
+              <span class="price-text"><bdi dir="ltr">12</bdi> حجر</span>
+              <button class="btn btn-wood quick-bundle" data-chapters="1" data-cost="12">شراء</button>
+            </div>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>باقة <bdi dir="ltr">5</bdi> فصول</strong>
+              <span>توفير <bdi dir="ltr">5</bdi> أحجار روحية</span>
+            </div>
+            <div class="item-right">
+              <span class="price-text"><bdi dir="ltr">55</bdi> حجر</span>
+              <button class="btn btn-wood quick-bundle" data-chapters="5" data-cost="55">شراء</button>
+            </div>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>باقة <bdi dir="ltr">10</bdi> فصول</strong>
+              <span>توفير <bdi dir="ltr">20</bdi> حجراً روحياً للجلسات الممتدة</span>
+            </div>
+            <div class="item-right">
+              <span class="price-text"><bdi dir="ltr">100</bdi> حجر</span>
+              <button class="btn btn-wood quick-bundle" data-chapters="10" data-cost="100">شراء</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-head"><h3>فتح مباشر ومكافآت مخصصة</h3></div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>فتح الفصل التالي (محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi>)</strong>
+              <span id="shop401Subtitle">يخصم تذكرة واحدة من الرصيد أو 12 حجراً روحياً</span>
+            </div>
+            <div class="item-right">
+              <button class="btn btn-brass" id="shopUnlock401Btn">فتح <bdi dir="ltr">401</bdi></button>
+            </div>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>مكافأة مخصصة — استراحة قهوة وقراءة حرة</strong>
+              <span>مكافأة شخصية مضافة من المستخدم</span>
+            </div>
+            <div class="item-right">
+              <span class="price-text"><bdi dir="ltr">35</bdi> حجر</span>
+              <button class="btn btn-wood" id="shopCustomBtn">استبدال</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: السجل -->
+    <section class="screen" id="screen-ledger" aria-label="السجل">
+      <div class="section-top">
+        <div>
+          <h2>دفتر السجل الموحد</h2>
+          <p>سجل غير قابل للتعديل لكل إضافة طاقة أو شراء باقة أو فتح فصل.</p>
+        </div>
+        <button class="btn btn-wood" id="ledgerManualBtn">تسجيل يدوي سريع</button>
+      </div>
+
+      <div class="filter-strip">
+        <button class="filter-pill active" data-filter="all">الكل</button>
+        <button class="filter-pill" data-filter="toggl"><bdi dir="ltr">Toggl</bdi></button>
+        <button class="filter-pill" data-filter="timestripe"><bdi dir="ltr">Timestripe</bdi></button>
+        <button class="filter-pill" data-filter="shop">السوق والبوابة</button>
+        <button class="filter-pill" data-filter="manual">يدوي</button>
+      </div>
+
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>المصدر</th>
+              <th>البيان</th>
+              <th class="col-end"><bdi dir="ltr">Qi</bdi></th>
+              <th class="col-end">الأحجار</th>
+              <th class="col-end">التذاكر</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: الإعدادات -->
+    <section class="screen" id="screen-settings" aria-label="الإعدادات">
+      <div class="section-top">
+        <div>
+          <h2>إعدادات المحاسبة وحماية البوابة</h2>
+          <p>تخصيص دقيق لكل فعل مع حواجز تمنع التحايل اللحظي على نظام الفصول.</p>
+        </div>
+      </div>
+
+      <div class="split-workspace">
+        <div class="pane">
+          <div class="pane-head">
+            <h3>قواعد أفعال المحاسبة</h3>
+            <span class="pane-tag">قلب الداو إيجابي فقط</span>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>صلاة الفجر</strong>
+              <span>تغذي استقرار قلب الداو فقط حفاظاً على الإخلاص</span>
+            </div>
+            <select class="select-wood mohasba-sel" data-act="صلاة الفجر" aria-label="صلاة الفجر">
+              <option value="dao" selected>قلب الداو فقط</option>
+              <option value="off">إيقاف</option>
+              <option value="qi">Qi فقط</option>
+              <option value="both">Qi + أحجار</option>
+            </select>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>صلاة الظهر</strong>
+              <span>مشاركة ضمن الأيام السبعة المكتملة في قلب الداو</span>
+            </div>
+            <select class="select-wood mohasba-sel" data-act="صلاة الظهر" aria-label="صلاة الظهر">
+              <option value="dao" selected>قلب الداو فقط</option>
+              <option value="off">إيقاف</option>
+              <option value="qi">Qi فقط</option>
+              <option value="both">Qi + أحجار</option>
+            </select>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>ورد القراءة اليومي</strong>
+              <span>عادة شخصية يومية — تمنح طاقة وأحجاراً روحية</span>
+            </div>
+            <select class="select-wood mohasba-sel" data-act="ورد القراءة اليومي" aria-label="ورد القراءة اليومي">
+              <option value="both" selected>Qi + أحجار</option>
+              <option value="dao">قلب الداو فقط</option>
+              <option value="qi">Qi فقط</option>
+              <option value="off">إيقاف</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-head"><h3>حواجز الاتزان الاقتصادي</h3></div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>حاجز التهدئة</strong>
+              <span>فترة انتظار إلزامية قبل سريان خفض الأسعار أو إيقاف البوابة</span>
+            </div>
+            <span class="price-text"><bdi dir="ltr">24</bdi> ساعة</span>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>سقف الإدخال اليدوي</strong>
+              <span>حد يومي للأحجار اليدوية يعادل فصلين كحد أقصى</span>
+            </div>
+            <span class="price-text"><bdi dir="ltr">24</bdi> حجر/يوم</span>
+          </div>
+          <div class="item-line">
+            <div class="item-copy">
+              <strong>تجميد الإنفاق عند دين التسوية</strong>
+              <span>يُوقف صرف التذاكر والأحجار تلقائياً إن أصبح رصيد الأحجار سالباً</span>
+            </div>
+            <span style="color:var(--jade); font-weight:600; font-size:14px;">مفعّل</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Breakthrough Modal -->
+  <div class="modal-bg" id="btModal" role="dialog" aria-modal="true" aria-labelledby="btModalHeading">
+    <div class="modal-panel">
+      <div class="modal-top">
+        <h3 id="btModalHeading">محاولة الاختراق</h3>
+        <button class="close-icon" data-close="btModal" aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <p style="font-size:16px; font-weight:600; margin-block-end:8px;">
+        بناء الأساس (<bdi dir="ltr">13</bdi>) ← <span style="color:var(--brass);">الكارثة 1 — بذرة العالم (<bdi dir="ltr">14</bdi>)</span>
+      </p>
+      <p style="font-size:14px; color:var(--ink-warm); line-height:1.75;">
+        اكتملت عتبة <bdi dir="ltr">19,500 Qi</bdi> بثبات قلب داو <bdi dir="ltr">88%</bdi>. عند تأكيد الاختراق تُسجل المرتبة الرابعة عشرة في الدفتر الدائم ويبدأ التقدم نحو الكارثة الثانية (<bdi dir="ltr">22,300 Qi</bdi>).
+      </p>
+      <div class="modal-foot">
+        <button class="btn btn-wood" data-close="btModal">تأجيل</button>
+        <button class="btn btn-brass" id="confirmBtBtn">تأكيد الاختراق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Quick Entry Modal -->
+  <div class="modal-bg" id="manModal" role="dialog" aria-modal="true" aria-labelledby="manModalHeading">
+    <div class="modal-panel">
+      <div class="modal-top">
+        <h3 id="manModalHeading">تسجيل يدوي سريع</h3>
+        <button class="close-icon" data-close="manModal" aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="cap-strip">
+        سقف الإدخال اليدوي اليومي: <bdi dir="ltr">24</bdi> حجر/يوم · المتبقي اليوم: <strong id="manCapLeft"><bdi dir="ltr">24</bdi></strong> حجر. تُضاف طاقة <bdi dir="ltr">Qi</bdi> كاملة دون تقليص.
+      </div>
+      <form id="manForm">
+        <div class="field-grp">
+          <label for="manLabel">وصف الجلسة</label>
+          <input class="field-input" id="manLabel" type="text" required value="جلسة كتابة وتخطيط دون مؤقت">
+        </div>
+        <div class="field-grp">
+          <label for="manMins">المدة المتصلة (بالدقائق)</label>
+          <input class="field-input" id="manMins" type="number" min="10" max="240" step="5" value="40" required>
+        </div>
+        <div class="field-grp">
+          <label for="manWeight">معامل المشروع</label>
+          <select class="field-input" id="manWeight">
+            <option value="1.5">عمل عميق (Deep Work ×1.5)</option>
+            <option value="1.2" selected>دراسة (Study ×1.2)</option>
+            <option value="1.0">قياسي (×1.0)</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:12px 16px; background:var(--bg-recess); border-radius:var(--radius-sm); font-size:14px;">
+          <span>العائد الفعلي</span>
+          <span>
+            <strong style="color:var(--jade);" id="manPrevQi"><bdi dir="ltr">+75 Qi</bdi></strong>
+            ·
+            <strong style="color:var(--brass);" id="manPrevStones"><bdi dir="ltr">+24</bdi> حجر</strong>
+          </span>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-wood" data-close="manModal">إلغاء</button>
+          <button type="submit" class="btn btn-brass">تسجيل في الدفتر</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-area" id="toastArea" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const CHAPTERS = [
+        {
+          id: 399,
+          title: "الفصل 399 — سكون ما قبل العبور",
+          unlocked: true,
+          chapter: "استقرت مسارات الطاقة بعد ساعات طويلة من الانضباط الصامت، وبدا الأفق مفتوحاً أمام مرحلة أشد اتساعاً من كل ما سبق.",
+          summary: "إتمام الاستعداد الأخير في طبقة بناء الأساس ومراجعة الملاحظات المتراكمة من الرحلة السابقة.",
+          juice: "نقطة محورية: ثبات الإيقاع اليومي يتفوق على الاندفاعات القصيرة، ويفتح الطريق للانتقال المنظم."
+        },
+        {
+          id: 400,
+          title: "الفصل 400 — عتبة الأربعمائة",
+          unlocked: true,
+          chapter: "مع بلوغ العتبة الأربعمائة لم تعد الصعوبة في فهم القواعد، بل في الاستمرار الهادئ حين يطول المسير وتخفت الحماسة الأولى.",
+          summary: "اكتمال المرحلة السابقة وتحديد ملامح الباب الجديد المفضي إلى الفصول المحجوزة.",
+          juice: "خلاصة سريعة: إغلاق قوس كامل من التجارب وتجهيز المسرح للفصل 401."
+        },
+        {
+          id: 401,
+          title: "الفصل 401 — بذرة العالم الأولى",
+          unlocked: false,
+          chapter: "انكشف الطريق بعد طول انتظار: بذرة ساكنة في المركز تلتقط أثر كل جهد متراكم، ولا تستعجل ثمرها قبل أوانه.",
+          summary: "بداية المرحلة الجديدة عقب فتح بوابة 401 وظهور بذرة العالم الأولى كمعيار للثبات الطويل.",
+          juice: "لبّ الفصل: الانتقال من التأسيس الفردي إلى بناء نظام متكامل يعتمد على النفس الطويل."
+        },
+        {
+          id: 402,
+          title: "الفصل 402 — ميزان المسافات",
+          unlocked: false,
+          chapter: "تتضح معالم الاتساع تدريجياً، ويصبح قياس التقدم بالخطوات الثابتة أكثر جدوى من مطاردة القفزات العشوائية.",
+          summary: "اختبار التوازن بين سرعة التوسع ومتانة الأساس في المرحلة الثانية.",
+          juice: "لبّ الفصل: القوة المستدامة تُبنى بالتدرج المنضبط لا بالتسرع."
+        },
+        {
+          id: 403,
+          title: "الفصل 403 — أفق المنظومة",
+          unlocked: false,
+          chapter: "تلتئم العناصر المتفرقة في نسق واحد مترابط، فيغدو كل جزء سنداً لما جاوره دون تعارض أو هدر.",
+          summary: "ترابط العناصر المتفرقة تمهيداً لمرحلة المنظومة القادمة.",
+          juice: "لبّ الفصل: انسجام العادات والعمل العميق يضاعف الأثر الكلي."
+        }
+      ];
+
+      const state = {
+        rank: 13,
+        qi: 19500,
+        stones: 184,
+        credits: 4,
+        daoBonusPct: 15,
+        selectedChapterId: 401,
+        previewMode: "chapter",
+        manualUsedToday: 0,
+        manualCap: 24,
+        togglReqs: 6,
+        filter: "all",
+        blocks: [
+          {
+            title: "كتلة عمل عميق — 95 دقيقة متصلة",
+            meta: "Toggl · Deep Work ×1.5 · توقف 5د غير محسوب",
+            qi: 278,
+            stones: 136
+          },
+          {
+            title: "كتلة دراسة — 42 دقيقة متصلة",
+            meta: "Toggl · Study ×1.2",
+            qi: 69,
+            stones: 35
+          }
+        ],
+        ledger: [
+          { time: "14:20", src: "toggl", label: "Toggl", desc: "كتلة عزلة 95د (Deep Work ×1.5 · توقف 5د)", qi: 278, stones: 136, credits: 0 },
+          { time: "11:05", src: "toggl", label: "Toggl", desc: "كتلة دراسة 42د (Study ×1.2)", qi: 69, stones: 35, credits: 0 },
+          { time: "09:40", src: "timestripe", label: "Timestripe", desc: "إتمام هدف يومي — مساحة دنيا", qi: 29, stones: 6, credits: 0 },
+          { time: "أمس", src: "shop", label: "السوق", desc: "شراء باقة 5 فصول", qi: 0, stones: -55, credits: 5 },
+          { time: "أمس", src: "shop", label: "البوابة", desc: "فتح الفصل 400 — محاكي الفانتازيا", qi: 0, stones: 0, credits: -1 }
+        ]
+      };
+
+      const fmt = new Intl.NumberFormat("en-US");
+
+      function calcCurve(mins, weight) {
+        const br = [
+          [0, 30, 0.70, 0.50],
+          [30, 60, 1.30, 1.20],
+          [60, 120, 1.90, 1.35],
+          [120, 180, 2.50, 1.50],
+          [180, 240, 3.20, 1.65]
+        ];
+        let q = 0, s = 0;
+        for (const [a, b, mq, ms] of br) {
+          const m = Math.max(0, Math.min(mins, b) - a);
+          q += m * 1.5 * mq;
+          s += m * 1.0 * ms;
+        }
+        return {
+          qi: Math.round(q * weight * (1 + state.daoBonusPct / 100)),
+          stones: Math.round(s * Math.min(weight, 1.25))
+        };
+      }
+
+      function toast(msg) {
+        const area = document.getElementById("toastArea");
+        const d = document.createElement("div");
+        d.className = "toast-item";
+        d.textContent = msg;
+        area.appendChild(d);
+        setTimeout(() => d.remove(), 3500);
+      }
+
+      function renderBalancesAndRealm() {
+        document.getElementById("hdrStones").innerHTML = `<bdi dir="ltr">${fmt.format(state.stones)}</bdi>`;
+        document.getElementById("hdrCredits").innerHTML = `<bdi dir="ltr">${fmt.format(state.credits)}</bdi>`;
+
+        const is13 = state.rank === 13;
+        document.getElementById("hubRealmAr").textContent = is13 ? "بناء الأساس" : "الكارثة 1 — بذرة العالم";
+        document.getElementById("hubRealmEn").textContent = is13 ? "Foundation Building" : "1st Great Calamity — World Seed";
+        document.getElementById("hubRankPill").innerHTML = `المرتبة <bdi dir="ltr">${state.rank} / 39</bdi>`;
+
+        const qiState = document.getElementById("hubQiState");
+        const qiNums = document.getElementById("hubQiNums");
+        const fill = document.getElementById("hubQiFill");
+        const btBtn = document.getElementById("hubBreakthroughBtn");
+
+        if (is13) {
+          qiState.style.color = "var(--brass)";
+          qiState.textContent = "عنق الزجاجة · جاهز للاختراق إلى الكارثة 1";
+          qiNums.innerHTML = `<bdi dir="ltr">${fmt.format(state.qi)} / 19,500 Qi</bdi>`;
+          fill.classList.remove("normal");
+          fill.style.width = "100%";
+          btBtn.style.display = "inline-flex";
+        } else {
+          const pct = Math.max(0, Math.min(100, Math.round(((state.qi - 19500) / (22300 - 19500)) * 100)));
+          qiState.style.color = "var(--jade)";
+          qiState.textContent = "التقدم نحو الكارثة 2 — المنظومة";
+          qiNums.innerHTML = `<bdi dir="ltr">${fmt.format(state.qi)} / 22,300 Qi</bdi>`;
+          fill.classList.add("normal");
+          fill.style.width = pct + "%";
+          btBtn.style.display = "none";
+        }
+
+        // Update shop 401 button too
+        const ch401 = CHAPTERS.find((c) => c.id === 401);
+        const sBtn = document.getElementById("shopUnlock401Btn");
+        const sSub = document.getElementById("shop401Subtitle");
+        if (ch401.unlocked) {
+          sBtn.disabled = true;
+          sBtn.textContent = "مفتوح";
+          sSub.textContent = "الفصل 401 مفتوح ومتاح للقراءة في بوابة الرواية.";
+        } else {
+          sBtn.disabled = false;
+          sBtn.innerHTML = state.credits > 0
+            ? `فتح <bdi dir="ltr">401</bdi> (<bdi dir="ltr">1</bdi> تذكرة)`
+            : `فتح <bdi dir="ltr">401</bdi> (<bdi dir="ltr">12</bdi> حجر)`;
+        }
+      }
+
+      function renderBlocks() {
+        const host = document.getElementById("hubBlocksList");
+        host.innerHTML = "";
+        state.blocks.forEach((b) => {
+          const row = document.createElement("div");
+          row.className = "seclusion-row";
+          row.innerHTML = `
+            <div class="seclusion-desc">
+              <strong>${b.title}</strong>
+              <span><bdi dir="ltr">${b.meta}</bdi></span>
+            </div>
+            <div class="seclusion-gain">
+              <span style="color:var(--jade);"><bdi dir="ltr">+${fmt.format(b.qi)} Qi</bdi></span>
+              <span style="color:var(--brass);"><bdi dir="ltr">+${fmt.format(b.stones)}</bdi> حجر</span>
+            </div>
+          `;
+          host.appendChild(row);
+        });
+      }
+
+      function renderChapterStrip() {
+        const strip = document.getElementById("chapterStrip");
+        strip.innerHTML = "";
+        CHAPTERS.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.className = `ch-node ${ch.unlocked ? "unlocked" : "locked"} ${ch.id === state.selectedChapterId ? "selected" : ""}`;
+          btn.setAttribute("aria-label", `الفصل ${ch.id} ${ch.unlocked ? "مفتوح" : "مقفول"}`);
+          const iconSvg = ch.unlocked
+            ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`
+            : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>`;
+          btn.innerHTML = `<span class="ch-num"><bdi dir="ltr">${ch.id}</bdi></span>${iconSvg}`;
+          btn.addEventListener("click", () => {
+            state.selectedChapterId = ch.id;
+            renderChapterStrip();
+            renderNovelPreview();
+          });
+          strip.appendChild(btn);
+        });
+      }
+
+      function unlockChapter(chId) {
+        const ch = CHAPTERS.find((c) => c.id === chId);
+        if (!ch || ch.unlocked) return;
+        let uc = 0, us = 0;
+        if (state.credits > 0) {
+          state.credits -= 1;
+          uc = -1;
+        } else if (state.stones >= 12) {
+          state.stones -= 12;
+          us = -12;
+        } else {
+          toast("لا توجد تذاكر كافية ولا 12 حجراً روحياً لفتح هذا الفصل.");
+          return;
+        }
+        ch.unlocked = true;
+        state.selectedChapterId = chId;
+        state.ledger.unshift({
+          time: "الآن",
+          src: "shop",
+          label: "البوابة",
+          desc: `فتح الفصل ${chId} — محاكي الفانتازيا`,
+          qi: 0,
+          stones: us,
+          credits: uc
+        });
+        renderBalancesAndRealm();
+        renderChapterStrip();
+        renderNovelPreview();
+        renderLedger();
+        toast(`تم فتح الفصل ${chId} وإتاحته بالكامل في القارئ.`);
+      }
+
+      function renderNovelPreview() {
+        const ch = CHAPTERS.find((c) => c.id === state.selectedChapterId) || CHAPTERS[2];
+        document.getElementById("previewChapterTitle").innerHTML = ch.title.replace(/(\d+)/g, '<bdi dir="ltr">$1</bdi>');
+        const body = document.getElementById("novelPreviewBody");
+
+        if (!ch.unlocked) {
+          const modeName = state.previewMode === "chapter" ? "نص الفصل" : state.previewMode === "summary" ? "الملخص" : "وضع Juice";
+          const actionLabel = state.credits > 0
+            ? `فتح الفصل <bdi dir="ltr">${ch.id}</bdi> (<bdi dir="ltr">1</bdi> تذكرة)`
+            : `فتح الفصل <bdi dir="ltr">${ch.id}</bdi> (<bdi dir="ltr">12</bdi> حجر)`;
+
+          body.innerHTML = `
+            <div class="lock-gate-view">
+              <div class="lock-icon-ring" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                </svg>
+              </div>
+              <h4>بوابة القراءة مغلقة — ${modeName} محجوب</h4>
+              <p>يُحفظ محتوى الفصل والملخص و <bdi dir="ltr">Juice</bdi> على الخادم ولا يُرسل إلى المتصفح قبل الفتح الرسمي.</p>
+              <button class="btn btn-brass" id="previewUnlockBtn">${actionLabel}</button>
+            </div>
+          `;
+          document.getElementById("previewUnlockBtn").addEventListener("click", () => unlockChapter(ch.id));
+        } else {
+          const modeLabel = state.previewMode === "chapter" ? "مفتوح · نص الفصل الكامل" : state.previewMode === "summary" ? "مفتوح · ملخص الفصل" : "مفتوح · خلاصة Juice";
+          const content = ch[state.previewMode];
+          body.innerHTML = `
+            <div class="reader-meta-note">${modeLabel}</div>
+            <p class="unlocked-reader-text">${content}</p>
+          `;
+        }
+      }
+
+      function renderLedger() {
+        const tb = document.getElementById("ledgerBody");
+        tb.innerHTML = "";
+        const list = state.filter === "all" ? state.ledger : state.ledger.filter((r) => r.src === state.filter);
+        list.forEach((r) => {
+          const s = (v) => (v === 0 ? "0" : (v > 0 ? "+" : "-") + fmt.format(Math.abs(v)));
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><bdi dir="ltr">${r.time}</bdi></td>
+            <td><bdi dir="ltr">${r.label}</bdi></td>
+            <td>${r.desc}</td>
+            <td class="col-end" style="color:${r.qi > 0 ? "var(--jade)" : "var(--ink-muted)"};"><bdi dir="ltr">${s(r.qi)}</bdi></td>
+            <td class="col-end" style="color:${r.stones > 0 ? "var(--brass)" : r.stones < 0 ? "var(--terracotta)" : "var(--ink-muted)"};"><bdi dir="ltr">${s(r.stones)}</bdi></td>
+            <td class="col-end"><bdi dir="ltr">${s(r.credits)}</bdi></td>
+          `;
+          tb.appendChild(tr);
+        });
+      }
+
+      function buyBundle(chapters, cost) {
+        if (state.stones < cost) {
+          toast("الرصيد من الأحجار الروحية لا يكفي لهذه الباقة.");
+          return;
+        }
+        state.stones -= cost;
+        state.credits += chapters;
+        state.ledger.unshift({
+          time: "الآن",
+          src: "shop",
+          label: "السوق",
+          desc: `شراء باقة ${chapters} ${chapters === 1 ? "فصل" : "فصول"}`,
+          qi: 0,
+          stones: -cost,
+          credits: chapters
+        });
+        renderBalancesAndRealm();
+        renderNovelPreview();
+        renderLedger();
+        toast(`تمت إضافة ${chapters} ${chapters === 1 ? "تذكرة" : "تذاكر"} فصول إلى خزينتك.`);
+      }
+
+      function updateManualPreview() {
+        const mins = Math.max(10, Math.min(240, Number(document.getElementById("manMins").value) || 0));
+        const w = Number(document.getElementById("manWeight").value) || 1;
+        const c = calcCurve(mins, w);
+        const rem = Math.max(0, state.manualCap - state.manualUsedToday);
+        const st = Math.min(c.stones, rem);
+        document.getElementById("manCapLeft").innerHTML = `<bdi dir="ltr">${rem}</bdi>`;
+        document.getElementById("manPrevQi").innerHTML = `<bdi dir="ltr">+${fmt.format(c.qi)} Qi</bdi>`;
+        document.getElementById("manPrevStones").innerHTML = `<bdi dir="ltr">+${fmt.format(st)}</bdi> حجر`;
+      }
+
+      // Nav Switching
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const target = b.dataset.screen;
+          document.querySelectorAll(".nav-btn").forEach((x) => {
+            x.classList.toggle("active", x === b);
+            if (x === b) x.setAttribute("aria-current", "page");
+            else x.removeAttribute("aria-current");
+          });
+          document.querySelectorAll(".screen").forEach((sc) => sc.classList.toggle("active", sc.id === "screen-" + target));
+        });
+      });
+
+      // Preview Mode Tabs
+      document.querySelectorAll(".mode-tab").forEach((t) => {
+        t.addEventListener("click", () => {
+          state.previewMode = t.dataset.mode;
+          document.querySelectorAll(".mode-tab").forEach((x) => {
+            const on = x === t;
+            x.classList.toggle("active", on);
+            x.setAttribute("aria-selected", String(on));
+          });
+          renderNovelPreview();
+        });
+      });
+
+      // Bundles & Shop
+      document.querySelectorAll(".quick-bundle").forEach((btn) => {
+        btn.addEventListener("click", () => buyBundle(Number(btn.dataset.chapters), Number(btn.dataset.cost)));
+      });
+
+      document.getElementById("shopUnlock401Btn").addEventListener("click", () => unlockChapter(401));
+
+      document.getElementById("shopCustomBtn").addEventListener("click", () => {
+        if (state.stones < 35) { toast("تحتاج 35 حجراً روحياً لهذه المكافأة."); return; }
+        state.stones -= 35;
+        state.ledger.unshift({
+          time: "الآن", src: "shop", label: "السوق", desc: "استبدال مكافأة مخصصة — استراحة قهوة", qi: 0, stones: -35, credits: 0
+        });
+        renderBalancesAndRealm();
+        renderLedger();
+        toast("تم استبدال المكافأة المخصصة.");
+      });
+
+      // Modals
+      const openM = (id) => {
+        if (id === "manModal") updateManualPreview();
+        document.getElementById(id).classList.add("open");
+      };
+      const closeM = (id) => document.getElementById(id).classList.remove("open");
+
+      document.getElementById("hubBreakthroughBtn").addEventListener("click", () => openM("btModal"));
+      ["hubManualBtn", "shopManualBtn", "ledgerManualBtn"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => openM("manModal"));
+      });
+      document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeM(b.dataset.close)));
+      document.querySelectorAll(".modal-bg").forEach((bg) => {
+        bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
+      });
+
+      document.getElementById("confirmBtBtn").addEventListener("click", () => {
+        state.rank = 14;
+        state.ledger.unshift({
+          time: "الآن", src: "toggl", label: "اختراق",
+          desc: "الارتقاء إلى الكارثة 1 — بذرة العالم (المرتبة 14)", qi: 0, stones: 0, credits: 0
+        });
+        closeM("btModal");
+        renderBalancesAndRealm();
+        renderLedger();
+        toast("تم الاختراق إلى الكارثة 1 — بذرة العالم (المرتبة 14).");
+      });
+
+      document.getElementById("manMins").addEventListener("input", updateManualPreview);
+      document.getElementById("manWeight").addEventListener("change", updateManualPreview);
+      document.getElementById("manForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const label = document.getElementById("manLabel").value.trim() || "جلسة يدوية";
+        const mins = Math.max(10, Math.min(240, Number(document.getElementById("manMins").value) || 30));
+        const w = Number(document.getElementById("manWeight").value) || 1;
+        const c = calcCurve(mins, w);
+        const rem = Math.max(0, state.manualCap - state.manualUsedToday);
+        const credited = Math.min(c.stones, rem);
+
+        state.qi += c.qi;
+        state.stones += credited;
+        state.manualUsedToday += credited;
+
+        state.blocks.unshift({
+          title: `${label} — ${mins} دقيقة (يدوي)`,
+          meta: `Manual ×${w} · السقف اليومي ${state.manualUsedToday}/${state.manualCap}`,
+          qi: c.qi,
+          stones: credited
+        });
+        state.ledger.unshift({
+          time: "الآن", src: "manual", label: "يدوي", desc: `${label} (${mins}د)`,
+          qi: c.qi, stones: credited, credits: 0
+        });
+        closeM("manModal");
+        renderBalancesAndRealm();
+        renderBlocks();
+        renderNovelPreview();
+        renderLedger();
+        toast(`تم تسجيل الجلسة: +${c.qi} Qi و +${credited} حجر روحي.`);
+      });
+
+      document.getElementById("hubSyncBtn").addEventListener("click", () => {
+        if (state.togglReqs >= 12) { toast("بلغت حصة Toggl الحد الأقصى لهذه الساعة (12/12)."); return; }
+        state.togglReqs += 1;
+        document.getElementById("hubTogglQuota").innerHTML = `<bdi dir="ltr">${state.togglReqs}/12</bdi>`;
+        toast("اكتملت مزامنة Toggl و Timestripe والمحاسبة.");
+      });
+
+      document.querySelectorAll(".filter-pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          state.filter = p.dataset.filter;
+          document.querySelectorAll(".filter-pill").forEach((x) => x.classList.toggle("active", x === p));
+          renderLedger();
+        });
+      });
+
+      document.querySelectorAll(".mohasba-sel").forEach((s) => {
+        s.addEventListener("change", () => toast(`تم تحديث قاعدة «${s.dataset.act}» للأمام فقط.`));
+      });
+
+      // Init
+      renderBalancesAndRealm();
+      renderBlocks();
+      renderChapterStrip();
+      renderNovelPreview();
+      renderLedger();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة الانضباط الهادئ — مساحة أوامر السعي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0F1115;
+      --bg-surface: #161920;
+      --bg-elevated: #1D212B;
+      --border: #252A34;
+      --border-strong: #374050;
+      --ink-primary: #EEF1F6;
+      --ink-secondary: #98A2B3;
+      --accent-jade: #2DD4BF;
+      --accent-jade-muted: #319795;
+      --accent-jade-tint: rgba(49, 151, 149, 0.14);
+      --accent-sand: #D6A65A;
+      --accent-sand-tint: rgba(214, 166, 90, 0.14);
+      --status-danger: #F07178;
+      --status-danger-tint: rgba(240, 113, 120, 0.14);
+
+      --font-sans: 'IBM Plex Sans Arabic', sans-serif;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --sidebar-width: 224px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    html {
+      font-size: 16px;
+      background-color: var(--bg-base);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+      max-width: 100%;
+      scrollbar-color: var(--border-strong) var(--bg-base);
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem; /* 15px */
+      line-height: 1.68;
+      background-color: var(--bg-base);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+      max-width: 100%;
+      -webkit-font-smoothing: antialiased;
+      caret-color: var(--accent-jade);
+    }
+
+    ::selection {
+      background-color: var(--accent-jade-muted);
+      color: #081214;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-jade);
+      outline-offset: 2px;
+    }
+
+    bdi {
+      font-variant-numeric: tabular-nums;
+      unicode-bidi: isolate;
+    }
+
+    h1, h2, h3, p, ul {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-size: 1.0625rem;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    h3 {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      font-weight: 600;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 0.9375rem;
+      letter-spacing: 0;
+      font-style: normal;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    [dir="rtl"] .icon-dir {
+      transform: scaleX(-1);
+    }
+
+    /* App Layout */
+    .workspace-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Ultra-clean Narrow Right Sidebar (Start side in RTL) */
+    .sidebar {
+      background-color: var(--bg-surface);
+      border-inline-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-block: 14px;
+      padding-inline: 12px;
+      position: sticky;
+      inset-block-start: 0;
+      height: 100vh;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-inline: 10px;
+      padding-block: 8px;
+      margin-block-end: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .brand-gem {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent-jade-tint);
+      border: 1px solid var(--accent-jade-muted);
+      color: var(--accent-jade);
+      display: grid;
+      place-items: center;
+    }
+
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .side-btn {
+      min-height: 44px;
+      min-width: 44px;
+      width: 100%;
+      padding-inline: 12px;
+      padding-block: 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .side-btn-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .side-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+    }
+
+    .side-btn[aria-current="page"] {
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+    }
+
+    .side-badge {
+      padding-inline: 10px;
+      padding-block: 8px;
+      line-height: 1;
+      border-radius: 4px;
+      background-color: var(--accent-sand-tint);
+      color: var(--accent-sand);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      border-block-start: 1px solid var(--border);
+      padding-block-start: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .telemetry-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: 8px;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-jade);
+      display: inline-block;
+      margin-inline-end: 6px;
+    }
+
+    /* Main Column */
+    .main-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Top Action Bar */
+    .action-bar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 30;
+      min-height: 58px;
+      background-color: var(--bg-base);
+      border-block-end: 1px solid var(--border);
+      padding-inline: 20px;
+      padding-block: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cmd-trigger {
+      min-height: 44px;
+      min-width: 44px;
+      flex: 1 1 240px;
+      max-width: 420px;
+      padding-inline: 14px;
+      padding-block: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .cmd-trigger:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+    }
+
+    .cmd-trigger-start {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .kbd {
+      padding-inline: 10px;
+      padding-block: 8px;
+      line-height: 1;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-base);
+      color: var(--ink-primary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding-inline: 14px;
+      padding-block: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-jade {
+      background-color: var(--accent-jade-muted);
+      border-color: var(--accent-jade-muted);
+      color: #071314;
+      font-weight: 700;
+    }
+
+    .btn-jade:hover:not(:disabled) {
+      background-color: var(--accent-jade);
+      border-color: var(--accent-jade);
+    }
+
+    .btn-sand {
+      background-color: var(--accent-sand);
+      border-color: var(--accent-sand);
+      color: #161108;
+      font-weight: 700;
+    }
+
+    .btn-sand:hover:not(:disabled) {
+      background-color: #E2B66E;
+      border-color: #E2B66E;
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background-color: transparent;
+      color: var(--ink-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--ink-primary);
+      background-color: var(--bg-elevated);
+      border-color: var(--border);
+    }
+
+    /* Toast Feedback Strip */
+    .toast-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-inline: 20px;
+      padding-block: 10px;
+      border-block-end: 1px solid var(--border);
+      background-color: var(--accent-jade-tint);
+      color: var(--accent-jade);
+      font-weight: 500;
+    }
+
+    .toast-strip.is-visible {
+      display: flex;
+    }
+
+    .toast-strip.is-error {
+      background-color: var(--status-danger-tint);
+      color: var(--status-danger);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+    }
+
+    .view.is-active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Realm Header Strip */
+    .realm-strip {
+      padding-inline: 20px;
+      padding-block: 18px;
+      border-block-end: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .realm-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .realm-id {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-inline: 12px;
+      padding-block: 8px;
+      line-height: 1.2;
+      border-radius: 4px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .pill-sand {
+      background-color: var(--accent-sand-tint);
+      border-color: rgba(214, 166, 90, 0.35);
+      color: var(--accent-sand);
+    }
+
+    .pill-jade {
+      background-color: var(--accent-jade-tint);
+      border-color: rgba(45, 212, 191, 0.35);
+      color: var(--accent-jade);
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 6px;
+      background-color: var(--bg-base);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background-color: var(--accent-jade);
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+    }
+
+    .meter-fill.is-bottleneck {
+      background-color: var(--accent-sand);
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .metric-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .muted {
+      color: var(--ink-secondary);
+    }
+
+    .jade-text {
+      color: var(--accent-jade);
+      font-weight: 600;
+    }
+
+    .sand-text {
+      color: var(--accent-sand);
+      font-weight: 600;
+    }
+
+    /* High-density Split-Pane Workspace */
+    .split-pane {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+      flex: 1;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .pane-start {
+      border-inline-end: 1px solid var(--border);
+    }
+
+    .pane-section {
+      border-block-end: 1px solid var(--border);
+    }
+
+    .pane-section:last-child {
+      border-block-end: none;
+    }
+
+    .pane-head {
+      padding-inline: 20px;
+      padding-block: 12px;
+      border-block-end: 1px solid var(--border);
+      background-color: var(--bg-base);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .row-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .dense-row {
+      padding-inline: 20px;
+      padding-block: 12px;
+      border-block-end: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background-color 120ms ease;
+    }
+
+    .dense-row:hover {
+      background-color: var(--bg-surface);
+    }
+
+    .dense-row:last-child {
+      border-block-end: none;
+    }
+
+    .row-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .row-end {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      text-align: end;
+    }
+
+    .quarantine-item {
+      padding-inline: 20px;
+      padding-block: 14px;
+      border-block-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quarantine-item:last-child {
+      border-block-end: none;
+    }
+
+    .quarantine-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .empty-note {
+      padding: 20px;
+      color: var(--ink-secondary);
+    }
+
+    /* Shop & Settings Grids */
+    .panel-pad {
+      padding: 20px;
+    }
+
+    .shop-rows {
+      border-block-start: 1px solid var(--border);
+    }
+
+    .shop-row {
+      padding-inline: 20px;
+      padding-block: 16px;
+      border-block-end: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      background-color: var(--bg-base);
+      transition: background-color 130ms ease;
+    }
+
+    .shop-row:hover {
+      background-color: var(--bg-surface);
+    }
+
+    .select-ctrl,
+    .input-ctrl {
+      min-height: 44px;
+      padding-inline: 12px;
+      padding-block: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-base);
+      color: var(--ink-primary);
+      transition: border-color 140ms ease;
+    }
+
+    .select-ctrl:focus,
+    .input-ctrl:focus {
+      border-color: var(--accent-jade);
+      outline: none;
+    }
+
+    /* Modals & Command Palette */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(6, 8, 11, 0.72);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-block-start: min(12vh, 96px);
+      padding-inline: 16px;
+      padding-block-end: 16px;
+    }
+
+    .overlay.is-open {
+      display: flex;
+    }
+
+    .dialog {
+      width: 100%;
+      max-width: 540px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      max-height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cmd-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-inline: 16px;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .cmd-input {
+      width: 100%;
+      min-height: 52px;
+      padding-block: 12px;
+      padding-inline: 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink-primary);
+      font-size: 1rem;
+    }
+
+    .cmd-input:focus {
+      outline: none;
+    }
+
+    .cmd-list {
+      list-style: none;
+      padding: 8px;
+      overflow-y: auto;
+      max-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cmd-item {
+      width: 100%;
+      min-height: 46px;
+      padding-inline: 12px;
+      padding-block: 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: start;
+      color: var(--ink-primary);
+      transition: background-color 110ms ease;
+    }
+
+    .cmd-item:hover,
+    .cmd-item.is-selected {
+      background-color: var(--bg-elevated);
+    }
+
+    .cmd-item.is-selected {
+      outline: 1px solid var(--accent-jade-muted);
+    }
+
+    .cmd-foot {
+      padding-inline: 16px;
+      padding-block: 10px;
+      border-block-start: 1px solid var(--border);
+      background-color: var(--bg-base);
+      color: var(--ink-secondary);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dialog-head {
+      padding-inline: 20px;
+      padding-block: 14px;
+      border-block-end: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .dialog-foot {
+      padding-inline: 20px;
+      padding-block: 14px;
+      border-block-start: 1px solid var(--border);
+      background-color: var(--bg-base);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .summary-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-base);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-err {
+      color: var(--status-danger);
+      font-weight: 600;
+      display: none;
+    }
+
+    .form-err.is-visible {
+      display: block;
+    }
+
+    /* Mobile Bottom Bar */
+    .mobile-bar {
+      display: none;
+      position: fixed;
+      inset-block-end: 0;
+      inset-inline: 0;
+      z-index: 40;
+      background-color: var(--bg-surface);
+      border-block-start: 1px solid var(--border);
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .mobile-tab {
+      min-height: 56px;
+      min-width: 44px;
+      padding-block: 8px;
+      padding-inline: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--ink-secondary);
+      font-size: 0.84rem;
+      font-weight: 500;
+      border-block-start: 2px solid transparent;
+    }
+
+    .mobile-tab[aria-current="page"] {
+      color: var(--accent-jade);
+      border-block-start-color: var(--accent-jade);
+      background-color: var(--bg-base);
+      font-weight: 600;
+    }
+
+    /* Responsive */
+    @media (max-width: 1020px) {
+      .split-pane {
+        grid-template-columns: 1fr;
+      }
+
+      .pane-start {
+        border-inline-end: none;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 820px) {
+      .workspace-shell {
+        grid-template-columns: 1fr;
+        padding-block-end: 62px;
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      .mobile-bar {
+        display: grid;
+      }
+
+      .action-bar,
+      .realm-strip,
+      .pane-head,
+      .dense-row,
+      .quarantine-item,
+      .shop-row,
+      .panel-pad,
+      .toast-strip {
+        padding-inline: 14px;
+      }
+
+      .dense-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .row-end {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace-shell">
+    <!-- Narrow Right Sidebar (RTL Start) -->
+    <aside class="sidebar" aria-label="الشريط الجانبي">
+      <div>
+        <div class="sidebar-brand">
+          <span class="brand-gem" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M7 1.5L12.5 7L7 12.5L1.5 7L7 1.5Z"></path>
+            </svg>
+          </span>
+          <span>انضباط السعي</span>
+        </div>
+
+        <nav class="side-nav" aria-label="أقسام المساحة">
+          <button class="side-btn" data-view="sanctuary" aria-current="page">
+            <span class="side-btn-label">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5"></rect>
+                <rect x="9" y="2" width="5" height="5"></rect>
+                <rect x="2" y="9" width="12" height="5"></rect>
+              </svg>
+              <span>المحراب</span>
+            </span>
+            <span class="side-badge" id="sideQuarantineBadge"><bdi dir="ltr">2</bdi></span>
+          </button>
+
+          <button class="side-btn" data-view="shop">
+            <span class="side-btn-label">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M2.5 5.5h11l-1 8.5h-9l-1-8.5z"></path>
+                <path d="M5.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5"></path>
+              </svg>
+              <span>السوق</span>
+            </span>
+          </button>
+
+          <button class="side-btn" data-view="ledger">
+            <span class="side-btn-label">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <line x1="3" y1="4.5" x2="13" y2="4.5"></line>
+                <line x1="3" y1="8" x2="13" y2="8"></line>
+                <line x1="3" y1="11.5" x2="10" y2="11.5"></line>
+              </svg>
+              <span>السجل</span>
+            </span>
+          </button>
+
+          <button class="side-btn" data-view="settings">
+            <span class="side-btn-label">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.5"></circle>
+                <path d="M8 2v2M8 12v2M2 8h2M12 8h2"></path>
+              </svg>
+              <span>الإعدادات</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="telemetry-line">
+          <span><span class="status-dot" aria-hidden="true"></span><bdi dir="ltr">Toggl</bdi></span>
+          <span id="sideTogglQuota"><bdi dir="ltr">6/12</bdi> طلب/س</span>
+        </div>
+        <div class="telemetry-line">
+          <span><span class="status-dot" aria-hidden="true"></span><bdi dir="ltr">Timestripe</bdi></span>
+          <span>دنيا</span>
+        </div>
+        <div class="telemetry-line">
+          <span><span class="status-dot" aria-hidden="true"></span>المحاسبة</span>
+          <span class="jade-text">متصل</span>
+        </div>
+        <button class="btn" id="sideSyncBtn" type="button" style="width: 100%; margin-block-start: 4px;">مزامنة الآن</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-column">
+      <!-- Top Action Bar with Interactive ⌘K -->
+      <header class="action-bar">
+        <button class="cmd-trigger" id="openCmdBtn" type="button" aria-haspopup="dialog">
+          <span class="cmd-trigger-start">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5"></circle>
+              <line x1="10.5" y1="10.5" x2="14" y2="14"></line>
+            </svg>
+            <span>الأوامر السريعة — اختراق، تسجيل، مزامنة...</span>
+          </span>
+          <span class="kbd"><bdi dir="ltr">⌘K</bdi></span>
+        </button>
+
+        <div class="bar-actions">
+          <button class="btn" id="barManualBtn" type="button">تسجيل يدوي</button>
+          <button class="btn" id="barSyncBtn" type="button">مزامنة (<bdi dir="ltr" id="barTogglQuota">6/12</bdi>)</button>
+        </div>
+      </header>
+
+      <!-- Live Feedback Strip -->
+      <div id="toastStrip" class="toast-strip" role="status" aria-live="polite">
+        <span id="toastMessage"></span>
+        <button class="btn btn-ghost" id="closeToastBtn" type="button">إغلاق</button>
+      </div>
+
+      <!-- VIEW 1: المحراب -->
+      <section id="view-sanctuary" class="view is-active" aria-label="المحراب">
+        <!-- Realm & Balances Compact Command Strip -->
+        <div class="realm-strip">
+          <div class="realm-top-row">
+            <div class="realm-id">
+              <h1 id="realmTitle">بناء الأساس · <bdi dir="ltr">Foundation Building</bdi></h1>
+              <span class="muted" id="realmRankLabel">المرتبة <bdi dir="ltr">13</bdi> من <bdi dir="ltr">39</bdi></span>
+              <span class="pill pill-sand" id="realmStatePill">عنق الزجاجة · جاهز للاختراق</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span id="realmQiText" class="jade-text"><bdi dir="ltr">19,500 / 19,500 Qi</bdi></span>
+              <button class="btn btn-sand" id="openBtBtn" type="button">محاولة الاختراق</button>
+            </div>
+          </div>
+
+          <div class="meter-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="realmMeter">
+            <div class="meter-fill is-bottleneck" id="realmMeterFill" style="width: 100%;"></div>
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric-cell">
+              <span class="muted">الأحجار الروحية</span>
+              <strong class="sand-text" id="statStones"><bdi dir="ltr">184</bdi> حجر روحي</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="muted">تذاكر الفصول</span>
+              <strong id="statTickets"><bdi dir="ltr">4</bdi> تذاكر فصول</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="muted">قلب الداو</span>
+              <strong class="jade-text"><bdi dir="ltr">88%</bdi> (<bdi dir="ltr">+15% Qi</bdi>)</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="muted">السقف اليدوي اليوم</span>
+              <strong id="statManualCap"><bdi dir="ltr">0 / 24</bdi> حجر</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Split-Pane High-Density Workspace -->
+        <div class="split-pane">
+          <!-- Start Pane: Today's Seclusions + Recent Ledger -->
+          <div class="pane pane-start">
+            <div class="pane-section">
+              <div class="pane-head">
+                <h2>خلوات اليوم</h2>
+                <span class="muted"><bdi dir="ltr" id="seclusionMinutesSum">137</bdi> دقيقة</span>
+              </div>
+              <ul class="row-list" id="seclusionList"></ul>
+            </div>
+
+            <div class="pane-section">
+              <div class="pane-head">
+                <h2>أحدث صفوف السجل</h2>
+                <button class="btn btn-ghost" type="button" data-view="ledger">عرض السجل الكامل</button>
+              </div>
+              <ul class="row-list" id="recentLedgerList"></ul>
+            </div>
+          </div>
+
+          <!-- End Pane: Quarantine Inbox + Chapter Gate -->
+          <div class="pane">
+            <div class="pane-section">
+              <div class="pane-head">
+                <h2>صندوق العزل والمراجعة</h2>
+                <span class="pill pill-sand" id="quarantineCountPill"><bdi dir="ltr">2</bdi> بانتظار القرار</span>
+              </div>
+              <div id="quarantineContainer"></div>
+            </div>
+
+            <div class="pane-section">
+              <div class="pane-head">
+                <h2>بوابة الفصل التالي</h2>
+                <span id="gatePill" class="pill pill-sand">مغلق</span>
+              </div>
+              <div class="quarantine-item">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span id="gateIconWrap" aria-hidden="true"></span>
+                  <strong id="gateTitle">محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi></strong>
+                </div>
+                <p class="muted" id="gateDesc">يستهلك تذكرة فصل واحدة. يمكنك أيضاً الفتح مباشرة عبر لوحة الأوامر <bdi dir="ltr">⌘K</bdi>.</p>
+                <div class="quarantine-actions">
+                  <button class="btn btn-jade" id="unlockChapterBtn" type="button">فتح الفصل <bdi dir="ltr">401</bdi></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: السوق -->
+      <section id="view-shop" class="view" aria-label="سوق الروح">
+        <div class="realm-strip">
+          <div class="realm-top-row">
+            <div>
+              <h1>سوق الروح</h1>
+              <p class="muted">تحويل الأحجار الروحية إلى تذاكر فصول ومكافآت منضبطة بحاجز التهدئة.</p>
+            </div>
+            <div style="display: flex; gap: 18px; flex-wrap: wrap;">
+              <span>الأحجار: <strong class="sand-text" id="shopStones"><bdi dir="ltr">184</bdi></strong></span>
+              <span>التذاكر: <strong class="jade-text" id="shopTickets"><bdi dir="ltr">4</bdi></strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-rows">
+          <div class="shop-row">
+            <div>
+              <h2>باقة فصل واحد</h2>
+              <p class="muted">تذكرة قراءة فورية لفصل واحد.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <strong class="sand-text"><bdi dir="ltr">12</bdi> حجر</strong>
+              <button class="btn btn-jade" type="button" data-buy="1" data-cost="12">شراء</button>
+            </div>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>باقة <bdi dir="ltr">5</bdi> فصول</h2>
+              <p class="muted">توفر <bdi dir="ltr">5</bdi> أحجار روحية مقارنة بالفردي.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <strong class="sand-text"><bdi dir="ltr">55</bdi> حجر</strong>
+              <button class="btn btn-jade" type="button" data-buy="5" data-cost="55">شراء</button>
+            </div>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>باقة <bdi dir="ltr">10</bdi> فصول</h2>
+              <p class="muted">أقل تكلفة للحجر الروحي للمراحل الطويلة.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <strong class="sand-text"><bdi dir="ltr">100</bdi> حجر</strong>
+              <button class="btn btn-jade" type="button" data-buy="10" data-cost="100">شراء</button>
+            </div>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2 id="shopGateHeading">فتح محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi></h2>
+              <p class="muted" id="shopGateCopy">يتطلب تذكرة فصل واحدة من رصيدك الحالي.</p>
+            </div>
+            <button class="btn btn-sand" id="shopUnlockBtn" type="button">فتح الفصل <bdi dir="ltr">401</bdi></button>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>مكافأة مخصصة — استراحة غير مقيدة (<bdi dir="ltr">45</bdi> دقيقة)</h2>
+              <p class="muted" id="shopCustomCopy">خاضعة لحاجز التهدئة (<bdi dir="ltr">24</bdi> ساعة) فور الصرف.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <strong class="sand-text"><bdi dir="ltr">30</bdi> حجر</strong>
+              <button class="btn" id="shopCustomBtn" type="button">صرف المكافأة</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: السجل -->
+      <section id="view-ledger" class="view" aria-label="السجل الكامل">
+        <div class="realm-strip">
+          <div class="realm-top-row">
+            <div>
+              <h1>سجل العمليات الكامل</h1>
+              <p class="muted">كل خلوة معتمدة، عنصر محرر من العزل، اختراق مرتبة، أو معاملة سوق.</p>
+            </div>
+            <span class="muted">إجمالي القيود: <strong id="ledgerCount"><bdi dir="ltr">4</bdi></strong></span>
+          </div>
+        </div>
+        <ul class="row-list" id="fullLedgerList"></ul>
+      </section>
+
+      <!-- VIEW 4: الإعدادات -->
+      <section id="view-settings" class="view" aria-label="الإعدادات">
+        <div class="realm-strip">
+          <h1>قواعد المحاسبة والضوابط</h1>
+          <p class="muted">فصل أثر العبادات عن اقتصاد الأحجار وضبط سقوف الإدخال اليدوي والتهدئة.</p>
+        </div>
+
+        <div class="shop-rows">
+          <div class="shop-row">
+            <div>
+              <h2>الفجر والظهر</h2>
+              <p class="muted">أثر المحاسبة على العبادات المفروضة.</p>
+            </div>
+            <select class="select-ctrl" aria-label="قاعدة الفجر والظهر" data-rule="الفجر والظهر">
+              <option value="dao" selected>قلب الداو فقط</option>
+              <option value="dao_qi">قلب الداو + Qi</option>
+            </select>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>ورد القراءة</h2>
+              <p class="muted">توزيع العائد بين المرتبة واقتصاد الأحجار.</p>
+            </div>
+            <select class="select-ctrl" aria-label="قاعدة ورد القراءة" data-rule="ورد القراءة">
+              <option value="qi_stones" selected>Qi + أحجار روحية</option>
+              <option value="dao">قلب الداو فقط</option>
+            </select>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>حاجز التهدئة للمكافآت المخصصة</h2>
+              <p class="muted">مدة الانتظار الإلزامية بعد صرف أي مكافأة مخصصة.</p>
+            </div>
+            <strong class="sand-text"><bdi dir="ltr">24</bdi> ساعة</strong>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>سقف الإدخال اليدوي اليومي</h2>
+              <p class="muted">المستهلك اليوم: <span id="settingsCapUsed"><bdi dir="ltr">0 / 24</bdi> حجر</span></p>
+            </div>
+            <strong class="jade-text"><bdi dir="ltr">24</bdi> حجر/يوم</strong>
+          </div>
+
+          <div class="shop-row">
+            <div>
+              <h2>المزامنة والقنوات</h2>
+              <p class="muted"><bdi dir="ltr">Toggl</bdi> (<bdi dir="ltr" id="settingsToggl">6/12</bdi> طلب/ساعة) · <bdi dir="ltr">Timestripe</bdi> (دنيا) · المحاسبة (متصل)</p>
+            </div>
+            <button class="btn" id="settingsSyncBtn" type="button">مزامنة الآن</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Mobile Bottom Bar -->
+    <nav class="mobile-bar" aria-label="التنقل السفلي">
+      <button class="mobile-tab" data-view="sanctuary" aria-current="page">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="2" y="2" width="6" height="6"></rect>
+          <rect x="10" y="2" width="6" height="6"></rect>
+          <rect x="2" y="10" width="14" height="6"></rect>
+        </svg>
+        <span>المحراب</span>
+      </button>
+      <button class="mobile-tab" data-view="shop">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M3 6h12l-1 10H4L3 6z"></path>
+          <path d="M6 6V4a3 3 0 0 1 6 0v2"></path>
+        </svg>
+        <span>السوق</span>
+      </button>
+      <button class="mobile-tab" data-view="ledger">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <line x1="3" y1="5" x2="15" y2="5"></line>
+          <line x1="3" y1="9" x2="15" y2="9"></line>
+          <line x1="3" y1="13" x2="11" y2="13"></line>
+        </svg>
+        <span>السجل</span>
+      </button>
+      <button class="mobile-tab" data-view="settings">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="9" cy="9" r="3"></circle>
+          <path d="M9 2v2M9 14v2M2 9h2M14 9h2"></path>
+        </svg>
+        <span>الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal 1: لوحة الأوامر السريعة (⌘K) -->
+  <div class="overlay" id="cmdOverlay" role="dialog" aria-modal="true" aria-label="الأوامر السريعة">
+    <div class="dialog">
+      <div class="cmd-input-wrap">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="8" cy="8" r="5"></circle>
+          <line x1="12" y1="12" x2="16" y2="16"></line>
+        </svg>
+        <input class="cmd-input" id="cmdSearchInput" type="text" placeholder="اكتب أمراً... (اختراق، تسجيل، مزامنة، فصل 401)" autocomplete="off">
+        <button class="btn btn-ghost" type="button" data-close="cmdOverlay" aria-label="إغلاق لوحة الأوامر">إغلاق</button>
+      </div>
+      <ul class="cmd-list" id="cmdList" role="listbox"></ul>
+      <div class="cmd-foot">
+        <span>التنقل بالأسهم ثم <bdi dir="ltr">Enter</bdi> للتنفيذ</span>
+        <span>إغلاق عبر <bdi dir="ltr">Esc</bdi></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: محاولة الاختراق -->
+  <div class="overlay" id="btOverlay" role="dialog" aria-modal="true" aria-labelledby="btHeading">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2 id="btHeading">محاولة الاختراق إلى المرتبة <bdi dir="ltr">14</bdi></h2>
+        <button class="btn btn-ghost" type="button" data-close="btOverlay">إغلاق</button>
+      </div>
+      <div class="dialog-body">
+        <p>تم استيفاء رصيد <bdi dir="ltr">19,500 / 19,500 Qi</bdi> في مرتبة <strong>بناء الأساس · <bdi dir="ltr">Foundation Building</bdi></strong> مع قلب داو <bdi dir="ltr">88%</bdi>.</p>
+        <div class="summary-box">
+          <div style="display: flex; justify-content: space-between; gap: 10px;">
+            <span class="muted">المرتبة القادمة</span>
+            <strong class="jade-text">الكارثة العظمى <bdi dir="ltr">1</bdi> — بذرة العالم</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; gap: 10px;">
+            <span class="muted">الترتيب الجديد</span>
+            <strong>المرتبة <bdi dir="ltr">14</bdi> من <bdi dir="ltr">39</bdi></strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; gap: 10px;">
+            <span class="muted">مكافأة اجتياز العتبة</span>
+            <strong class="sand-text"><bdi dir="ltr">+25</bdi> حجر روحي</strong>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-jade" id="confirmBtBtn" type="button">تأكيد الاختراق الآن</button>
+        <button class="btn" type="button" data-close="btOverlay">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: تسجيل يدوي سريع -->
+  <div class="overlay" id="manualOverlay" role="dialog" aria-modal="true" aria-labelledby="manualHeading">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2 id="manualHeading">تسجيل يدوي سريع</h2>
+        <button class="btn btn-ghost" type="button" data-close="manualOverlay">إغلاق</button>
+      </div>
+      <form id="manualForm" novalidate>
+        <div class="dialog-body">
+          <div class="summary-box">
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+              <span class="muted">سقف الإدخال اليدوي اليوم</span>
+              <strong id="manualModalCap"><bdi dir="ltr">0 / 24</bdi> حجر</strong>
+            </div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="manualModalFill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="mDesc">وصف الجلسة</label>
+            <input class="input-ctrl" id="mDesc" type="text" value="كتابة وتوثيق معماري" required>
+          </div>
+
+          <div class="field">
+            <label for="mStones">الأحجار الروحية (المتاح اليوم: <bdi dir="ltr" id="mRemaining">24</bdi>)</label>
+            <input class="input-ctrl" id="mStones" type="number" min="1" max="24" value="8" dir="ltr" style="text-align: end;" required>
+          </div>
+
+          <p class="muted" id="mPreview">العائد المحتسب: <bdi dir="ltr">+16 Qi</bdi> · <bdi dir="ltr">+8</bdi> أحجار روحية</p>
+          <p class="form-err" id="mError" role="alert"></p>
+        </div>
+        <div class="dialog-foot">
+          <button class="btn btn-jade" type="submit">اعتماد التسجيل</button>
+          <button class="btn" type="button" data-close="manualOverlay">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        realm: {
+          rank: 13,
+          total: 39,
+          nameAr: 'بناء الأساس',
+          nameEn: 'Foundation Building',
+          qiCurrent: 19500,
+          qiTarget: 19500,
+          bottleneck: true
+        },
+        stones: 184,
+        tickets: 4,
+        manualCap: 24,
+        manualUsed: 0,
+        chapterUnlocked: false,
+        customCooldown: false,
+        togglUsed: 6,
+        togglMax: 12,
+        cmdSelectedIdx: 0,
+        seclusions: [
+          { mins: 95, label: 'خلوة متصلة (Toggl · Deep Work ×1.5)', detail: 'توقف 5د غير محسوب · 11:40', qi: 278, stones: 136 },
+          { mins: 42, label: 'جلسة دراسة (Study ×1.2)', detail: 'متصلة دون انقطاع · 08:15', qi: 96, stones: 48 }
+        ],
+        quarantine: [
+          {
+            id: 'q1',
+            title: 'جلسة غير مصنفة — 18 دقيقة (Toggl)',
+            reason: 'بلا وسم مشروع؛ اختر الاعتماد كـ Study ×1.2 أو الاستبعاد.',
+            mins: 18,
+            qi: 36,
+            stones: 16
+          },
+          {
+            id: 'q2',
+            title: 'ورد قراءة مسائي — 25 دقيقة (المحاسبة)',
+            reason: 'مطابق لقاعدة Qi + أحجار روحية؛ بانتظار التثبيت.',
+            mins: 25,
+            qi: 44,
+            stones: 20
+          }
+        ],
+        ledger: [
+          { time: '11:40', source: 'Toggl', desc: '95 دقيقة متصلة · Deep Work ×1.5 (توقف 5د غير محسوب)', qi: '+278 Qi', delta: '+136 حجر' },
+          { time: '08:15', source: 'Toggl', desc: '42 دقيقة · Study ×1.2', qi: '+96 Qi', delta: '+48 حجر' },
+          { time: '05:20', source: 'المحاسبة', desc: 'صلاة الفجر — قلب الداو فقط', qi: '—', delta: 'قلب الداو +2%' },
+          { time: 'أمس', source: 'سوق الروح', desc: 'شراء باقة 5 فصول', qi: '—', delta: '-55 حجر · +5 تذاكر' }
+        ]
+      };
+
+      const el = (id) => document.getElementById(id);
+      const fmt = (n) => new Intl.NumberFormat('en-US').format(n);
+
+      function showToast(html, isError = false) {
+        const strip = el('toastStrip');
+        el('toastMessage').innerHTML = html;
+        strip.classList.toggle('is-error', isError);
+        strip.classList.add('is-visible');
+      }
+
+      function switchView(name) {
+        document.querySelectorAll('.view').forEach((v) => v.classList.toggle('is-active', v.id === `view-${name}`));
+        document.querySelectorAll('[data-view]').forEach((b) => {
+          if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+          else b.removeAttribute('aria-current');
+        });
+      }
+
+      function openOverlay(id) {
+        el(id).classList.add('is-open');
+      }
+
+      function closeOverlay(id) {
+        el(id).classList.remove('is-open');
+      }
+
+      function renderRealm() {
+        const r = state.realm;
+        el('realmTitle').innerHTML = r.nameEn ? `${r.nameAr} · <bdi dir="ltr">${r.nameEn}</bdi>` : r.nameAr;
+        el('realmRankLabel').innerHTML = `المرتبة <bdi dir="ltr">${r.rank}</bdi> من <bdi dir="ltr">${r.total}</bdi>`;
+        el('realmQiText').innerHTML = `<bdi dir="ltr">${fmt(r.qiCurrent)} / ${fmt(r.qiTarget)} Qi</bdi>`;
+
+        const pct = Math.min(100, Math.round((r.qiCurrent / r.qiTarget) * 100));
+        el('realmMeterFill').style.width = `${pct}%`;
+        el('realmMeter').setAttribute('aria-valuenow', String(pct));
+
+        const pill = el('realmStatePill');
+        const btn = el('openBtBtn');
+        if (r.bottleneck) {
+          pill.textContent = 'عنق الزجاجة · جاهز للاختراق';
+          pill.className = 'pill pill-sand';
+          el('realmMeterFill').classList.add('is-bottleneck');
+          btn.style.display = 'inline-flex';
+          btn.disabled = false;
+        } else {
+          pill.textContent = 'مرحلة نشطة · الكارثة العظمى 1';
+          pill.className = 'pill pill-jade';
+          el('realmMeterFill').classList.remove('is-bottleneck');
+          btn.style.display = 'none';
+          btn.disabled = true;
+        }
+      }
+
+      function renderStatsAndGate() {
+        el('statStones').innerHTML = `<bdi dir="ltr">${fmt(state.stones)}</bdi> حجر روحي`;
+        el('statTickets').innerHTML = `<bdi dir="ltr">${fmt(state.tickets)}</bdi> تذاكر فصول`;
+        el('shopStones').innerHTML = `<bdi dir="ltr">${fmt(state.stones)}</bdi>`;
+        el('shopTickets').innerHTML = `<bdi dir="ltr">${fmt(state.tickets)}</bdi>`;
+
+        const capHtml = `<bdi dir="ltr">${state.manualUsed} / ${state.manualCap}</bdi> حجر`;
+        el('statManualCap').innerHTML = capHtml;
+        el('settingsCapUsed').innerHTML = capHtml;
+        el('manualModalCap').innerHTML = capHtml;
+        el('mRemaining').textContent = String(state.manualCap - state.manualUsed);
+        el('manualModalFill').style.width = `${Math.min(100, Math.round((state.manualUsed / state.manualCap) * 100))}%`;
+
+        const qText = `${state.togglUsed}/${state.togglMax}`;
+        el('sideTogglQuota').innerHTML = `<bdi dir="ltr">${qText}</bdi> طلب/س`;
+        el('barTogglQuota').textContent = qText;
+        el('settingsToggl').textContent = qText;
+
+        const lockSvg = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path></svg>`;
+        const unlockSvg = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 4.7-1.2"></path></svg>`;
+
+        if (!state.chapterUnlocked) {
+          el('gateIconWrap').innerHTML = lockSvg;
+          el('gatePill').textContent = 'مغلق';
+          el('gatePill').className = 'pill pill-sand';
+          el('unlockChapterBtn').disabled = state.tickets < 1;
+          el('shopUnlockBtn').disabled = state.tickets < 1;
+        } else {
+          el('gateIconWrap').innerHTML = unlockSvg;
+          el('gatePill').textContent = 'مفتوح';
+          el('gatePill').className = 'pill pill-jade';
+          el('gateDesc').innerHTML = 'تم فتح الفصل <bdi dir="ltr">401</bdi> بنجاح. الفصل القادم في الطابور هو الفصل <bdi dir="ltr">402</bdi>.';
+          el('unlockChapterBtn').innerHTML = 'تم فتح الفصل <bdi dir="ltr">401</bdi>';
+          el('unlockChapterBtn').disabled = true;
+          el('shopGateHeading').innerHTML = 'محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi> مفتوح';
+          el('shopGateCopy').innerHTML = 'يمكنك القراءة الآن. الفصل القادم هو <bdi dir="ltr">402</bdi>.';
+          el('shopUnlockBtn').textContent = 'مفتوح بالفعل';
+          el('shopUnlockBtn').disabled = true;
+        }
+      }
+
+      function renderLists() {
+        const mins = state.seclusions.reduce((a, b) => a + b.mins, 0);
+        el('seclusionMinutesSum').textContent = String(mins);
+
+        el('seclusionList').innerHTML = state.seclusions.map((s) => `
+          <li class="dense-row">
+            <div class="row-main">
+              <strong><bdi dir="ltr">${s.mins}</bdi> دقيقة — ${s.label}</strong>
+              <span class="muted">${s.detail}</span>
+            </div>
+            <div class="row-end">
+              <span class="jade-text"><bdi dir="ltr">+${fmt(s.qi)} Qi</bdi></span>
+              <span class="sand-text"><bdi dir="ltr">+${fmt(s.stones)}</bdi> حجر</span>
+            </div>
+          </li>
+        `).join('');
+
+        const renderLedgerItems = (items) => items.map((r) => `
+          <li class="dense-row">
+            <div class="row-main">
+              <strong>${r.desc}</strong>
+              <span class="muted"><bdi dir="ltr">${r.source}</bdi> · <bdi dir="ltr">${r.time}</bdi></span>
+            </div>
+            <div class="row-end">
+              <span class="jade-text"><bdi dir="ltr">${r.qi}</bdi></span>
+              <span class="muted"><bdi dir="ltr">${r.delta}</bdi></span>
+            </div>
+          </li>
+        `).join('');
+
+        el('recentLedgerList').innerHTML = renderLedgerItems(state.ledger.slice(0, 4));
+        el('fullLedgerList').innerHTML = renderLedgerItems(state.ledger);
+        el('ledgerCount').innerHTML = `<bdi dir="ltr">${state.ledger.length}</bdi>`;
+
+        // Quarantine Inbox
+        const qCount = state.quarantine.length;
+        el('sideQuarantineBadge').innerHTML = `<bdi dir="ltr">${qCount}</bdi>`;
+        el('sideQuarantineBadge').style.display = qCount ? 'inline-block' : 'none';
+        el('quarantineCountPill').innerHTML = qCount
+          ? `<bdi dir="ltr">${qCount}</bdi> بانتظار القرار`
+          : 'صندوق العزل فارغ';
+        el('quarantineCountPill').className = qCount ? 'pill pill-sand' : 'pill pill-jade';
+
+        if (!qCount) {
+          el('quarantineContainer').innerHTML = '<p class="empty-note">لا توجد كتل معلقة في صندوق العزل. كافة التسجيلات مصنفة ومطابقة.</p>';
+        } else {
+          el('quarantineContainer').innerHTML = state.quarantine.map((q) => `
+            <div class="quarantine-item">
+              <div>
+                <h3>${q.title}</h3>
+                <p class="muted">${q.reason}</p>
+              </div>
+              <div class="quarantine-actions">
+                <button class="btn btn-jade" type="button" data-q-approve="${q.id}">اعتماد (<bdi dir="ltr">+${q.qi} Qi</bdi> · <bdi dir="ltr">+${q.stones}</bdi> حجر)</button>
+                <button class="btn" type="button" data-q-dismiss="${q.id}">استبعاد</button>
+              </div>
+            </div>
+          `).join('');
+
+          el('quarantineContainer').querySelectorAll('[data-q-approve]').forEach((btn) => {
+            btn.addEventListener('click', () => approveQuarantine(btn.dataset.qApprove));
+          });
+          el('quarantineContainer').querySelectorAll('[data-q-dismiss]').forEach((btn) => {
+            btn.addEventListener('click', () => dismissQuarantine(btn.dataset.qDismiss));
+          });
+        }
+      }
+
+      function approveQuarantine(id) {
+        const idx = state.quarantine.findIndex((q) => q.id === id);
+        if (idx === -1) return;
+        const item = state.quarantine.splice(idx, 1)[0];
+        state.stones += item.stones;
+        if (!state.realm.bottleneck) {
+          state.realm.qiCurrent = Math.min(state.realm.qiTarget, state.realm.qiCurrent + item.qi);
+        }
+        state.seclusions.unshift({
+          mins: item.mins,
+          label: item.title,
+          detail: 'معتمد من صندوق العزل · الآن',
+          qi: item.qi,
+          stones: item.stones
+        });
+        state.ledger.unshift({
+          time: 'الآن',
+          source: 'صندوق العزل',
+          desc: `اعتماد: ${item.title}`,
+          qi: `+${item.qi} Qi`,
+          delta: `+${item.stones} حجر`
+        });
+        renderRealm();
+        renderStatsAndGate();
+        renderLists();
+        showToast(`تم اعتماد «${item.title}» وإضافة <bdi dir="ltr">+${item.stones}</bdi> حجراً روحياً.`);
+      }
+
+      function dismissQuarantine(id) {
+        const idx = state.quarantine.findIndex((q) => q.id === id);
+        if (idx === -1) return;
+        const item = state.quarantine.splice(idx, 1)[0];
+        renderLists();
+        showToast(`تم استبعاد «${item.title}» دون احتساب أثر مالي أو روحي.`);
+      }
+
+      function runSync() {
+        if (state.togglUsed >= state.togglMax) {
+          showToast('اكتمل سقف طلبات <bdi dir="ltr">Toggl</bdi> الساعي (<bdi dir="ltr">12/12</bdi>). حاول بعد تجدد النافذة.', true);
+          return;
+        }
+        state.togglUsed += 1;
+        renderStatsAndGate();
+        showToast(`تمت المزامنة الفورية: <bdi dir="ltr">Toggl (${state.togglUsed}/${state.togglMax})</bdi> · <bdi dir="ltr">Timestripe</bdi> (دنيا) · المحاسبة (متصل).`);
+      }
+
+      function unlockChapter() {
+        if (state.chapterUnlocked) {
+          showToast('الفصل <bdi dir="ltr">401</bdi> مفتوح بالفعل.');
+          return;
+        }
+        if (state.tickets < 1) {
+          showToast('لا توجد تذاكر كافية لفتح الفصل. اشترِ باقة من السوق أولاً.', true);
+          return;
+        }
+        state.tickets -= 1;
+        state.chapterUnlocked = true;
+        state.ledger.unshift({
+          time: 'الآن',
+          source: 'بوابة الفصول',
+          desc: 'فتح محاكي الفانتازيا — الفصل 401',
+          qi: '—',
+          delta: '-1 تذكرة'
+        });
+        renderStatsAndGate();
+        renderLists();
+        showToast('تم فتح <strong>محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi></strong> وخصم تذكرة واحدة.');
+      }
+
+      function triggerBreakthroughModal() {
+        if (!state.realm.bottleneck) {
+          showToast('لقد اجتزت عنق الزجاجة بالفعل ووصلت إلى المرتبة <bdi dir="ltr">14</bdi>.');
+          return;
+        }
+        openOverlay('btOverlay');
+      }
+
+      function triggerManualModal() {
+        el('mError').classList.remove('is-visible');
+        openOverlay('manualOverlay');
+        el('mDesc').focus();
+      }
+
+      // Command Palette Registry
+      function getCommands() {
+        return [
+          {
+            id: 'bt',
+            title: state.realm.bottleneck ? 'محاولة الاختراق إلى المرتبة 14 (الكارثة العظمى 1)' : 'تم اجتياز اختراق المرتبة 14',
+            hint: 'اختراق · Breakthrough',
+            keys: 'B',
+            action: triggerBreakthroughModal
+          },
+          {
+            id: 'manual',
+            title: 'تسجيل يدوي سريع (سقف 24 حجر/يوم)',
+            hint: 'إدخال يدوي · Manual Log',
+            keys: 'M',
+            action: triggerManualModal
+          },
+          {
+            id: 'sync',
+            title: 'مزامنة القنوات الآن (Toggl · Timestripe · المحاسبة)',
+            hint: 'مزامنة · Sync Now',
+            keys: 'S',
+            action: runSync
+          },
+          {
+            id: 'ch401',
+            title: state.chapterUnlocked ? 'الفصل 401 مفتوح بالفعل' : 'فتح محاكي الفانتازيا — الفصل 401 (تذكرة واحدة)',
+            hint: 'فصل 401 · Unlock Chapter',
+            keys: 'U',
+            action: unlockChapter
+          },
+          { id: 'v1', title: 'الانتقال إلى المحراب', hint: 'المحراب · Sanctuary', keys: '1', action: () => switchView('sanctuary') },
+          { id: 'v2', title: 'الانتقال إلى سوق الروح', hint: 'السوق · Shop', keys: '2', action: () => switchView('shop') },
+          { id: 'v3', title: 'الانتقال إلى السجل الكامل', hint: 'السجل · Ledger', keys: '3', action: () => switchView('ledger') },
+          { id: 'v4', title: 'الانتقال إلى الإعدادات وقواعد المحاسبة', hint: 'الإعدادات · Settings', keys: '4', action: () => switchView('settings') }
+        ];
+      }
+
+      let filteredCommands = [];
+
+      function renderCommands(query = '') {
+        const q = query.trim().toLowerCase();
+        filteredCommands = getCommands().filter((c) => !q || c.title.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
+        if (state.cmdSelectedIdx >= filteredCommands.length) state.cmdSelectedIdx = 0;
+
+        const list = el('cmdList');
+        if (!filteredCommands.length) {
+          list.innerHTML = '<li class="empty-note">لا توجد أوامر مطابقة لعبارة البحث.</li>';
+          return;
+        }
+        list.innerHTML = filteredCommands.map((cmd, idx) => `
+          <li>
+            <button type="button" class="cmd-item ${idx === state.cmdSelectedIdx ? 'is-selected' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === state.cmdSelectedIdx}">
+              <span>${cmd.title}</span>
+              <span class="kbd"><bdi dir="ltr">${cmd.keys}</bdi></span>
+            </button>
+          </li>
+        `).join('');
+
+        list.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => executeCommand(Number(btn.dataset.cmdIdx)));
+        });
+      }
+
+      function executeCommand(idx) {
+        const cmd = filteredCommands[idx];
+        if (!cmd) return;
+        closeOverlay('cmdOverlay');
+        cmd.action();
+      }
+
+      function openCommandPalette() {
+        el('cmdSearchInput').value = '';
+        state.cmdSelectedIdx = 0;
+        renderCommands('');
+        openOverlay('cmdOverlay');
+        el('cmdSearchInput').focus();
+      }
+
+      // Wire events
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      el('openCmdBtn').addEventListener('click', openCommandPalette);
+      el('barManualBtn').addEventListener('click', triggerManualModal);
+      el('barSyncBtn').addEventListener('click', runSync);
+      el('sideSyncBtn').addEventListener('click', runSync);
+      el('settingsSyncBtn').addEventListener('click', runSync);
+      el('openBtBtn').addEventListener('click', triggerBreakthroughModal);
+      el('unlockChapterBtn').addEventListener('click', unlockChapter);
+      el('shopUnlockBtn').addEventListener('click', unlockChapter);
+      el('closeToastBtn').addEventListener('click', () => el('toastStrip').classList.remove('is-visible'));
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeOverlay(btn.dataset.close));
+      });
+
+      document.querySelectorAll('.overlay').forEach((ov) => {
+        ov.addEventListener('click', (e) => {
+          if (e.target === ov) closeOverlay(ov.id);
+        });
+      });
+
+      el('cmdSearchInput').addEventListener('input', (e) => {
+        state.cmdSelectedIdx = 0;
+        renderCommands(e.target.value);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (el('cmdOverlay').classList.contains('is-open')) closeOverlay('cmdOverlay');
+          else openCommandPalette();
+          return;
+        }
+        if (e.key === 'Escape') {
+          closeOverlay('cmdOverlay');
+          closeOverlay('btOverlay');
+          closeOverlay('manualOverlay');
+          return;
+        }
+        if (el('cmdOverlay').classList.contains('is-open') && filteredCommands.length) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            state.cmdSelectedIdx = (state.cmdSelectedIdx + 1) % filteredCommands.length;
+            renderCommands(el('cmdSearchInput').value);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            state.cmdSelectedIdx = (state.cmdSelectedIdx - 1 + filteredCommands.length) % filteredCommands.length;
+            renderCommands(el('cmdSearchInput').value);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            executeCommand(state.cmdSelectedIdx);
+          }
+        }
+      });
+
+      // Confirm Breakthrough
+      el('confirmBtBtn').addEventListener('click', () => {
+        state.realm = {
+          rank: 14,
+          total: 39,
+          nameAr: 'الكارثة العظمى 1 — بذرة العالم',
+          nameEn: '',
+          qiCurrent: 0,
+          qiTarget: 26000,
+          bottleneck: false
+        };
+        state.stones += 25;
+        state.ledger.unshift({
+          time: 'الآن',
+          source: 'اختراق',
+          desc: 'الارتقاء من بناء الأساس إلى الكارثة العظمى 1 — بذرة العالم (المرتبة 14)',
+          qi: '0 / 26,000 Qi',
+          delta: '+25 حجر'
+        });
+        closeOverlay('btOverlay');
+        renderRealm();
+        renderStatsAndGate();
+        renderLists();
+        showToast('تم اختراق المرتبة بنجاح إلى <strong>الكارثة العظمى <bdi dir="ltr">1</bdi> — بذرة العالم</strong> (<bdi dir="ltr">+25</bdi> حجر روحي).');
+      });
+
+      // Shop buys
+      document.querySelectorAll('[data-buy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qty = Number(btn.dataset.buy);
+          const cost = Number(btn.dataset.cost);
+          if (state.stones < cost) {
+            showToast(`الأحجار غير كافية. المطلوب <bdi dir="ltr">${cost}</bdi> والمتاح <bdi dir="ltr">${state.stones}</bdi>.`, true);
+            return;
+          }
+          state.stones -= cost;
+          state.tickets += qty;
+          state.ledger.unshift({
+            time: 'الآن',
+            source: 'سوق الروح',
+            desc: `شراء باقة ${qty} ${qty === 1 ? 'فصل' : 'فصول'}`,
+            qi: '—',
+            delta: `-${cost} حجر · +${qty} تذاكر`
+          });
+          renderStatsAndGate();
+          renderLists();
+          showToast(`تم شراء باقة <bdi dir="ltr">${qty}</bdi> ${qty === 1 ? 'فصل' : 'فصول'} مقابل <bdi dir="ltr">${cost}</bdi> حجراً.`);
+        });
+      });
+
+      el('shopCustomBtn').addEventListener('click', () => {
+        if (state.customCooldown) return;
+        if (state.stones < 30) {
+          showToast('الرصيد غير كافٍ لصرف المكافأة المخصصة (<bdi dir="ltr">30</bdi> حجر).', true);
+          return;
+        }
+        state.stones -= 30;
+        state.customCooldown = true;
+        el('shopCustomBtn').disabled = true;
+        el('shopCustomBtn').textContent = 'في حاجز التهدئة';
+        el('shopCustomCopy').innerHTML = 'حاجز التهدئة نشط لمدة <bdi dir="ltr">24</bdi> ساعة قادمة.';
+        state.ledger.unshift({
+          time: 'الآن',
+          source: 'سوق الروح',
+          desc: 'صرف مكافأة مخصصة — استراحة غير مقيدة (تهدئة 24س)',
+          qi: '—',
+          delta: '-30 حجر'
+        });
+        renderStatsAndGate();
+        renderLists();
+        showToast('تم صرف المكافأة المخصصة وتفعيل حاجز التهدئة (<bdi dir="ltr">24</bdi> ساعة).');
+      });
+
+      // Manual Quick Entry
+      el('mStones').addEventListener('input', () => {
+        const s = Math.max(0, Number(el('mStones').value) || 0);
+        el('mPreview').innerHTML = `العائد المحتسب: <bdi dir="ltr">+${fmt(s * 2)} Qi</bdi> · <bdi dir="ltr">+${fmt(s)}</bdi> حجر روحي`;
+      });
+
+      el('manualForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const err = el('mError');
+        const desc = el('mDesc').value.trim();
+        const stones = Number(el('mStones').value);
+        const remaining = state.manualCap - state.manualUsed;
+
+        if (!desc) {
+          err.textContent = 'أدخل وصفاً مختصراً للجلسة.';
+          err.classList.add('is-visible');
+          return;
+        }
+        if (!Number.isFinite(stones) || stones < 1) {
+          err.textContent = 'أدخل عدداً صحيحاً لا يقل عن حجر واحد.';
+          err.classList.add('is-visible');
+          return;
+        }
+        if (stones > remaining) {
+          err.innerHTML = `العدد يتجاوز سقف الإدخال اليدوي المتبقي اليوم (<bdi dir="ltr">${remaining}</bdi> حجر من <bdi dir="ltr">24</bdi>).`;
+          err.classList.add('is-visible');
+          return;
+        }
+
+        const qi = stones * 2;
+        const mins = stones * 2;
+        state.manualUsed += stones;
+        state.stones += stones;
+        if (!state.realm.bottleneck) {
+          state.realm.qiCurrent = Math.min(state.realm.qiTarget, state.realm.qiCurrent + qi);
+        }
+        state.seclusions.unshift({
+          mins,
+          label: `${desc} (إدخال يدوي)`,
+          detail: 'ضمن السقف اليومي · الآن',
+          qi,
+          stones
+        });
+        state.ledger.unshift({
+          time: 'الآن',
+          source: 'إدخال يدوي',
+          desc: `${desc} (${mins} دقيقة)`,
+          qi: `+${qi} Qi`,
+          delta: `+${stones} حجر`
+        });
+        err.classList.remove('is-visible');
+        closeOverlay('manualOverlay');
+        renderRealm();
+        renderStatsAndGate();
+        renderLists();
+        showToast(`تم تسجيل «${desc}» وإضافة <bdi dir="ltr">+${stones}</bdi> حجراً (المتبقي اليوم: <bdi dir="ltr">${state.manualCap - state.manualUsed}</bdi>).`);
+      });
+
+      // Settings select feedback
+      document.querySelectorAll('[data-rule]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          showToast(`تم حفظ قاعدة المحاسبة لبند «${sel.dataset.rule}».`);
+        });
+      });
+
+      renderRealm();
+      renderStatsAndGate();
+      renderLists();
+    })();
+  </script>
+</body>
+</html>

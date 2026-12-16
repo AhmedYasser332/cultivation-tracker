@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="starlight-paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>26. لفافة السماء المفتوحة والأطلس — متتبع الصقل الذاتي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* 12-THEME XIANXIA ENGINE (Default: starlight-paper — #22 Deep Sky -> Paper + #14 Ring + #24 Expandable 39-Realm Spine) */
+    :root, [data-theme="starlight-paper"] {
+      --sky-bg: #070E1A; --sky-surface: #101B2F; --sky-border: #1F3252;
+      --sky-ink: #EDF4FD; --sky-muted: #9CB3D1; --sky-accent: #4CB9CE; --sky-gold: #E4BC63;
+      --mtn-1: #0F1E34; --mtn-2: #1E334D; --mtn-3: rgba(154,173,196,0.34);
+      --spine-bg: #0A1322; --spine-surface: #122038; --spine-border: #203456;
+      --spine-ink: #EDF4FD; --spine-muted: #94ACC9; --spine-accent: #4CB9CE; --spine-gold: #E4BC63;
+      --canvas: #FAF9F6; --surface: #F2F1EC; --surface-lift: #FFFFFF;
+      --hairline: #DBD9D0; --hairline-strong: #BAB6A8;
+      --ink: #0F1621; --ink-soft: #3C4655; --ink-muted: #566273;
+      --jade: #0E6E7D; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,110,125,0.10); --jade-border: rgba(14,110,125,0.34);
+      --gold: #8A6215; --gold-wash: rgba(138,98,21,0.10); --gold-border: rgba(138,98,21,0.34);
+      --crimson: #B42028; --crimson-hover: #8E171E; --crimson-text: #9E1B22; --crimson-wash: rgba(180,32,40,0.09); --crimson-border: rgba(180,32,40,0.38);
+      --backdrop: rgba(6,11,20,0.72); --shadow: 0 20px 52px rgba(7,14,26,0.22);
+    }
+    [data-theme="jade-horizon"] {
+      --sky-bg: #0A1311; --sky-surface: #111F1C; --sky-border: #203530;
+      --sky-ink: #EEF5F1; --sky-muted: #9DB5AA; --sky-accent: #36C191; --sky-gold: #DFB55B;
+      --mtn-1: #10201C; --mtn-2: #1A302A; --mtn-3: rgba(154,173,164,0.34);
+      --spine-bg: #0C1614; --spine-surface: #13231F; --spine-border: #203530;
+      --spine-ink: #EEF5F1; --spine-muted: #97AFA4; --spine-accent: #36C191; --spine-gold: #DFB55B;
+      --canvas: #FAF9F6; --surface: #F2F0E9; --surface-lift: #FFFFFF;
+      --hairline: #DDD9CE; --hairline-strong: #BDB7A8;
+      --ink: #0E0E0E; --ink-soft: #3F423E; --ink-muted: #5A5D57;
+      --jade: #0F766E; --jade-contrast: #FFFFFF; --jade-wash: rgba(15,118,110,0.10); --jade-border: rgba(15,118,110,0.34);
+      --gold: #8A6214; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.32);
+      --crimson: #B41E22; --crimson-hover: #91161A; --crimson-text: #9E1B1F; --crimson-wash: rgba(180,30,34,0.09); --crimson-border: rgba(180,30,34,0.38);
+      --backdrop: rgba(8,14,12,0.68); --shadow: 0 20px 50px rgba(8,14,12,0.22);
+    }
+    [data-theme="crimson-ink"] {
+      --sky-bg: #120B0C; --sky-surface: #1E1315; --sky-border: #392327;
+      --sky-ink: #F7F1EE; --sky-muted: #C2A8A8; --sky-accent: #E0565B; --sky-gold: #DFB468;
+      --mtn-1: #211417; --mtn-2: #352024; --mtn-3: rgba(188,162,158,0.34);
+      --spine-bg: #150D0F; --spine-surface: #221518; --spine-border: #3A2428;
+      --spine-ink: #F7F1EE; --spine-muted: #BEA4A4; --spine-accent: #E0565B; --spine-gold: #DFB468;
+      --canvas: #FBF8F4; --surface: #F3EDE6; --surface-lift: #FFFFFF;
+      --hairline: #DFD5CB; --hairline-strong: #C2B4A6;
+      --ink: #120E0E; --ink-soft: #453A39; --ink-muted: #615351;
+      --jade: #156B5B; --jade-contrast: #FFFFFF; --jade-wash: rgba(21,107,91,0.10); --jade-border: rgba(21,107,91,0.34);
+      --gold: #8A5E14; --gold-wash: rgba(138,94,20,0.10); --gold-border: rgba(138,94,20,0.34);
+      --crimson: #B41E24; --crimson-hover: #8D151A; --crimson-text: #9E191F; --crimson-wash: rgba(180,30,36,0.10); --crimson-border: rgba(180,30,36,0.40);
+      --backdrop: rgba(14,8,9,0.72); --shadow: 0 20px 50px rgba(18,11,12,0.24);
+    }
+    [data-theme="amber-dusk"] {
+      --sky-bg: #15100B; --sky-surface: #221A12; --sky-border: #3B2E20;
+      --sky-ink: #F7F2E9; --sky-muted: #C5B49C; --sky-accent: #E2AE52; --sky-gold: #E8C06E;
+      --mtn-1: #231B13; --mtn-2: #392C1E; --mtn-3: rgba(186,167,138,0.36);
+      --spine-bg: #17120C; --spine-surface: #251D14; --spine-border: #3C2F21;
+      --spine-ink: #F7F2E9; --spine-muted: #C2B097; --spine-accent: #E2AE52; --spine-gold: #E8C06E;
+      --canvas: #F7F2E8; --surface: #EEE6D8; --surface-lift: #FDFBF7;
+      --hairline: #DACDB8; --hairline-strong: #BDA98C;
+      --ink: #1C1610; --ink-soft: #4C3F31; --ink-muted: #675746;
+      --jade: #1B6B56; --jade-contrast: #FFFFFF; --jade-wash: rgba(27,107,86,0.10); --jade-border: rgba(27,107,86,0.34);
+      --gold: #8A5B10; --gold-wash: rgba(138,91,16,0.11); --gold-border: rgba(138,91,16,0.36);
+      --crimson: #A82C24; --crimson-hover: #872019; --crimson-text: #94231C; --crimson-wash: rgba(168,44,36,0.10); --crimson-border: rgba(168,44,36,0.38);
+      --backdrop: rgba(15,11,7,0.72); --shadow: 0 20px 50px rgba(21,16,11,0.24);
+    }
+    [data-theme="celadon-mist"] {
+      --sky-bg: #0F1D19; --sky-surface: #182C27; --sky-border: #29463E;
+      --sky-ink: #EDF5F1; --sky-muted: #A1BDB3; --sky-accent: #52C49A; --sky-gold: #DFB66A;
+      --mtn-1: #182D27; --mtn-2: #27433B; --mtn-3: rgba(145,175,165,0.38);
+      --spine-bg: #11211D; --spine-surface: #192E28; --spine-border: #2B4940;
+      --spine-ink: #ECF4F0; --spine-muted: #9EB9AF; --spine-accent: #52C49A; --spine-gold: #DFB66A;
+      --canvas: #EEF3EF; --surface: #E3EBE5; --surface-lift: #F8FBF9;
+      --hairline: #C8D6CC; --hairline-strong: #A6BBA9;
+      --ink: #12211C; --ink-soft: #364F46; --ink-muted: #4C675D;
+      --jade: #16684F; --jade-contrast: #FFFFFF; --jade-wash: rgba(22,104,79,0.11); --jade-border: rgba(22,104,79,0.34);
+      --gold: #8A5D1B; --gold-wash: rgba(138,93,27,0.10); --gold-border: rgba(138,93,27,0.34);
+      --crimson: #A83E2B; --crimson-hover: #873020; --crimson-text: #943524; --crimson-wash: rgba(168,62,43,0.10); --crimson-border: rgba(168,62,43,0.38);
+      --backdrop: rgba(10,20,17,0.72); --shadow: 0 20px 50px rgba(15,29,25,0.22);
+    }
+    [data-theme="obsidian-jade"] {
+      --sky-bg: #070B0A; --sky-surface: #0F1614; --sky-border: #1D2B26;
+      --sky-ink: #EDF4F0; --sky-muted: #98AFA4; --sky-accent: #32BD8A; --sky-gold: #DFB660;
+      --mtn-1: #0D1412; --mtn-2: #14201C; --mtn-3: rgba(50,189,138,0.14);
+      --spine-bg: #080C0B; --spine-surface: #101816; --spine-border: #1E2C27;
+      --spine-ink: #ECF3EF; --spine-muted: #93AAA0; --spine-accent: #32BD8A; --spine-gold: #DFB660;
+      --canvas: #0B100E; --surface: #121A17; --surface-lift: #17221E;
+      --hairline: #212F2A; --hairline-strong: #32463F;
+      --ink: #EDF4F0; --ink-soft: #B4C7BE; --ink-muted: #8FA79C;
+      --jade: #32BD8A; --jade-contrast: #06150F; --jade-wash: rgba(50,189,138,0.15); --jade-border: rgba(50,189,138,0.42);
+      --gold: #DFB660; --gold-wash: rgba(223,182,96,0.14); --gold-border: rgba(223,182,96,0.38);
+      --crimson: #C93238; --crimson-hover: #DC3E44; --crimson-text: #F49396; --crimson-wash: rgba(201,50,56,0.18); --crimson-border: rgba(201,50,56,0.48);
+      --backdrop: rgba(2,5,4,0.80); --shadow: 0 24px 60px rgba(0,0,0,0.56);
+    }
+    [data-theme="midnight-astrum"] {
+      --sky-bg: #050911; --sky-surface: #0C1424; --sky-border: #1B2A45;
+      --sky-ink: #ECF3FC; --sky-muted: #96AED0; --sky-accent: #47B7CE; --sky-gold: #E2B85E;
+      --mtn-1: #0A1322; --mtn-2: #122038; --mtn-3: rgba(71,183,206,0.16);
+      --spine-bg: #060B15; --spine-surface: #0E1729; --spine-border: #1C2D49;
+      --spine-ink: #ECF3FC; --spine-muted: #92AACA; --spine-accent: #47B7CE; --spine-gold: #E2B85E;
+      --canvas: #090F1A; --surface: #101A2B; --surface-lift: #152338;
+      --hairline: #20314E; --hairline-strong: #324A72;
+      --ink: #ECF3FC; --ink-soft: #B5C8E0; --ink-muted: #8FA7C7;
+      --jade: #47B7CE; --jade-contrast: #06131A; --jade-wash: rgba(71,183,206,0.15); --jade-border: rgba(71,183,206,0.42);
+      --gold: #E2B85E; --gold-wash: rgba(226,184,94,0.14); --gold-border: rgba(226,184,94,0.38);
+      --crimson: #C9363E; --crimson-hover: #DE444C; --crimson-text: #F5969B; --crimson-wash: rgba(201,54,62,0.18); --crimson-border: rgba(201,54,62,0.48);
+      --backdrop: rgba(2,4,9,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.60);
+    }
+    [data-theme="crimson-forge"] {
+      --sky-bg: #0A0708; --sky-surface: #161012; --sky-border: #2F1F23;
+      --sky-ink: #F5EFEF; --sky-muted: #BCA3A6; --sky-accent: #DF4A50; --sky-gold: #D9AA62;
+      --mtn-1: #160F11; --mtn-2: #24181B; --mtn-3: rgba(223,74,80,0.16);
+      --spine-bg: #0B0809; --spine-surface: #171012; --spine-border: #312125;
+      --spine-ink: #F4EEEE; --spine-muted: #B9A0A3; --spine-accent: #DF4A50; --spine-gold: #D9AA62;
+      --canvas: #0E0A0B; --surface: #171113; --surface-lift: #20171A;
+      --hairline: #302126; --hairline-strong: #49333A;
+      --ink: #F5EFEF; --ink-soft: #CBB8BA; --ink-muted: #A79094;
+      --jade: #3CB589; --jade-contrast: #071510; --jade-wash: rgba(60,181,137,0.15); --jade-border: rgba(60,181,137,0.40);
+      --gold: #D9AA62; --gold-wash: rgba(217,170,98,0.14); --gold-border: rgba(217,170,98,0.38);
+      --crimson: #D1333A; --crimson-hover: #E5434A; --crimson-text: #F79498; --crimson-wash: rgba(209,51,58,0.20); --crimson-border: rgba(209,51,58,0.52);
+      --backdrop: rgba(4,2,3,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.62);
+    }
+    [data-theme="pine-monastery"] {
+      --sky-bg: #08100C; --sky-surface: #111F18; --sky-border: #21382C;
+      --sky-ink: #EEF4EE; --sky-muted: #A0B8A8; --sky-accent: #52B886; --sky-gold: #D8BF84;
+      --mtn-1: #101E17; --mtn-2: #1B3126; --mtn-3: rgba(82,184,134,0.16);
+      --spine-bg: #09120E; --spine-surface: #12211A; --spine-border: #233B2F;
+      --spine-ink: #EDF3ED; --spine-muted: #9CB4A4; --spine-accent: #52B886; --spine-gold: #D8BF84;
+      --canvas: #0D1612; --surface: #14221B; --surface-lift: #1B2C24;
+      --hairline: #263E32; --hairline-strong: #395B4A;
+      --ink: #EEF4EE; --ink-soft: #B8CBBF; --ink-muted: #93AC9D;
+      --jade: #52B886; --jade-contrast: #07150E; --jade-wash: rgba(82,184,134,0.16); --jade-border: rgba(82,184,134,0.42);
+      --gold: #D8BF84; --gold-wash: rgba(216,191,132,0.14); --gold-border: rgba(216,191,132,0.38);
+      --crimson: #C7473E; --crimson-hover: #DA564D; --crimson-text: #F49E97; --crimson-wash: rgba(199,71,62,0.18); --crimson-border: rgba(199,71,62,0.48);
+      --backdrop: rgba(3,7,5,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.58);
+    }
+    [data-theme="monochrome-scroll"] {
+      --sky-bg: #F3F2EC; --sky-surface: #E9E7DF; --sky-border: #D2CFC3;
+      --sky-ink: #111110; --sky-muted: #56564F; --sky-accent: #0F766E; --sky-gold: #8A6214;
+      --mtn-1: #E6E4DC; --mtn-2: #D8D5CB; --mtn-3: rgba(17,17,16,0.08);
+      --spine-bg: #F4F2EC; --spine-surface: #E9E6DD; --spine-border: #D2CEC2;
+      --spine-ink: #111110; --spine-muted: #585750; --spine-accent: #0F766E; --spine-gold: #8A6214;
+      --canvas: #FAF9F6; --surface: #F2F0E9; --surface-lift: #FFFFFF;
+      --hairline: #DDD9CE; --hairline-strong: #BAB4A4;
+      --ink: #111110; --ink-soft: #3F3F3A; --ink-muted: #5A5952;
+      --jade: #0F766E; --jade-contrast: #FFFFFF; --jade-wash: rgba(15,118,110,0.10); --jade-border: rgba(15,118,110,0.34);
+      --gold: #8A6214; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.34);
+      --crimson: #B41E22; --crimson-hover: #91161A; --crimson-text: #9E1B1F; --crimson-wash: rgba(180,30,34,0.09); --crimson-border: rgba(180,30,34,0.38);
+      --backdrop: rgba(14,14,12,0.52); --shadow: 0 18px 46px rgba(14,14,12,0.14);
+    }
+    [data-theme="warm-parchment"] {
+      --sky-bg: #EDE4D3; --sky-surface: #E2D5BE; --sky-border: #CBBBA0;
+      --sky-ink: #1F1811; --sky-muted: #61503E; --sky-accent: #1C6B55; --sky-gold: #8A5A12;
+      --mtn-1: #E3D6C0; --mtn-2: #D3C3A7; --mtn-3: rgba(31,24,17,0.08);
+      --spine-bg: #EFE6D6; --spine-surface: #E4D8C2; --spine-border: #CEBE9F;
+      --spine-ink: #1F1811; --spine-muted: #61503E; --spine-accent: #1C6B55; --spine-gold: #8A5A12;
+      --canvas: #F5EFE4; --surface: #ECE2D1; --surface-lift: #FCF8F1;
+      --hairline: #D8C9B0; --hairline-strong: #BA9F7B;
+      --ink: #1F1811; --ink-soft: #4D3F30; --ink-muted: #665543;
+      --jade: #1C6B55; --jade-contrast: #FFFFFF; --jade-wash: rgba(28,107,85,0.10); --jade-border: rgba(28,107,85,0.34);
+      --gold: #8A5A12; --gold-wash: rgba(138,90,18,0.10); --gold-border: rgba(138,90,18,0.34);
+      --crimson: #A63429; --crimson-hover: #87261D; --crimson-text: #942B21; --crimson-wash: rgba(166,52,41,0.10); --crimson-border: rgba(166,52,41,0.38);
+      --backdrop: rgba(24,18,12,0.54); --shadow: 0 18px 46px rgba(31,24,17,0.16);
+    }
+    [data-theme="frost-lotus"] {
+      --sky-bg: #E5EEF1; --sky-surface: #D7E5EA; --sky-border: #BCD0D8;
+      --sky-ink: #0F1D24; --sky-muted: #46606D; --sky-accent: #0E7490; --sky-gold: #945B1A;
+      --mtn-1: #D9E6EB; --mtn-2: #C7D9E0; --mtn-3: rgba(15,29,36,0.08);
+      --spine-bg: #EAF1F4; --spine-surface: #DCE8ED; --spine-border: #C1D4DC;
+      --spine-ink: #0F1D24; --spine-muted: #46606D; --spine-accent: #0E7490; --spine-gold: #945B1A;
+      --canvas: #F4F8F9; --surface: #E9F0F3; --surface-lift: #FFFFFF;
+      --hairline: #CFDDE3; --hairline-strong: #ABC2CC;
+      --ink: #0F1D24; --ink-soft: #334C59; --ink-muted: #4B6674;
+      --jade: #0E7490; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,116,144,0.10); --jade-border: rgba(14,116,144,0.34);
+      --gold: #945B1A; --gold-wash: rgba(148,91,26,0.10); --gold-border: rgba(148,91,26,0.34);
+      --crimson: #B42934; --crimson-hover: #901E27; --crimson-text: #9E212B; --crimson-wash: rgba(180,41,52,0.09); --crimson-border: rgba(180,41,52,0.38);
+      --backdrop: rgba(10,20,26,0.54); --shadow: 0 18px 46px rgba(15,29,36,0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; letter-spacing: 0; font-style: normal; }
+    html {
+      background: var(--canvas); color: var(--ink);
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      font-size: 15.5px; line-height: 1.7; overflow-x: hidden;
+      scrollbar-color: var(--hairline-strong) var(--canvas); caret-color: var(--jade);
+    }
+    body { margin: 0; min-height: 100dvh; background: var(--canvas); color: var(--ink); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+    ::selection { background: var(--jade-wash); color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; border-radius: 6px; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; }
+    .num { font-variant-numeric: tabular-nums; }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* SHELL: Collapsible Right 39-Realm Atlas Panel + Wide Top-Nav Dual-Tone Canvas */
+    .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100dvh; transition: grid-template-columns 220ms ease; }
+    .shell.spine-collapsed { grid-template-columns: 72px minmax(0, 1fr); }
+
+    .atlas-spine {
+      position: sticky; inset-block-start: 0; height: 100dvh;
+      background: var(--spine-bg); color: var(--spine-ink);
+      border-inline-end: 1px solid var(--spine-border);
+      display: flex; flex-direction: column; padding: 16px 14px; overflow-y: auto; z-index: 30;
+    }
+    .atlas-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block-end: 12px; border-block-end: 1px solid var(--spine-border); margin-block-end: 12px; }
+    .atlas-brand { font-family: "Amiri", Georgia, serif; font-size: 21px; font-weight: 700; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .collapse-btn {
+      min-width: 40px; min-height: 40px; border-radius: 9px;
+      border: 1px solid var(--spine-border); background: var(--spine-surface);
+      display: inline-flex; align-items: center; justify-content: center; color: var(--spine-ink);
+    }
+    .shell.spine-collapsed .atlas-hide { display: none; }
+
+    /* Progress Fraction Meter inside Spine */
+    .atlas-meter { padding: 10px 12px; border-radius: 10px; background: var(--spine-surface); border: 1px solid var(--spine-border); margin-block-end: 12px; }
+    .atlas-meter-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--spine-muted); margin-block-end: 6px; }
+    .atlas-meter-bar { height: 6px; border-radius: 99px; background: var(--spine-border); overflow: hidden; }
+    .atlas-meter-fill { height: 100%; background: var(--spine-gold); width: 33.3%; transition: width 300ms ease; }
+
+    /* Full 39-Realm Scrollable Ladder with Current Neighborhood Focus */
+    .ladder-filter { display: flex; gap: 4px; margin-block-end: 10px; }
+    .l-tab {
+      flex: 1; min-height: 36px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--spine-border); color: var(--spine-muted);
+    }
+    .l-tab[aria-pressed="true"] { background: var(--spine-accent); color: #051318; border-color: var(--spine-accent); }
+
+    .ladder-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; padding-inline-end: 2px; }
+    .r-item {
+      display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 10px;
+      border-radius: 8px; border: 1px solid transparent; text-align: start;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .r-item:hover { background: var(--spine-surface); }
+    .r-item.current { background: var(--spine-surface); border-color: var(--spine-gold); }
+    .r-item.selected { border-color: var(--spine-accent); background: var(--spine-surface); }
+    .r-num {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; border: 1.5px solid var(--spine-border); color: var(--spine-muted);
+    }
+    .r-item.passed .r-num { background: var(--spine-accent); border-color: var(--spine-accent); color: #051318; }
+    .r-item.current .r-num { background: var(--spine-gold); border-color: var(--spine-gold); color: #161005; }
+    .r-copy { min-width: 0; flex: 1; }
+    .r-ar { display: block; font-size: 13px; font-weight: 600; color: var(--spine-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-qi { display: block; font-size: 11.5px; color: var(--spine-muted); }
+
+    .atlas-foot {
+      margin-block-start: 12px; padding-block-start: 12px; border-block-start: 1px solid var(--spine-border);
+      font-size: 12.5px; color: var(--spine-muted);
+    }
+    .atlas-foot strong { display: block; font-family: "Amiri", Georgia, serif; font-size: 18px; color: var(--spine-gold); margin-block-end: 2px; }
+
+    /* MAIN COLUMN: Top-Nav inside Dark Sky -> Centered Circular Qi Hero -> Wide Light Body */
+    .main-col { min-width: 0; display: flex; flex-direction: column; }
+    .sky-zone { background: var(--sky-bg); color: var(--sky-ink); position: relative; }
+    .sky-inner { max-width: 1040px; margin-inline: auto; padding: 14px clamp(16px, 3.2vw, 32px) 6px; }
+
+    /* Clean Desktop Top Nav Bar (No Bottom Floating Dock on Desktop!) */
+    .top-nav-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-block-end: 14px; border-block-end: 1px solid var(--sky-border);
+    }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nav-tab {
+      min-height: 44px; padding-inline: 15px; border-radius: 10px;
+      font-size: 14.5px; font-weight: 500; color: var(--sky-muted);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .nav-tab:hover { color: var(--sky-ink); background: var(--sky-surface); }
+    .nav-tab[aria-current="page"] { background: var(--sky-surface); color: var(--sky-ink); font-weight: 700; border: 1px solid var(--sky-accent); }
+
+    .sky-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sky-pill {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 13px;
+      border-radius: 10px; border: 1px solid var(--sky-border); background: var(--sky-surface);
+      color: var(--sky-ink); font-size: 13.5px; font-weight: 500;
+    }
+    .sky-pill:hover { border-color: var(--sky-accent); }
+
+    /* Hero Band: Compact Panoramic Dark Canopy */
+    .hero-band {
+      display: grid; grid-template-columns: 184px minmax(0, 1fr) 230px;
+      align-items: center; gap: 24px; padding-block: 24px 12px;
+    }
+    .ring-box { position: relative; width: 184px; height: 184px; margin-inline: auto; }
+    .ring-box svg { width: 100%; height: 100%; display: block; }
+    .ring-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .ring-pct { font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .ring-qi { font-size: 12px; color: var(--sky-muted); margin-block-start: 3px; }
+
+    .hero-center h1 { font-family: "Amiri", Georgia, serif; font-size: clamp(2rem, 3.8vw, 2.9rem); font-weight: 700; line-height: 1.2; margin: 0; }
+    .hero-sub { font-size: 14px; color: var(--sky-muted); margin: 6px 0 14px; }
+    .hero-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Mini 4-Hour Stamina Escalation Bar inside Dark Sky */
+    .stamina-mini {
+      padding: 13px 14px; border-radius: 12px; background: var(--sky-surface); border: 1px solid var(--sky-border);
+    }
+    .stamina-mini-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--sky-muted); margin-block-end: 8px; }
+    .stamina-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; align-items: end; height: 48px; }
+    .st-bar {
+      border-radius: 4px 4px 2px 2px; background: var(--sky-border); position: relative;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .st-bar.active { background: var(--sky-accent); }
+    .st-bar.peak { background: var(--sky-gold); }
+    .st-labels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-block-start: 5px; text-align: center; font-size: 11px; color: var(--sky-muted); }
+
+    .horizon-svg { display: block; width: 100%; height: clamp(50px, 7.5vw, 96px); margin-block-end: -2px; pointer-events: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding-inline: 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .btn-crimson { background: var(--crimson); color: #FFF; }
+    .btn-crimson:hover { background: var(--crimson-hover); }
+    .btn-sky { border: 1px solid var(--sky-border); background: var(--sky-surface); color: var(--sky-ink); }
+    .btn-sky:hover { border-color: var(--sky-accent); }
+    .btn-jade { background: var(--jade); color: var(--jade-contrast); }
+    .btn-outline { border: 1px solid var(--hairline-strong); background: var(--surface-lift); color: var(--ink); }
+    .btn-outline:hover { border-color: var(--jade); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* LOWER LIGHT EARTH WORKSPACE: 2-Column Editorial Split on Desktop */
+    .earth { max-width: 1040px; width: 100%; margin-inline: auto; padding: 20px clamp(16px, 3.2vw, 32px) calc(84px + env(safe-area-inset-bottom)); }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-block: 1px solid var(--hairline-strong); margin-block-end: 26px;
+    }
+    .kpi { padding: 14px 12px; border-inline-end: 1px solid var(--hairline); min-width: 0; }
+    .kpi:last-child { border-inline-end: none; }
+    .kpi-lbl { font-size: 12.5px; color: var(--ink-muted); margin: 0 0 3px; }
+    .kpi-val { font-size: 21px; font-weight: 700; margin: 0; line-height: 1.25; }
+    .kpi-sub { font-size: 12px; color: var(--ink-muted); margin: 3px 0 0; }
+
+    .two-col { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 24px; align-items: start; }
+
+    .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding-block-end: 8px; border-block-end: 1px solid var(--hairline); margin-block: 0 12px; }
+    .sec-head h2 { font-family: "Amiri", Georgia, serif; font-size: 23px; font-weight: 700; margin: 0; }
+    .sec-sub { font-size: 13px; color: var(--ink-muted); }
+
+    .row-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-block: 13px; border-block-end: 1px solid var(--hairline); }
+    .row-title { font-weight: 600; font-size: 14.5px; margin: 0; }
+    .row-meta { font-size: 12.5px; color: var(--ink-muted); margin: 2px 0 0; }
+    .tag { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--hairline); }
+    .tag-jade { background: var(--jade-wash); color: var(--jade); border-color: var(--jade-border); }
+    .tag-gold { background: var(--gold-wash); color: var(--gold); border-color: var(--gold-border); }
+    .tag-crimson { background: var(--crimson-wash); color: var(--crimson-text); border-color: var(--crimson-border); }
+
+    /* Novel Chapter Gate Side Box */
+    .gate-panel { padding: 18px; border-radius: 13px; background: var(--surface); border: 1px solid var(--hairline-strong); }
+    .gate-panel h3 { font-family: "Amiri", Georgia, serif; font-size: 21px; margin: 0 0 6px; }
+    .gate-ch-list { display: flex; flex-direction: column; gap: 6px; margin-block: 12px 14px; }
+    .gate-ch {
+      display: flex; align-items: center; justify-content: space-between; padding: 8px 10px;
+      border-radius: 8px; background: var(--surface-lift); border: 1px solid var(--hairline); font-size: 13px;
+    }
+
+    /* Shop & Settings Grids */
+    .pack-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-block-end: 24px; }
+    .pack-box { padding: 18px; border-radius: 12px; background: var(--surface-lift); border: 1px solid var(--hairline-strong); display: flex; flex-direction: column; gap: 8px; }
+    .pack-box.hot { border-color: var(--jade); background: var(--surface); }
+
+    .theme-group { font-size: 13.5px; font-weight: 700; color: var(--ink-soft); margin: 18px 0 10px; }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .theme-card {
+      text-align: start; padding: 11px; border-radius: 10px; border: 1px solid var(--hairline-strong);
+      background: var(--surface-lift); display: flex; flex-direction: column; gap: 7px;
+    }
+    .theme-card[aria-pressed="true"] { border: 2px solid var(--jade); background: var(--surface); }
+    .theme-sw { height: 20px; border-radius: 5px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr 20px; border: 1px solid rgba(128,128,128,0.28); }
+
+    .input { min-height: 44px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--hairline-strong); background: var(--surface-lift); color: var(--ink); flex: 1 1 170px; min-width: 0; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; }
+    .pill-btn { min-height: 40px; padding-inline: 14px; border-radius: 999px; border: 1px solid var(--hairline-strong); background: var(--surface-lift); font-size: 13.5px; }
+    .pill-btn[aria-pressed="true"] { background: var(--jade); color: var(--jade-contrast); border-color: var(--jade); font-weight: 600; }
+
+    /* Mobile Bottom Bar & Collapsible Atlas */
+    .mobile-atlas { display: none; margin-block-start: 10px; border: 1px solid var(--sky-border); border-radius: 10px; background: var(--sky-surface); }
+    .mobile-atlas-btn { width: 100%; min-height: 44px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 600; }
+    .mobile-atlas-drawer { display: none; padding: 8px 12px 12px; border-block-start: 1px solid var(--sky-border); max-height: 220px; overflow-y: auto; }
+    .mobile-atlas-drawer.open { display: block; }
+
+    .mobile-nav {
+      display: none; position: fixed; inset-block-end: 0; inset-inline: 0; z-index: 50;
+      background: var(--sky-bg); border-block-start: 1px solid var(--sky-border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(4, 1fr); gap: 4px;
+    }
+    .m-nav-btn { min-height: 44px; border-radius: 9px; color: var(--sky-muted); font-size: 13px; font-weight: 600; }
+    .m-nav-btn[aria-current="page"] { background: var(--sky-surface); color: var(--sky-ink); border: 1px solid var(--sky-accent); }
+
+    /* Modals & Popover Theme Drawer */
+    .modal-wrap { position: fixed; inset: 0; background: var(--backdrop); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+    .modal-wrap.open { display: flex; }
+    .modal { width: min(520px, 100%); max-height: 86dvh; overflow-y: auto; background: var(--canvas); color: var(--ink); border: 1px solid var(--hairline-strong); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+    .modal h3 { font-family: "Amiri", Georgia, serif; font-size: 24px; margin: 0 0 8px; }
+    .toast { position: fixed; inset-block-start: 14px; inset-inline-end: 14px; z-index: 95; padding: 10px 15px; border-radius: 10px; background: var(--sky-bg); color: var(--sky-ink); border: 1px solid var(--sky-accent); font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 1040px) {
+      .hero-band { grid-template-columns: 168px minmax(0, 1fr); }
+      .stamina-mini { grid-column: 1 / -1; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .shell, .shell.spine-collapsed { grid-template-columns: 1fr; }
+      .atlas-spine { display: none; }
+      .mobile-atlas { display: block; }
+      .nav-tabs { display: none; }
+      .mobile-nav { display: grid; }
+    }
+    @media (max-width: 640px) {
+      .hero-band { grid-template-columns: 1fr; text-align: center; }
+      .hero-btns { justify-content: center; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi:nth-child(2) { border-inline-end: none; }
+      .kpi:nth-child(1), .kpi:nth-child(2) { border-block-end: 1px solid var(--hairline); }
+      .pack-grid { grid-template-columns: 1fr; }
+    }
+    /* NAV POSITION SETTING: fixed top bar (default) or bottom floating dock */
+    .nav-tabs { display: none !important; }
+    .sticky-nav { display: none; position: sticky; inset-block-start: 0; z-index: 45; background: var(--sky-bg); border-block-end: 1px solid var(--sky-border); padding: 6px clamp(12px, 3vw, 32px); }
+    .sticky-nav-inner { max-width: 1040px; margin-inline: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+    .dock-sticky { display: none; position: sticky; inset-block-end: calc(14px + env(safe-area-inset-bottom)); height: 0; z-index: 40; pointer-events: none; }
+    .dock { position: absolute; inset-block-end: 0; inset-inline: 0; margin-inline: auto; width: max-content; max-width: calc(100% - 24px); pointer-events: auto; display: inline-flex; gap: 4px; padding: 6px; border-radius: 16px; background: var(--sky-bg); border: 1px solid var(--sky-border); box-shadow: var(--shadow); }
+    .dock-btn { min-height: 44px; padding-inline: 15px; border-radius: 11px; color: var(--sky-muted); font-size: 14px; font-weight: 500; }
+    .dock-btn[aria-current="page"] { background: var(--sky-surface); color: var(--sky-ink); border: 1px solid var(--sky-accent); font-weight: 700; }
+    html[data-nav="top"] .sticky-nav { display: block; }
+    html[data-nav="top"] .mobile-nav { display: none !important; }
+    html[data-nav="bottom"] .dock-sticky { display: block; }
+    @media (max-width: 900px) { html[data-nav="bottom"] .dock-sticky { display: none; } }
+    .shell.spine-hidden { grid-template-columns: 1fr; }
+    .shell.spine-hidden .atlas-spine { display: none; }
+    .atlas-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 13px; border-radius: 10px; border: 1px solid var(--sky-border); background: var(--sky-surface); color: var(--sky-ink); font-size: 13.5px; font-weight: 500; }
+    .atlas-toggle:hover { border-color: var(--sky-accent); }
+    .sticky-nav-inner .atlas-toggle { margin-inline-start: auto; }
+    .hide-btn { min-height: 40px; padding-inline: 10px; border-radius: 9px; border: 1px solid var(--spine-border); background: var(--spine-surface); color: var(--spine-ink); font-size: 12.5px; font-weight: 600; }
+    @media (max-width: 900px) { .atlas-toggle { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <!-- RIGHT EXPANDABLE 39-REALM ATLAS PANEL (#24 Evolution) -->
+    <aside class="atlas-spine" aria-label="أطلس المراتب الـ 39">
+      <div class="atlas-top">
+        <h2 class="atlas-brand atlas-hide">أطلس المراتب</h2>
+        <button type="button" class="hide-btn atlas-hide" data-atlas-toggle>إخفاء</button>
+        <button type="button" class="collapse-btn" id="collapseBtn" aria-label="طي أو توسيع لوحة المراتب" title="طي/توسيع">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="atlas-meter atlas-hide">
+        <div class="atlas-meter-row">
+          <span>تقدم المسار الكلي</span>
+          <strong class="num" style="color:var(--spine-gold)"><bdi dir="ltr" id="atlasFrac">13 / 39</bdi></strong>
+        </div>
+        <div class="atlas-meter-bar"><div class="atlas-meter-fill" id="atlasFill"></div></div>
+      </div>
+
+      <div class="ladder-filter atlas-hide" role="group" aria-label="نطاق العرض">
+        <button type="button" class="l-tab" id="tabNear" aria-pressed="true">موقعي (10–18)</button>
+        <button type="button" class="l-tab" id="tabAll39" aria-pressed="false">الكل (39)</button>
+      </div>
+
+      <div class="ladder-list" id="ladderList"></div>
+
+      <div class="atlas-foot atlas-hide" aria-live="polite">
+        <strong id="footTitle">13 · بناء الأساس</strong>
+        <span id="footDesc">عنق الزجاجة التأسيسي · العتبة 16,800 – 19,500 Qi</span>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main-col">
+      <nav class="sticky-nav" aria-label="التنقل العلوي الثابت"><div class="sticky-nav-inner">
+        <button type="button" class="nav-tab" data-screen="sanctum" aria-current="page">المحراب</button>
+        <button type="button" class="nav-tab" data-screen="shop">السوق</button>
+        <button type="button" class="nav-tab" data-screen="ledger">السجل</button>
+        <button type="button" class="nav-tab" data-screen="settings">الإعدادات</button>
+        <button type="button" class="atlas-toggle" data-atlas-toggle><span class="atlas-toggle-lbl">إخفاء المراتب</span></button>
+      </div></nav>
+      <header class="sky-zone">
+        <div class="sky-inner">
+          <div class="top-nav-row">
+            <nav class="nav-tabs" aria-label="التنقل الرئيسي">
+              <button type="button" class="nav-tab" data-screen="sanctum" aria-current="page">المحراب</button>
+              <button type="button" class="nav-tab" data-screen="shop">السوق</button>
+              <button type="button" class="nav-tab" data-screen="ledger">السجل</button>
+              <button type="button" class="nav-tab" data-screen="settings">الإعدادات</button>
+            </nav>
+            <div class="sky-controls">
+              <button type="button" class="sky-pill" id="quickThemeBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" opacity="0.28"/></svg>
+                <span>الثيمات (<bdi dir="ltr" class="num">12</bdi>)</span>
+              </button>
+              <button type="button" class="atlas-toggle" data-atlas-toggle aria-pressed="true"><span class="atlas-toggle-lbl">إخفاء المراتب</span></button>
+              <button type="button" class="sky-pill" id="openManualBtn">تسجيل يدوي</button>
+            </div>
+          </div>
+
+          <div class="mobile-atlas">
+            <button type="button" class="mobile-atlas-btn" id="mAtlasBtn" aria-expanded="false">
+              <span>أطلس المراتب · <strong class="js-realm">بناء الأساس</strong> (<bdi dir="ltr" class="num js-rank">13</bdi>/39)</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="mobile-atlas-drawer" id="mAtlasDrawer"></div>
+          </div>
+
+          <div class="hero-band">
+            <div class="ring-box" aria-label="حلقة طاقة الصقل">
+              <svg viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="90" fill="none" stroke="var(--sky-border)" stroke-width="1" stroke-dasharray="2 6"/>
+                <circle cx="100" cy="100" r="78" fill="none" stroke="var(--sky-surface)" stroke-width="8"/>
+                <circle id="ringArc" cx="100" cy="100" r="78" fill="none" stroke="var(--sky-accent)" stroke-width="8" stroke-linecap="round"
+                  stroke-dasharray="490.09" stroke-dashoffset="0" transform="rotate(-90 100 100)" style="transition:stroke-dashoffset 380ms ease"/>
+                <circle cx="100" cy="22" r="5.5" fill="var(--crimson)" stroke="var(--sky-bg)" stroke-width="2"/>
+              </svg>
+              <div class="ring-inner">
+                <span class="ring-pct num"><bdi dir="ltr" id="ringPct">100%</bdi></span>
+                <span class="ring-qi num"><bdi dir="ltr" id="ringQi">19,500 / 19,500</bdi></span>
+              </div>
+            </div>
+
+            <div class="hero-center">
+              <h1 class="js-realm">بناء الأساس</h1>
+              <p class="hero-sub">
+                <bdi dir="ltr" id="realmEn">Foundation Building</bdi> · المرتبة <bdi dir="ltr" class="num js-rank">13</bdi> من <bdi dir="ltr" class="num">39</bdi> · التالي: <span id="realmNext">الكارثة العظمى 1 — بذرة العالم</span>
+              </p>
+              <div class="hero-btns">
+                <button type="button" class="btn btn-crimson" id="openBtBtn">محاولة الاختراق</button>
+                <button type="button" class="btn btn-sky" data-screen="shop">تذاكر الفصول (<bdi dir="ltr" class="num js-tickets">4</bdi>)</button>
+              </div>
+            </div>
+
+            <div class="stamina-mini" aria-label="سلم معامل الخلوة المتصلة">
+              <div class="stamina-mini-head">
+                <span>أطول جلسة اليوم</span>
+                <strong class="num" style="color:var(--sky-accent)"><bdi dir="ltr">107 د · ×1.90</bdi></strong>
+              </div>
+              <div class="stamina-steps">
+                <div class="st-bar active" style="height:26%"></div>
+                <div class="st-bar active" style="height:44%"></div>
+                <div class="st-bar active" style="height:64%"></div>
+                <div class="st-bar" style="height:82%"></div>
+                <div class="st-bar peak" style="height:100%;opacity:0.35"></div>
+              </div>
+              <div class="st-labels num">
+                <span>30د</span><span>1س</span><span>2س</span><span>3س</span><span>4س</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <svg class="horizon-svg" viewBox="0 0 1440 104" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 58 C220 20, 460 72, 740 36 C1020 4, 1240 56, 1440 34 L1440 104 L0 104 Z" fill="var(--mtn-1)"/>
+          <path d="M0 74 C260 44, 520 82, 840 52 C1100 28, 1290 70, 1440 56 L1440 104 L0 104 Z" fill="var(--mtn-2)"/>
+          <path d="M0 92 C300 70, 620 94, 980 74 C1200 62, 1340 84, 1440 78 L1440 104 L0 104 Z" fill="var(--canvas)"/>
+        </svg>
+      </header>
+
+      <main class="earth">
+        <!-- SCREEN 1: المحراب -->
+        <section id="scr-sanctum" class="screen active">
+          <div class="kpi-strip">
+            <div class="kpi"><p class="kpi-lbl">الأحجار الروحية</p><p class="kpi-val num" style="color:var(--gold)"><bdi dir="ltr" class="js-stones">184</bdi></p><p class="kpi-sub">السقف اليدوي <bdi dir="ltr" class="num js-cap">0/24</bdi></p></div>
+            <div class="kpi"><p class="kpi-lbl">تذاكر الفصول</p><p class="kpi-val num"><bdi dir="ltr" class="js-tickets">4</bdi></p><p class="kpi-sub">الفصل <bdi dir="ltr" class="num js-ch">401</bdi> مقفل</p></div>
+            <div class="kpi"><p class="kpi-lbl">قلب الداو</p><p class="kpi-val num" style="color:var(--jade)"><bdi dir="ltr">88%</bdi></p><p class="kpi-sub"><bdi dir="ltr">+15% Qi</bdi> من المحاسبة</p></div>
+            <div class="kpi"><p class="kpi-lbl">مزامنة <bdi dir="ltr">Toggl</bdi></p><p class="kpi-val num"><bdi dir="ltr">6/12</bdi></p><p class="kpi-sub">طلب خلال الساعة</p></div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <div class="sec-head">
+                <h2>جلسات الخلوة اليوم</h2>
+                <span class="sec-sub num"><bdi dir="ltr" id="minsTotal">152</bdi> دقيقة صافية</span>
+              </div>
+              <div id="sessionsList"></div>
+            </div>
+
+            <aside class="gate-panel" aria-label="بوابة فصول الرواية">
+              <h3>بوابة محاكي الفانتازيا</h3>
+              <p style="margin:0;font-size:13px;color:var(--ink-muted)">تحكم فوري في الفصول المقفلة على خادمك الخاص.</p>
+              <div class="gate-ch-list" id="gateChList"></div>
+              <button type="button" class="btn btn-jade" style="width:100%" id="unlockBtn">فتح الفصل <bdi dir="ltr" class="num js-ch">401</bdi> الآن</button>
+            </aside>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: السوق -->
+        <section id="scr-shop" class="screen">
+          <div class="sec-head"><h2>سوق تذاكر الفصول</h2><span class="sec-sub">الرصيد <bdi dir="ltr" class="num js-stones">184</bdi> حجر</span></div>
+          <div class="pack-grid">
+            <article class="pack-box"><h3 style="font-family:Amiri,serif;font-size:21px;margin:0">فصل واحد</h3><p class="num" style="font-size:24px;font-weight:700;color:var(--gold);margin:0">12 حجر</p><button type="button" class="btn btn-outline" data-buy="1" data-cost="12">شراء</button></article>
+            <article class="pack-box hot"><h3 style="font-family:Amiri,serif;font-size:21px;margin:0">باقة 5 فصول</h3><p class="num" style="font-size:24px;font-weight:700;color:var(--gold);margin:0">55 حجر</p><button type="button" class="btn btn-jade" data-buy="5" data-cost="55">شراء (وفر 5)</button></article>
+            <article class="pack-box"><h3 style="font-family:Amiri,serif;font-size:21px;margin:0">باقة 10 فصول</h3><p class="num" style="font-size:24px;font-weight:700;color:var(--gold);margin:0">100 حجر</p><button type="button" class="btn btn-outline" data-buy="10" data-cost="100">شراء (وفر 20)</button></article>
+          </div>
+          <div class="sec-head"><h2>مكافآت شخصية</h2></div>
+          <div id="rewardsList"></div>
+        </section>
+
+        <!-- SCREEN 3: السجل -->
+        <section id="scr-ledger" class="screen">
+          <div class="sec-head"><h2>سجل الطاقة والأحجار</h2></div>
+          <div class="filter-row">
+            <button type="button" class="pill-btn" data-f="all" aria-pressed="true">الكل</button>
+            <button type="button" class="pill-btn" data-f="toggl" aria-pressed="false"><bdi dir="ltr">Toggl</bdi></button>
+            <button type="button" class="pill-btn" data-f="mohasba" aria-pressed="false">المحاسبة</button>
+            <button type="button" class="pill-btn" data-f="spend" aria-pressed="false">الإنفاق</button>
+          </div>
+          <div id="ledgerList"></div>
+        </section>
+
+        <!-- SCREEN 4: الإعدادات -->
+        <section id="scr-settings" class="screen">
+          <div class="sec-head"><h2>موضع شريط الأقسام</h2><span class="sec-sub">يُحفظ اختيارك تلقائيًا</span></div>
+          <div class="filter-row" role="group" aria-label="موضع شريط الأقسام">
+            <button type="button" class="pill-btn" data-navpick="top" aria-pressed="false">شريط علوي ثابت</button>
+            <button type="button" class="pill-btn" data-navpick="bottom" aria-pressed="true">شريط سفلي عائم</button>
+          </div>
+          <div class="sec-head"><h2>لوحة المراتب اليمنى</h2><span class="sec-sub">إخفاء كامل أو طي لشريط مختصر في أي وقت</span></div>
+          <div class="filter-row" role="group" aria-label="لوحة المراتب">
+            <button type="button" class="pill-btn" data-atlaspick="show" aria-pressed="true">معروضة</button>
+            <button type="button" class="pill-btn" data-atlaspick="hide" aria-pressed="false">مخفية</button>
+          </div>
+          <div class="sec-head">
+            <h2>اختيار الثيم (<bdi dir="ltr" class="num">12</bdi> ثيمًا متنوعًا)</h2>
+            <span class="sec-sub">النشط: <strong id="themeActiveLbl">سماء النجوم والورق</strong></span>
+          </div>
+          <div id="settingsThemes"></div>
+        </section>
+      </main>
+      <div class="dock-sticky"><nav class="dock" aria-label="التنقل السفلي العائم">
+        <button type="button" class="dock-btn" data-screen="sanctum" aria-current="page">المحراب</button>
+        <button type="button" class="dock-btn" data-screen="shop">السوق</button>
+        <button type="button" class="dock-btn" data-screen="ledger">السجل</button>
+        <button type="button" class="dock-btn" data-screen="settings">الإعدادات</button>
+      </nav></div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-nav" aria-label="التنقل على الموبايل">
+    <button type="button" class="m-nav-btn" data-screen="sanctum" aria-current="page">المحراب</button>
+    <button type="button" class="m-nav-btn" data-screen="shop">السوق</button>
+    <button type="button" class="m-nav-btn" data-screen="ledger">السجل</button>
+    <button type="button" class="m-nav-btn" data-screen="settings">الإعدادات</button>
+  </nav>
+
+  <!-- QUICK THEME MODAL -->
+  <div id="themeModal" class="modal-wrap" role="dialog" aria-modal="true" aria-label="تبديل الثيمات">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:8px">
+        <h3>مكتبة الثيمات (12 ثيمًا)</h3>
+        <button type="button" class="btn btn-outline" data-close="themeModal" style="min-height:38px;padding-inline:12px">إغلاق</button>
+      </div>
+      <div id="modalThemes"></div>
+    </div>
+  </div>
+
+  <!-- BREAKTHROUGH MODAL -->
+  <div id="btModal" class="modal-wrap" role="dialog" aria-modal="true" aria-label="محاولة الاختراق">
+    <div class="modal">
+      <h3>الاختراق إلى المرتبة 14</h3>
+      <p style="color:var(--ink-soft)">تأكيد الانتقال من <strong>بناء الأساس</strong> إلى <strong>الكارثة العظمى 1 — بذرة العالم</strong>؟</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-block-start:16px">
+        <button type="button" class="btn btn-outline" data-close="btModal">إلغاء</button>
+        <button type="button" class="btn btn-crimson" id="confirmBt">تأكيد الاختراق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUAL MODAL -->
+  <div id="manualModal" class="modal-wrap" role="dialog" aria-modal="true" aria-label="تسجيل يدوي">
+    <div class="modal">
+      <h3>تسجيل يدوي احتياطي</h3>
+      <p style="font-size:13px;color:var(--ink-muted)">السقف اليومي: <bdi dir="ltr" class="num js-cap">0/24</bdi> حجر روحي.</p>
+      <form id="manualForm" style="display:flex;flex-direction:column;gap:10px">
+        <input id="mNote" class="input" required placeholder="وصف العمل المنجز" />
+        <input id="mMins" type="number" class="input" min="5" max="120" value="30" required />
+        <div id="mErr" style="color:var(--crimson-text);font-size:13px"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn btn-outline" data-close="manualModal">إلغاء</button>
+          <button type="submit" class="btn btn-jade">تسجيل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const THEMES = [
+      { id:'starlight-paper', g:'dual', ar:'سماء النجوم والورق', sw:['#070E1A','#FAF9F6','#4CB9CE'] },
+      { id:'jade-horizon', g:'dual', ar:'أفق اليشم والحبر', sw:['#0A1311','#FAF9F6','#0F766E'] },
+      { id:'crimson-ink', g:'dual', ar:'ختم الحبر القرمزي', sw:['#120B0C','#FBF8F4','#B41E24'] },
+      { id:'amber-dusk', g:'dual', ar:'غسق الكهرمان والورق', sw:['#15100B','#F7F2E8','#E2AE52'] },
+      { id:'celadon-mist', g:'dual', ar:'ضباب السيلادون', sw:['#0F1D19','#EEF3EF','#16684F'] },
+      { id:'obsidian-jade', g:'dark', ar:'اليشم الأسود الليلي', sw:['#070B0A','#121A17','#32BD8A'] },
+      { id:'midnight-astrum', g:'dark', ar:'المرصد الليلي', sw:['#050911','#101A2B','#47B7CE'] },
+      { id:'crimson-forge', g:'dark', ar:'فرن الطيف الدموي', sw:['#0A0708','#171113','#D1333A'] },
+      { id:'pine-monastery', g:'dark', ar:'صومعة الصنوبر', sw:['#08100C','#14221B','#52B886'] },
+      { id:'monochrome-scroll', g:'light', ar:'لفافة الحبر الصافي', sw:['#F3F2EC','#FAF9F6','#111110'] },
+      { id:'warm-parchment', g:'light', ar:'مخطوطة الداو الدافئة', sw:['#EDE4D3','#F5EFE4','#A63429'] },
+      { id:'frost-lotus', g:'light', ar:'اللوتس الجليدي', sw:['#E5EEF1','#F4F8F9','#0E7490'] }
+    ];
+
+    const REALMS_39 = [
+      'تنقية الجسد','جمع التشي','صقل الخطوط','نقاء العظام','إيقاظ الوعي','ثبات الإرادة',
+      'نبض الجوهر','تشكيل البحر','اكتمال الطيف','إحكام الجسد','صفاء الذهن','ذروة الفاني',
+      'بناء الأساس',
+      'الكارثة 1 · بذرة العالم','الكارثة 2 · رياح السكون','الكارثة 3 · لهب الصبر','الكارثة 4 · صخرة الثبات','الكارثة 5 · مرآة النفس','الكارثة 6 · برق التركيز','الكارثة 7 · سكون المحيط','الكارثة 8 · تاج الانضباط','الكارثة 9 · صهر الإرادة',
+      'الناشئ · طيف الألوان الـ 8','حارس الروح','حكيم المسار','سيد الإيقاع','أستاذ الصقل','سيد المجال','حامل الختم','مقيم التوازن','قمة المزيف','بوابة الخالد',
+      'الخالد الحقيقي','الخالد السامي','السيد الحقيقي','الخالد الأعظم','ذروة السمو','السيد الأعلى','الإنسان المثالي الواحد (OPM)'
+    ].map((ar, idx) => ({ r: idx + 1, ar, qi: Math.round(((idx + 1) / 39) * 120000) }));
+
+    const st = {
+      theme: localStorage.getItem('ct_p26_theme') || 'starlight-paper',
+      showAll39: false, selRank: 13, rank: 13, qi: 19500, qiMax: 19500, bt: false,
+      stones: 184, tickets: 4, nextCh: 401, cap: 0, filter: 'all',
+      sessions: [
+        { title:'تصميم محرك الثيمات الـ 12 (خلوة عميقة)', meta:'Toggl · 107 د (فاصل 4 د مدمج)', qi:305, stones:144, mins:107 },
+        { title:'مراجعة خطة المزامنة والمحاسبة', meta:'Toggl · 45 د متصلة', qi:88, stones:54, mins:45 }
+      ],
+      rewards: [{ name:'قهوة مختصة', cost:18 }, { name:'مشي هادئ 30 دقيقة', cost:25 }],
+      ledger: [
+        { t:'toggl', title:'خلوة عميقة 107 د (×1.90)', d:'+305 Qi · +144 حجر', time:'اليوم 11:40 ص' },
+        { t:'mohasba', title:'قلب الداو 88% (+15% Qi)', d:'ورد المحاسبة', time:'اليوم 07:05 ص' },
+        { t:'spend', title:'فتح الفصل 400 (محاكي الفانتازيا)', d:'-1 تذكرة', time:'أمس 08:15 م' }
+      ]
+    };
+
+    const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+    const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('show'), 2400); };
+
+    function renderThemeGrid(el) {
+      const grp = [['dual','ثيمات ثنائية (أفق داكن + أرضية فاتحة · 5)'],['dark','ثيمات ليلية داكنة (4)'],['light','ثيمات نهارية فاتحة (3)']];
+      el.innerHTML = grp.map(([k, lbl]) => `
+        <div class="theme-group">${lbl}</div>
+        <div class="theme-grid">${THEMES.filter(x => x.g === k).map(x => `
+          <button type="button" class="theme-card" data-theme-pick="${x.id}" aria-pressed="${x.id === st.theme}">
+            <div class="theme-sw"><span style="background:${x.sw[0]}"></span><span style="background:${x.sw[1]}"></span><span style="background:${x.sw[2]}"></span></div>
+            <strong style="font-size:13.5px">${x.ar}</strong>
+          </button>`).join('')}
+        </div>`).join('');
+      el.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themePick)));
+    }
+
+    function applyTheme(id) {
+      st.theme = id; document.documentElement.setAttribute('data-theme', id); localStorage.setItem('ct_p26_theme', id);
+      $('#themeActiveLbl').textContent = (THEMES.find(x => x.id === id) || THEMES[0]).ar;
+      renderThemeGrid($('#settingsThemes')); renderThemeGrid($('#modalThemes'));
+    }
+
+    function renderLadder() {
+      const subset = st.showAll39 ? REALMS_39 : REALMS_39.filter(x => x.r >= Math.max(1, st.rank - 3) && x.r <= Math.min(39, st.rank + 5));
+      const html = subset.map(x => {
+        const cls = x.r < st.rank ? 'passed' : x.r === st.rank ? 'current' : '';
+        return `
+          <button type="button" class="r-item ${cls} ${x.r === st.selRank ? 'selected' : ''}" data-r="${x.r}">
+            <span class="r-num num"><bdi dir="ltr">${x.r}</bdi></span>
+            <span class="r-copy atlas-hide">
+              <span class="r-ar">${x.ar}${x.r === st.rank ? ' · أنت هنا' : ''}</span>
+              <span class="r-qi num"><bdi dir="ltr">${x.qi.toLocaleString('en-US')} Qi</bdi></span>
+            </span>
+          </button>`;
+      }).join('');
+      $('#ladderList').innerHTML = html;
+      $('#mAtlasDrawer').innerHTML = html;
+      $$('[data-r]').forEach(b => b.addEventListener('click', () => {
+        st.selRank = Number(b.dataset.r);
+        const item = REALMS_39[st.selRank - 1];
+        $('#footTitle').textContent = `${item.r} · ${item.ar}`;
+        $('#footDesc').textContent = `العتبة التقديرية: ${item.qi.toLocaleString('en-US')} Qi (${item.r < st.rank ? 'مُجتازة' : item.r === st.rank ? 'مرتبتك الحالية' : 'قادمة'})`;
+        renderLadder();
+      }));
+      $('#atlasFrac').textContent = `${st.rank} / 39`;
+      $('#atlasFill').style.width = `${Math.round((st.rank / 39) * 100)}%`;
+    }
+
+    function renderAll() {
+      $$('.js-stones').forEach(e => e.textContent = st.stones);
+      $$('.js-tickets').forEach(e => e.textContent = st.tickets);
+      $$('.js-ch').forEach(e => e.textContent = st.nextCh);
+      $$('.js-rank').forEach(e => e.textContent = st.rank);
+      $$('.js-cap').forEach(e => e.textContent = `${st.cap}/24`);
+      const pct = Math.min(100, Math.round((st.qi / st.qiMax) * 100));
+      $('#ringPct').textContent = pct + '%';
+      $('#ringQi').textContent = `${st.qi.toLocaleString('en-US')} / ${st.qiMax.toLocaleString('en-US')}`;
+      $('#ringArc').style.strokeDashoffset = (490.09 * (1 - pct / 100)).toFixed(2);
+      if (st.bt) {
+        $$('.js-realm').forEach(e => e.textContent = 'الكارثة 1 · بذرة العالم');
+        $('#realmEn').textContent = 'Great Calamity I'; $('#realmNext').textContent = 'الكارثة 2 · رياح السكون';
+        $('#openBtBtn').textContent = 'تم الاختراق'; $('#openBtBtn').disabled = true;
+      }
+      $('#minsTotal').textContent = st.sessions.reduce((a, b) => a + b.mins, 0);
+      $('#sessionsList').innerHTML = st.sessions.map(s => `
+        <div class="row-item">
+          <div><p class="row-title">${s.title}</p><p class="row-meta">${s.meta}</p></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap" class="num">
+            <span class="tag tag-jade"><bdi dir="ltr">+${s.qi} Qi</bdi></span>
+            <span class="tag tag-gold"><bdi dir="ltr">+${s.stones}</bdi> حجر</span>
+          </div>
+        </div>`).join('');
+
+      const chs = [st.nextCh - 1, st.nextCh, st.nextCh + 1, st.nextCh + 2];
+      $('#gateChList').innerHTML = chs.map(c => `
+        <div class="gate-ch">
+          <span>الفصل <bdi dir="ltr" class="num">${c}</bdi></span>
+          <span class="tag ${c < st.nextCh ? 'tag-jade' : 'tag-crimson'}">${c < st.nextCh ? 'مفتوح' : 'مقفل'}</span>
+        </div>`).join('');
+
+      $('#rewardsList').innerHTML = st.rewards.map((r, i) => `
+        <div class="row-item">
+          <div><p class="row-title">${r.name}</p></div>
+          <button type="button" class="btn btn-outline" data-red="${i}">استبدال (${r.cost} حجر)</button>
+        </div>`).join('');
+      $$('[data-red]').forEach(b => b.addEventListener('click', () => {
+        const r = st.rewards[Number(b.dataset.red)];
+        if (st.stones < r.cost) return toast('الرصيد غير كافٍ');
+        st.stones -= r.cost; st.ledger.unshift({ t:'spend', title:`استبدال: ${r.name}`, d:`-${r.cost} حجر`, time:'الآن' });
+        renderAll(); toast('تم استبدال: ' + r.name);
+      }));
+
+      const lg = st.filter === 'all' ? st.ledger : st.ledger.filter(x => x.t === st.filter);
+      $('#ledgerList').innerHTML = lg.map(l => `
+        <div class="row-item"><div><p class="row-title">${l.title}</p><p class="row-meta">${l.time}</p></div>
+        <span class="tag ${l.t === 'spend' ? 'tag-crimson' : 'tag-jade'} num"><bdi dir="ltr">${l.d}</bdi></span></div>`).join('');
+      renderLadder();
+    }
+
+    function go(name) {
+      $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + name));
+      $$('[data-screen]').forEach(b => b.setAttribute('aria-current', b.dataset.screen === name ? 'page' : 'false'));
+    }
+
+    $$('[data-screen]').forEach(b => b.addEventListener('click', () => go(b.dataset.screen)));
+    $('#collapseBtn').addEventListener('click', () => $('#shell').classList.toggle('spine-collapsed'));
+    $('#tabNear').addEventListener('click', () => { st.showAll39 = false; $('#tabNear').setAttribute('aria-pressed','true'); $('#tabAll39').setAttribute('aria-pressed','false'); renderLadder(); });
+    $('#tabAll39').addEventListener('click', () => { st.showAll39 = true; $('#tabAll39').setAttribute('aria-pressed','true'); $('#tabNear').setAttribute('aria-pressed','false'); renderLadder(); });
+    $('#mAtlasBtn').addEventListener('click', () => { const o = $('#mAtlasDrawer').classList.toggle('open'); $('#mAtlasBtn').setAttribute('aria-expanded', o); });
+    $('#quickThemeBtn').addEventListener('click', () => $('#themeModal').classList.add('open'));
+    $('#openBtBtn').addEventListener('click', () => $('#btModal').classList.add('open'));
+    $('#openManualBtn').addEventListener('click', () => { $('#mErr').textContent = ''; $('#manualModal').classList.add('open'); });
+    $$('[data-close]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.close).classList.remove('open')));
+    $('#confirmBt').addEventListener('click', () => {
+      st.bt = true; st.rank = 14; st.selRank = 14; st.qiMax = 22200;
+      $('#btModal').classList.remove('open'); renderAll(); toast('مبارك الاختراق إلى المرتبة 14!');
+    });
+    $('#unlockBtn').addEventListener('click', () => {
+      if (st.tickets > 0) st.tickets--;
+      else if (st.stones >= 12) st.stones -= 12;
+      else return toast('الرصيد غير كافٍ');
+      st.ledger.unshift({ t:'spend', title:`فتح الفصل ${st.nextCh}`, d:'-1 تذكرة', time:'الآن' });
+      toast(`تم فتح الفصل ${st.nextCh}`); st.nextCh++; renderAll();
+    });
+    $$('[data-buy]').forEach(b => b.addEventListener('click', () => {
+      const q = Number(b.dataset.buy), c = Number(b.dataset.cost);
+      if (st.stones < c) return toast('الأحجار غير كافية');
+      st.stones -= c; st.tickets += q;
+      st.ledger.unshift({ t:'spend', title:`شراء ${q} تذاكر فصول`, d:`-${c} حجر`, time:'الآن' });
+      renderAll(); toast(`تمت إضافة ${q} تذاكر`);
+    }));
+    $$('[data-f]').forEach(b => b.addEventListener('click', () => {
+      st.filter = b.dataset.f; $$('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderAll();
+    }));
+    $('#manualForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const mins = Number($('#mMins').value), est = Math.max(1, Math.round(mins * 0.5));
+      if (st.cap + est > 24) { $('#mErr').textContent = `المتبقي من السقف اليومي: ${24 - st.cap} حجر`; return; }
+      const qi = Math.round(mins * 1.05);
+      st.cap += est; st.stones += est; st.qi = Math.min(st.qiMax, st.qi + qi);
+      st.sessions.unshift({ title: $('#mNote').value.trim(), meta:`يدوي · ${mins} د`, qi, stones: est, mins });
+      $('#manualModal').classList.remove('open'); $('#mNote').value = ''; renderAll(); toast(`تم احتساب +${qi} Qi و +${est} حجر`);
+    });
+
+    function applyNav(m) {
+      document.documentElement.setAttribute('data-nav', m);
+      localStorage.setItem('ct_nav', m);
+      $$('[data-navpick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.navpick === m)));
+    }
+    $$('[data-navpick]').forEach(b => b.addEventListener('click', () => applyNav(b.dataset.navpick)));
+    applyNav(localStorage.getItem('ct_nav') || 'bottom');
+    function applyAtlas(hidden) {
+      $('#shell').classList.toggle('spine-hidden', hidden);
+      localStorage.setItem('ct_atlas_hidden', hidden ? '1' : '0');
+      $$('.atlas-toggle-lbl').forEach(e => e.textContent = hidden ? 'إظهار المراتب' : 'إخفاء المراتب');
+      $$('[data-atlas-toggle]').forEach(b => b.setAttribute('aria-pressed', String(!hidden)));
+      $$('[data-atlaspick]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.atlaspick === 'hide') === hidden)));
+    }
+    $$('[data-atlas-toggle]').forEach(b => b.addEventListener('click', () => applyAtlas(!$('#shell').classList.contains('spine-hidden'))));
+    $$('[data-atlaspick]').forEach(b => b.addEventListener('click', () => applyAtlas(b.dataset.atlaspick === 'hide')));
+    applyAtlas(localStorage.getItem('ct_atlas_hidden') === '1');
+    applyTheme(st.theme);
+    renderAll();
+  </script>
+</body>
+</html>

@@ -92,19 +92,20 @@ On the Linux VPS (e.g., `/opt/cultivation`):
    ```
    > **Secret Hygiene Rule:** Never commit `.env` or `.env.local` to Git. Keep `chmod 600 .env .env.local`.
 
-### 4.2 Cloudflare Tunnel Route (Recommended)
-1. In Cloudflare Zero Trust → **Networks → Tunnels**, create tunnel `cultivation-vps`, copy its `TUNNEL_TOKEN` into `/opt/cultivation/.env`.
-2. Add a Public Hostname route:
-   - **Subdomain:** `cult` | **Domain:** `medolingo.me`
-   - **Service:** `http://cultivation-app:3001`
-3. Build and boot the production profile:
-   ```bash
-   cd /opt/cultivation
-   docker compose --profile prod up -d --build
-   docker compose --profile prod ps
-   docker logs -f cultivation-app --tail 50
-   ```
-   *(If you prefer hosting behind your existing VPS Nginx/Caddy reverse proxy instead of `cloudflared`, run `docker compose up -d --build` without `--profile prod` and proxy `https://cult.medolingo.me` → `http://127.0.0.1:3001`, setting `X-Forwarded-Proto https` and `X-Forwarded-For`.)*
+### 4.2 Reverse Proxy (Live VPS Caddy Setup — Active) or Optional Cloudflare Tunnel
+**Active Live Setup on Oracle ARM64 VPS (`132.145.235.121`):**
+- Working directory: `/srv/cultivation` (alongside `/srv/mohasba` and `/srv/mohasba-test`).
+- `/srv/cultivation/docker-compose.override.yml` binds host `127.0.0.1:3002:3001` (avoiding `mohasba-test-app` on `3001`) and joins external Docker network `n8n-docker-caddy_default`.
+- `/opt/n8n-docker-caddy/caddy_config/Caddyfile` proxies `cult.medolingo.me` → `cultivation-app:3001` with automatic Let's Encrypt HTTPS and forwarded headers (`X-Forwarded-For`, `X-Forwarded-Proto`, stripping untrusted `CF-Connecting-IP` while DNS is `DNS Only`).
+- Build & start:
+  ```bash
+  cd /srv/cultivation
+  docker compose up -d --build
+  docker compose ps
+  docker logs -f cultivation-tracker --tail 50
+  ```
+
+*(Optional Alternative — Cloudflare Tunnel:* In Cloudflare Zero Trust → **Networks → Tunnels**, create tunnel `cultivation-vps`, store ONLY `TUNNEL_TOKEN=<token>` in `/srv/cultivation/.env` (`chmod 600`), route `cult.medolingo.me -> http://cultivation-app:3001`, and run `docker compose --profile prod up -d --build`.)*
 
 ---
 

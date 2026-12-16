@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="celadon-mist">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>27. برج الصقل والتحمّل — متتبع الصقل الذاتي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* 12-THEME XIANXIA ENGINE (Default: celadon-mist — Deep Pine Sky -> Soft Celadon Paper) */
+    :root, [data-theme="celadon-mist"] {
+      --sky-bg: #0E1D19; --sky-surface: #172D27; --sky-border: #28473E;
+      --sky-ink: #EEF6F2; --sky-muted: #A1BEB4; --sky-accent: #52C49A; --sky-gold: #E1B96B;
+      --mtn-1: #162C26; --mtn-2: #244038; --mtn-3: rgba(145,175,165,0.36);
+      --spine-bg: #0F201C; --spine-surface: #182E28; --spine-border: #28473E;
+      --spine-ink: #EDF5F1; --spine-muted: #9DBAB0; --spine-accent: #52C49A; --spine-gold: #E1B96B;
+      --canvas: #EEF3EF; --surface: #E3ECE6; --surface-lift: #F9FCF9;
+      --hairline: #C7D6CC; --hairline-strong: #A4BAAB;
+      --ink: #11211C; --ink-soft: #334E45; --ink-muted: #4A665C;
+      --jade: #15674E; --jade-contrast: #FFFFFF; --jade-wash: rgba(21,103,78,0.11); --jade-border: rgba(21,103,78,0.34);
+      --gold: #8A5C18; --gold-wash: rgba(138,92,24,0.10); --gold-border: rgba(138,92,24,0.34);
+      --crimson: #A83A28; --crimson-hover: #872D1E; --crimson-text: #943222; --crimson-wash: rgba(168,58,40,0.10); --crimson-border: rgba(168,58,40,0.38);
+      --backdrop: rgba(10,20,17,0.72); --shadow: 0 20px 52px rgba(14,29,25,0.22);
+    }
+    [data-theme="jade-horizon"] {
+      --sky-bg: #0A1311; --sky-surface: #111F1C; --sky-border: #203530;
+      --sky-ink: #EEF5F1; --sky-muted: #9DB5AA; --sky-accent: #36C191; --sky-gold: #DFB55B;
+      --mtn-1: #10201C; --mtn-2: #1A302A; --mtn-3: rgba(154,173,164,0.34);
+      --spine-bg: #0B1513; --spine-surface: #12211E; --spine-border: #1E332E;
+      --spine-ink: #EAF3EE; --spine-muted: #94ACA1; --spine-accent: #36C191; --spine-gold: #DFB55B;
+      --canvas: #FAF9F6; --surface: #F2F0E9; --surface-lift: #FFFFFF;
+      --hairline: #DDD9CE; --hairline-strong: #BDB7A8;
+      --ink: #0E0E0E; --ink-soft: #3F423E; --ink-muted: #5A5D57;
+      --jade: #0F766E; --jade-contrast: #FFFFFF; --jade-wash: rgba(15,118,110,0.10); --jade-border: rgba(15,118,110,0.34);
+      --gold: #8A6214; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.32);
+      --crimson: #B41E22; --crimson-hover: #91161A; --crimson-text: #9E1B1F; --crimson-wash: rgba(180,30,34,0.09); --crimson-border: rgba(180,30,34,0.38);
+      --backdrop: rgba(8,14,12,0.68); --shadow: 0 20px 50px rgba(8,14,12,0.22);
+    }
+    [data-theme="starlight-paper"] {
+      --sky-bg: #070E1A; --sky-surface: #101B2F; --sky-border: #1F3252;
+      --sky-ink: #EDF4FD; --sky-muted: #9CB3D1; --sky-accent: #4CB9CE; --sky-gold: #E4BC63;
+      --mtn-1: #0F1E34; --mtn-2: #1E334D; --mtn-3: rgba(154,173,196,0.34);
+      --spine-bg: #0A1322; --spine-surface: #122038; --spine-border: #203456;
+      --spine-ink: #EDF4FD; --spine-muted: #94ACC9; --spine-accent: #4CB9CE; --spine-gold: #E4BC63;
+      --canvas: #FAF9F6; --surface: #F2F1EC; --surface-lift: #FFFFFF;
+      --hairline: #DBD9D0; --hairline-strong: #BAB6A8;
+      --ink: #0F1621; --ink-soft: #3C4655; --ink-muted: #566273;
+      --jade: #0E6E7D; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,110,125,0.10); --jade-border: rgba(14,110,125,0.34);
+      --gold: #8A6215; --gold-wash: rgba(138,98,21,0.10); --gold-border: rgba(138,98,21,0.34);
+      --crimson: #B42028; --crimson-hover: #8E171E; --crimson-text: #9E1B22; --crimson-wash: rgba(180,32,40,0.09); --crimson-border: rgba(180,32,40,0.38);
+      --backdrop: rgba(6,11,20,0.72); --shadow: 0 20px 52px rgba(7,14,26,0.22);
+    }
+    [data-theme="crimson-ink"] {
+      --sky-bg: #120B0C; --sky-surface: #1E1315; --sky-border: #392327;
+      --sky-ink: #F7F1EE; --sky-muted: #C2A8A8; --sky-accent: #E0565B; --sky-gold: #DFB468;
+      --mtn-1: #211417; --mtn-2: #352024; --mtn-3: rgba(188,162,158,0.34);
+      --spine-bg: #150D0F; --spine-surface: #221518; --spine-border: #3A2428;
+      --spine-ink: #F7F1EE; --spine-muted: #BEA4A4; --spine-accent: #E0565B; --spine-gold: #DFB468;
+      --canvas: #FBF8F4; --surface: #F3EDE6; --surface-lift: #FFFFFF;
+      --hairline: #DFD5CB; --hairline-strong: #C2B4A6;
+      --ink: #120E0E; --ink-soft: #453A39; --ink-muted: #615351;
+      --jade: #156B5B; --jade-contrast: #FFFFFF; --jade-wash: rgba(21,107,91,0.10); --jade-border: rgba(21,107,91,0.34);
+      --gold: #8A5E14; --gold-wash: rgba(138,94,20,0.10); --gold-border: rgba(138,94,20,0.34);
+      --crimson: #B41E24; --crimson-hover: #8D151A; --crimson-text: #9E191F; --crimson-wash: rgba(180,30,36,0.10); --crimson-border: rgba(180,30,36,0.40);
+      --backdrop: rgba(14,8,9,0.72); --shadow: 0 20px 50px rgba(18,11,12,0.24);
+    }
+    [data-theme="amber-dusk"] {
+      --sky-bg: #15100B; --sky-surface: #221A12; --sky-border: #3B2E20;
+      --sky-ink: #F7F2E9; --sky-muted: #C5B49C; --sky-accent: #E2AE52; --sky-gold: #E8C06E;
+      --mtn-1: #231B13; --mtn-2: #392C1E; --mtn-3: rgba(186,167,138,0.36);
+      --spine-bg: #17120C; --spine-surface: #251D14; --spine-border: #3C2F21;
+      --spine-ink: #F7F2E9; --spine-muted: #C2B097; --spine-accent: #E2AE52; --spine-gold: #E8C06E;
+      --canvas: #F7F2E8; --surface: #EEE6D8; --surface-lift: #FDFBF7;
+      --hairline: #DACDB8; --hairline-strong: #BDA98C;
+      --ink: #1C1610; --ink-soft: #4C3F31; --ink-muted: #675746;
+      --jade: #1B6B56; --jade-contrast: #FFFFFF; --jade-wash: rgba(27,107,86,0.10); --jade-border: rgba(27,107,86,0.34);
+      --gold: #8A5B10; --gold-wash: rgba(138,91,16,0.11); --gold-border: rgba(138,91,16,0.36);
+      --crimson: #A82C24; --crimson-hover: #872019; --crimson-text: #94231C; --crimson-wash: rgba(168,44,36,0.10); --crimson-border: rgba(168,44,36,0.38);
+      --backdrop: rgba(15,11,7,0.72); --shadow: 0 20px 50px rgba(21,16,11,0.24);
+    }
+    [data-theme="obsidian-jade"] {
+      --sky-bg: #070B0A; --sky-surface: #0F1614; --sky-border: #1D2B26;
+      --sky-ink: #EDF4F0; --sky-muted: #98AFA4; --sky-accent: #32BD8A; --sky-gold: #DFB660;
+      --mtn-1: #0D1412; --mtn-2: #14201C; --mtn-3: rgba(50,189,138,0.14);
+      --spine-bg: #080C0B; --spine-surface: #101816; --spine-border: #1E2C27;
+      --spine-ink: #ECF3EF; --spine-muted: #93AAA0; --spine-accent: #32BD8A; --spine-gold: #DFB660;
+      --canvas: #0B100E; --surface: #121A17; --surface-lift: #17221E;
+      --hairline: #212F2A; --hairline-strong: #32463F;
+      --ink: #EDF4F0; --ink-soft: #B4C7BE; --ink-muted: #8FA79C;
+      --jade: #32BD8A; --jade-contrast: #06150F; --jade-wash: rgba(50,189,138,0.15); --jade-border: rgba(50,189,138,0.42);
+      --gold: #DFB660; --gold-wash: rgba(223,182,96,0.14); --gold-border: rgba(223,182,96,0.38);
+      --crimson: #C93238; --crimson-hover: #DC3E44; --crimson-text: #F49396; --crimson-wash: rgba(201,50,56,0.18); --crimson-border: rgba(201,50,56,0.48);
+      --backdrop: rgba(2,5,4,0.80); --shadow: 0 24px 60px rgba(0,0,0,0.56);
+    }
+    [data-theme="midnight-astrum"] {
+      --sky-bg: #050911; --sky-surface: #0C1424; --sky-border: #1B2A45;
+      --sky-ink: #ECF3FC; --sky-muted: #96AED0; --sky-accent: #47B7CE; --sky-gold: #E2B85E;
+      --mtn-1: #0A1322; --mtn-2: #122038; --mtn-3: rgba(71,183,206,0.16);
+      --spine-bg: #060B15; --spine-surface: #0E1729; --spine-border: #1C2D49;
+      --spine-ink: #ECF3FC; --spine-muted: #92AACA; --spine-accent: #47B7CE; --spine-gold: #E2B85E;
+      --canvas: #090F1A; --surface: #101A2B; --surface-lift: #152338;
+      --hairline: #20314E; --hairline-strong: #324A72;
+      --ink: #ECF3FC; --ink-soft: #B5C8E0; --ink-muted: #8FA7C7;
+      --jade: #47B7CE; --jade-contrast: #06131A; --jade-wash: rgba(71,183,206,0.15); --jade-border: rgba(71,183,206,0.42);
+      --gold: #E2B85E; --gold-wash: rgba(226,184,94,0.14); --gold-border: rgba(226,184,94,0.38);
+      --crimson: #C9363E; --crimson-hover: #DE444C; --crimson-text: #F5969B; --crimson-wash: rgba(201,54,62,0.18); --crimson-border: rgba(201,54,62,0.48);
+      --backdrop: rgba(2,4,9,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.60);
+    }
+    [data-theme="crimson-forge"] {
+      --sky-bg: #0A0708; --sky-surface: #161012; --sky-border: #2F1F23;
+      --sky-ink: #F5EFEF; --sky-muted: #BCA3A6; --sky-accent: #DF4A50; --sky-gold: #D9AA62;
+      --mtn-1: #160F11; --mtn-2: #24181B; --mtn-3: rgba(223,74,80,0.16);
+      --spine-bg: #0B0809; --spine-surface: #171012; --spine-border: #312125;
+      --spine-ink: #F4EEEE; --spine-muted: #B9A0A3; --spine-accent: #DF4A50; --spine-gold: #D9AA62;
+      --canvas: #0E0A0B; --surface: #171113; --surface-lift: #20171A;
+      --hairline: #302126; --hairline-strong: #49333A;
+      --ink: #F5EFEF; --ink-soft: #CBB8BA; --ink-muted: #A79094;
+      --jade: #3CB589; --jade-contrast: #071510; --jade-wash: rgba(60,181,137,0.15); --jade-border: rgba(60,181,137,0.40);
+      --gold: #D9AA62; --gold-wash: rgba(217,170,98,0.14); --gold-border: rgba(217,170,98,0.38);
+      --crimson: #D1333A; --crimson-hover: #E5434A; --crimson-text: #F79498; --crimson-wash: rgba(209,51,58,0.20); --crimson-border: rgba(209,51,58,0.52);
+      --backdrop: rgba(4,2,3,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.62);
+    }
+    [data-theme="pine-monastery"] {
+      --sky-bg: #08100C; --sky-surface: #111F18; --sky-border: #21382C;
+      --sky-ink: #EEF4EE; --sky-muted: #A0B8A8; --sky-accent: #52B886; --sky-gold: #D8BF84;
+      --mtn-1: #101E17; --mtn-2: #1B3126; --mtn-3: rgba(82,184,134,0.16);
+      --spine-bg: #09120E; --spine-surface: #12211A; --spine-border: #233B2F;
+      --spine-ink: #EDF3ED; --spine-muted: #9CB4A4; --spine-accent: #52B886; --spine-gold: #D8BF84;
+      --canvas: #0D1612; --surface: #14221B; --surface-lift: #1B2C24;
+      --hairline: #263E32; --hairline-strong: #395B4A;
+      --ink: #EEF4EE; --ink-soft: #B8CBBF; --ink-muted: #93AC9D;
+      --jade: #52B886; --jade-contrast: #07150E; --jade-wash: rgba(82,184,134,0.16); --jade-border: rgba(82,184,134,0.42);
+      --gold: #D8BF84; --gold-wash: rgba(216,191,132,0.14); --gold-border: rgba(216,191,132,0.38);
+      --crimson: #C7473E; --crimson-hover: #DA564D; --crimson-text: #F49E97; --crimson-wash: rgba(199,71,62,0.18); --crimson-border: rgba(199,71,62,0.48);
+      --backdrop: rgba(3,7,5,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.58);
+    }
+    [data-theme="monochrome-scroll"] {
+      --sky-bg: #F3F2EC; --sky-surface: #E9E7DF; --sky-border: #D2CFC3;
+      --sky-ink: #111110; --sky-muted: #56564F; --sky-accent: #0F766E; --sky-gold: #8A6214;
+      --mtn-1: #E6E4DC; --mtn-2: #D8D5CB; --mtn-3: rgba(17,17,16,0.08);
+      --spine-bg: #F4F2EC; --spine-surface: #E9E6DD; --spine-border: #D2CEC2;
+      --spine-ink: #111110; --spine-muted: #585750; --spine-accent: #0F766E; --spine-gold: #8A6214;
+      --canvas: #FAF9F6; --surface: #F2F0E9; --surface-lift: #FFFFFF;
+      --hairline: #DDD9CE; --hairline-strong: #BAB4A4;
+      --ink: #111110; --ink-soft: #3F3F3A; --ink-muted: #5A5952;
+      --jade: #0F766E; --jade-contrast: #FFFFFF; --jade-wash: rgba(15,118,110,0.10); --jade-border: rgba(15,118,110,0.34);
+      --gold: #8A6214; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.34);
+      --crimson: #B41E22; --crimson-hover: #91161A; --crimson-text: #9E1B1F; --crimson-wash: rgba(180,30,34,0.09); --crimson-border: rgba(180,30,34,0.38);
+      --backdrop: rgba(14,14,12,0.52); --shadow: 0 18px 46px rgba(14,14,12,0.14);
+    }
+    [data-theme="warm-parchment"] {
+      --sky-bg: #EDE4D3; --sky-surface: #E2D5BE; --sky-border: #CBBBA0;
+      --sky-ink: #1F1811; --sky-muted: #61503E; --sky-accent: #1C6B55; --sky-gold: #8A5A12;
+      --mtn-1: #E3D6C0; --mtn-2: #D3C3A7; --mtn-3: rgba(31,24,17,0.08);
+      --spine-bg: #EFE6D6; --spine-surface: #E4D8C2; --spine-border: #CEBE9F;
+      --spine-ink: #1F1811; --spine-muted: #61503E; --spine-accent: #1C6B55; --spine-gold: #8A5A12;
+      --canvas: #F5EFE4; --surface: #ECE2D1; --surface-lift: #FCF8F1;
+      --hairline: #D8C9B0; --hairline-strong: #BA9F7B;
+      --ink: #1F1811; --ink-soft: #4D3F30; --ink-muted: #665543;
+      --jade: #1C6B55; --jade-contrast: #FFFFFF; --jade-wash: rgba(28,107,85,0.10); --jade-border: rgba(28,107,85,0.34);
+      --gold: #8A5A12; --gold-wash: rgba(138,90,18,0.10); --gold-border: rgba(138,90,18,0.34);
+      --crimson: #A63429; --crimson-hover: #87261D; --crimson-text: #942B21; --crimson-wash: rgba(166,52,41,0.10); --crimson-border: rgba(166,52,41,0.38);
+      --backdrop: rgba(24,18,12,0.54); --shadow: 0 18px 46px rgba(31,24,17,0.16);
+    }
+    [data-theme="frost-lotus"] {
+      --sky-bg: #E5EEF1; --sky-surface: #D7E5EA; --sky-border: #BCD0D8;
+      --sky-ink: #0F1D24; --sky-muted: #46606D; --sky-accent: #0E7490; --sky-gold: #945B1A;
+      --mtn-1: #D9E6EB; --mtn-2: #C7D9E0; --mtn-3: rgba(15,29,36,0.08);
+      --spine-bg: #EAF1F4; --spine-surface: #DCE8ED; --spine-border: #C1D4DC;
+      --spine-ink: #0F1D24; --spine-muted: #46606D; --spine-accent: #0E7490; --spine-gold: #945B1A;
+      --canvas: #F4F8F9; --surface: #E9F0F3; --surface-lift: #FFFFFF;
+      --hairline: #CFDDE3; --hairline-strong: #ABC2CC;
+      --ink: #0F1D24; --ink-soft: #334C59; --ink-muted: #4B6674;
+      --jade: #0E7490; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,116,144,0.10); --jade-border: rgba(14,116,144,0.34);
+      --gold: #945B1A; --gold-wash: rgba(148,91,26,0.10); --gold-border: rgba(148,91,26,0.34);
+      --crimson: #B42934; --crimson-hover: #901E27; --crimson-text: #9E212B; --crimson-wash: rgba(180,41,52,0.09); --crimson-border: rgba(180,41,52,0.38);
+      --backdrop: rgba(10,20,26,0.54); --shadow: 0 18px 46px rgba(15,29,36,0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; letter-spacing: 0; font-style: normal; }
+    html {
+      background: var(--canvas); color: var(--ink);
+      font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+      font-size: 15.5px; line-height: 1.7; overflow-x: hidden;
+      scrollbar-color: var(--hairline-strong) var(--canvas); caret-color: var(--jade);
+    }
+    body { margin: 0; min-height: 100dvh; background: var(--canvas); color: var(--ink); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+    ::selection { background: var(--jade-wash); color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; border-radius: 6px; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; }
+    .num { font-variant-numeric: tabular-nums; }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* SHELL: Right Realm + Live Telemetry Spine + Dual-Tone Stamina Command Workspace */
+    .shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100dvh; }
+
+    .tower-spine {
+      position: sticky; inset-block-start: 0; height: 100dvh;
+      background: var(--spine-bg); color: var(--spine-ink);
+      border-inline-end: 1px solid var(--spine-border);
+      display: flex; flex-direction: column; padding: 18px 16px; overflow-y: auto; z-index: 30;
+    }
+    .spine-title { font-family: "Amiri", Georgia, serif; font-size: 22px; font-weight: 700; margin: 0; line-height: 1.25; }
+    .spine-sub { font-size: 12.5px; color: var(--spine-muted); margin: 3px 0 14px; padding-block-end: 12px; border-block-end: 1px solid var(--spine-border); }
+
+    .tier-stack { position: relative; display: flex; flex-direction: column; gap: 6px; padding-inline-start: 18px; margin-block-end: 16px; }
+    .tier-stack::before { content: ""; position: absolute; inset-block: 16px; inset-inline-start: 6px; width: 2px; background: var(--spine-border); }
+    .t-node {
+      position: relative; text-align: start; min-height: 46px; padding: 8px 11px; border-radius: 9px;
+      border: 1px solid transparent; transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .t-node::before {
+      content: ""; position: absolute; inset-block-start: 17px; inset-inline-start: -17px;
+      width: 11px; height: 11px; border-radius: 50%; background: var(--spine-bg); border: 2px solid var(--spine-muted);
+    }
+    .t-node.passed::before { background: var(--spine-accent); border-color: var(--spine-accent); }
+    .t-node.current::before { background: var(--spine-gold); border-color: var(--spine-gold); }
+    .t-node.current { background: var(--spine-surface); border-color: var(--spine-gold); }
+    .t-node.selected { background: var(--spine-surface); border-color: var(--spine-accent); }
+    .t-node:hover { background: var(--spine-surface); }
+    .t-row { display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; font-weight: 600; }
+    .t-meta { font-size: 11.5px; color: var(--spine-muted); }
+
+    /* Anchored Dao Heart + Sync Pulse Widget at Bottom of Spine */
+    .spine-pulse {
+      margin-block-start: auto; padding: 13px; border-radius: 12px;
+      background: var(--spine-surface); border: 1px solid var(--spine-border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .pulse-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .pulse-head strong { font-size: 14px; color: var(--spine-ink); }
+    .pulse-head span { font-size: 13px; font-weight: 700; color: var(--spine-accent); }
+    .pulse-bar { height: 6px; border-radius: 99px; background: var(--spine-border); overflow: hidden; }
+    .pulse-fill { height: 100%; width: 88%; background: var(--spine-accent); }
+    .pulse-sync { display: flex; flex-direction: column; gap: 5px; padding-block-start: 8px; border-block-start: 1px solid var(--spine-border); font-size: 12px; color: var(--spine-muted); }
+    .pulse-sync-row { display: flex; justify-content: space-between; }
+
+    /* MAIN COLUMN */
+    .main-col { min-width: 0; display: flex; flex-direction: column; }
+    .sky-zone { background: var(--sky-bg); color: var(--sky-ink); }
+    .sky-inner { max-width: 1020px; margin-inline: auto; padding: 14px clamp(16px, 3vw, 32px) 10px; }
+
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-block-end: 14px; border-block-end: 1px solid var(--sky-border); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn { min-height: 44px; padding-inline: 15px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--sky-muted); }
+    .tab-btn[aria-current="page"] { background: var(--sky-surface); color: var(--sky-ink); border: 1px solid var(--sky-accent); font-weight: 700; }
+    .sky-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 13px; border-radius: 10px; border: 1px solid var(--sky-border); background: var(--sky-surface); color: var(--sky-ink); font-size: 13.5px; font-weight: 500; }
+
+    /* Hero: #14 Ring + 5-Bracket Deep Focus Escalation Tower */
+    .hero-top { display: grid; grid-template-columns: 196px minmax(0, 1fr); align-items: center; gap: 28px; padding-block: 24px 16px; }
+    .ring-wrap { position: relative; width: 196px; height: 196px; margin-inline: auto; }
+    .ring-wrap svg { width: 100%; height: 100%; display: block; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .ring-pct { font-size: 30px; font-weight: 700; line-height: 1.1; }
+    .ring-qi { font-size: 12px; color: var(--sky-muted); margin-block-start: 4px; }
+
+    .hero-copy h1 { font-family: "Amiri", Georgia, serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; margin: 0; line-height: 1.2; }
+    .hero-sub { font-size: 14px; color: var(--sky-muted); margin: 6px 0 14px; }
+
+    /* 5-Bracket Stamina Ladder inside Dark Sky */
+    .bracket-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-block: 14px 16px; }
+    .b-step {
+      padding: 9px 10px; border-radius: 9px; background: var(--sky-surface); border: 1px solid var(--sky-border);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .b-step.reached { border-color: var(--sky-accent); }
+    .b-step.target { border-color: var(--sky-gold); }
+    .b-dur { font-size: 12px; color: var(--sky-muted); }
+    .b-mult { font-size: 15px; font-weight: 700; color: var(--sky-ink); }
+    .b-step.reached .b-mult { color: var(--sky-accent); }
+    .b-step.target .b-mult { color: var(--sky-gold); }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .horizon-svg { display: block; width: 100%; height: clamp(50px, 7vw, 94px); margin-block-end: -2px; pointer-events: none; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding-inline: 16px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+    .btn-crimson { background: var(--crimson); color: #FFF; }
+    .btn-crimson:hover { background: var(--crimson-hover); }
+    .btn-sky { border: 1px solid var(--sky-border); background: var(--sky-surface); color: var(--sky-ink); }
+    .btn-jade { background: var(--jade); color: var(--jade-contrast); }
+    .btn-outline { border: 1px solid var(--hairline-strong); background: var(--surface-lift); color: var(--ink); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* LOWER LIGHT EARTH CANVAS */
+    .earth { max-width: 1020px; width: 100%; margin-inline: auto; padding: 20px clamp(16px, 3vw, 32px) calc(84px + env(safe-area-inset-bottom)); }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .metric-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--hairline-strong); margin-block-end: 26px; }
+    .m-col { padding: 15px 14px; border-inline-end: 1px solid var(--hairline); }
+    .m-col:last-child { border-inline-end: none; }
+    .m-lbl { font-size: 13px; color: var(--ink-muted); margin: 0 0 3px; }
+    .m-val { font-size: 22px; font-weight: 700; margin: 0; line-height: 1.25; }
+    .m-sub { font-size: 12.5px; color: var(--ink-muted); margin: 3px 0 0; }
+
+    /* Interactive 4-Hour Focus Curve Simulator inside Light Canvas */
+    .sim-box {
+      padding: 18px 20px; border-radius: 13px; background: var(--surface-lift);
+      border: 1px solid var(--hairline-strong); margin-block-end: 26px;
+    }
+    .sim-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-block-end: 12px; }
+    .sim-head h2 { font-family: "Amiri", Georgia, serif; font-size: 22px; margin: 0; }
+    .sim-slider { width: 100%; accent-color: var(--jade); height: 28px; cursor: pointer; }
+    .sim-readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-block-start: 12px; padding-block-start: 12px; border-block-start: 1px solid var(--hairline); }
+    .sim-stat span { display: block; font-size: 12px; color: var(--ink-muted); }
+    .sim-stat strong { font-size: 18px; color: var(--ink); }
+
+    .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding-block-end: 8px; border-block-end: 1px solid var(--hairline); margin-block: 24px 12px; }
+    .sec-head h2 { font-family: "Amiri", Georgia, serif; font-size: 23px; margin: 0; }
+    .ed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-block: 13px; border-block-end: 1px solid var(--hairline); }
+    .tag { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--hairline); }
+    .tag-jade { background: var(--jade-wash); color: var(--jade); border-color: var(--jade-border); }
+    .tag-gold { background: var(--gold-wash); color: var(--gold); border-color: var(--gold-border); }
+    .tag-crimson { background: var(--crimson-wash); color: var(--crimson-text); border-color: var(--crimson-border); }
+
+    .pack-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-block-end: 24px; }
+    .pack-box { padding: 18px; border-radius: 12px; background: var(--surface-lift); border: 1px solid var(--hairline-strong); display: flex; flex-direction: column; gap: 8px; }
+    .pack-box.hot { border-color: var(--jade); background: var(--surface); }
+
+    .theme-group { font-size: 13.5px; font-weight: 700; color: var(--ink-soft); margin: 18px 0 10px; }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .theme-card { text-align: start; padding: 11px; border-radius: 10px; border: 1px solid var(--hairline-strong); background: var(--surface-lift); display: flex; flex-direction: column; gap: 7px; }
+    .theme-card[aria-pressed="true"] { border: 2px solid var(--jade); background: var(--surface); }
+    .theme-sw { height: 20px; border-radius: 5px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr 20px; border: 1px solid rgba(128,128,128,0.28); }
+
+    .input { min-height: 44px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--hairline-strong); background: var(--surface-lift); color: var(--ink); width: 100%; }
+    .mobile-spine { display: none; margin-block-start: 10px; border: 1px solid var(--sky-border); border-radius: 10px; background: var(--sky-surface); }
+    .mobile-spine-btn { width: 100%; min-height: 44px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 600; }
+    .mobile-spine-body { display: none; padding: 8px 12px 12px; border-block-start: 1px solid var(--sky-border); }
+    .mobile-spine-body.open { display: flex; flex-wrap: wrap; gap: 6px; }
+    .m-pill { min-height: 36px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--sky-border); font-size: 12px; color: var(--sky-muted); }
+    .m-pill.current { border-color: var(--sky-gold); color: var(--sky-gold); font-weight: 700; }
+
+    .mobile-nav { display: none; position: fixed; inset-block-end: 0; inset-inline: 0; z-index: 50; background: var(--sky-bg); border-block-start: 1px solid var(--sky-border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .m-nav-btn { min-height: 44px; border-radius: 9px; color: var(--sky-muted); font-size: 13px; font-weight: 600; }
+    .m-nav-btn[aria-current="page"] { background: var(--sky-surface); color: var(--sky-ink); border: 1px solid var(--sky-accent); }
+
+    .modal-wrap { position: fixed; inset: 0; background: var(--backdrop); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+    .modal-wrap.open { display: flex; }
+    .modal { width: min(520px, 100%); max-height: 86dvh; overflow-y: auto; background: var(--canvas); color: var(--ink); border: 1px solid var(--hairline-strong); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+    .modal h3 { font-family: "Amiri", Georgia, serif; font-size: 24px; margin: 0 0 8px; }
+    .toast { position: fixed; inset-block-start: 14px; inset-inline-end: 14px; z-index: 95; padding: 10px 15px; border-radius: 10px; background: var(--sky-bg); color: var(--sky-ink); border: 1px solid var(--sky-accent); font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 920px) {
+      .shell { grid-template-columns: 1fr; }
+      .tower-spine { display: none; }
+      .mobile-spine { display: block; }
+      .tabs { display: none; }
+      .mobile-nav { display: grid; }
+    }
+    @media (max-width: 680px) {
+      .hero-top { grid-template-columns: 1fr; text-align: center; }
+      .hero-actions { justify-content: center; }
+      .bracket-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .metric-strip, .pack-grid { grid-template-columns: 1fr; }
+      .m-col { border-inline-end: none; border-block-end: 1px solid var(--hairline); }
+      .m-col:last-child { border-block-end: none; }
+      .sim-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- RIGHT SPINE: Realm Ladder + Always-Visible Dao Heart & Sync Pulse -->
+    <aside class="tower-spine" aria-label="عمود المراتب ونبض قلب الداو">
+      <h2 class="spine-title">برج الصقل والتحمّل</h2>
+      <p class="spine-sub">المرتبة <bdi dir="ltr" class="num js-rank">13</bdi> من <bdi dir="ltr" class="num">39</bdi> · بناء الأساس</p>
+
+      <div class="tier-stack" id="tierStack"></div>
+
+      <div class="spine-pulse">
+        <div class="pulse-head">
+          <strong>قلب الداو (7 أيام)</strong>
+          <span class="num"><bdi dir="ltr">88% · +15% Qi</bdi></span>
+        </div>
+        <div class="pulse-bar"><div class="pulse-fill"></div></div>
+        <div class="pulse-sync num">
+          <div class="pulse-sync-row"><span><bdi dir="ltr">Toggl v9</bdi></span><span><bdi dir="ltr">6/12</bdi> طلب/ساعة</span></div>
+          <div class="pulse-sync-row"><span><bdi dir="ltr">Timestripe</bdi></span><span>متزامن · دنيا</span></div>
+          <div class="pulse-sync-row"><span>المحاسبة</span><span>متصل · 7/7 أيام</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN COLUMN -->
+    <div class="main-col">
+      <header class="sky-zone">
+        <div class="sky-inner">
+          <div class="topbar">
+            <nav class="tabs" aria-label="التنقل الرئيسي">
+              <button type="button" class="tab-btn" data-screen="sanctum" aria-current="page">المحراب</button>
+              <button type="button" class="tab-btn" data-screen="shop">السوق</button>
+              <button type="button" class="tab-btn" data-screen="ledger">السجل</button>
+              <button type="button" class="tab-btn" data-screen="settings">الإعدادات</button>
+            </nav>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="sky-btn" id="openThemeModal">الثيمات (<bdi dir="ltr" class="num">12</bdi>)</button>
+              <button type="button" class="sky-btn" id="openManualBtn">تسجيل يدوي</button>
+            </div>
+          </div>
+
+          <div class="mobile-spine">
+            <button type="button" class="mobile-spine-btn" id="mSpineBtn" aria-expanded="false">
+              <span>مسار المراتب · <strong class="js-realm">بناء الأساس</strong> (<bdi dir="ltr" class="num js-rank">13</bdi>/39)</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="mobile-spine-body" id="mSpineBody"></div>
+          </div>
+
+          <div class="hero-top">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 210 210">
+                <circle cx="105" cy="105" r="95" fill="none" stroke="var(--sky-border)" stroke-width="1" stroke-dasharray="2 7"/>
+                <circle cx="105" cy="105" r="82" fill="none" stroke="var(--sky-surface)" stroke-width="9"/>
+                <circle id="ringArc" cx="105" cy="105" r="82" fill="none" stroke="var(--sky-accent)" stroke-width="9" stroke-linecap="round"
+                  stroke-dasharray="515.22" stroke-dashoffset="0" transform="rotate(-90 105 105)" style="transition:stroke-dashoffset 380ms ease"/>
+                <circle cx="105" cy="23" r="5.5" fill="var(--crimson)" stroke="var(--sky-bg)" stroke-width="2"/>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-pct num"><bdi dir="ltr" id="ringPct">100%</bdi></span>
+                <span class="ring-qi num"><bdi dir="ltr" id="ringQi">19,500 / 19,500</bdi></span>
+              </div>
+            </div>
+
+            <div class="hero-copy">
+              <h1 class="js-realm">بناء الأساس</h1>
+              <p class="hero-sub"><bdi dir="ltr" id="realmEn">Foundation Building</bdi> · تدريب التحمّل المتصاعد نحو خلوة الـ 4 ساعات</p>
+
+              <!-- 5-Bracket Escalation Ladder inside Dark Sky -->
+              <div class="bracket-row num" aria-label="سلم معامل الخلوة المتصلة">
+                <div class="b-step reached"><span class="b-dur">30 دقيقة</span><span class="b-mult">×0.70</span></div>
+                <div class="b-step reached"><span class="b-dur">ساعة</span><span class="b-mult">×1.30</span></div>
+                <div class="b-step reached"><span class="b-dur">ساعتان</span><span class="b-mult">×1.90</span></div>
+                <div class="b-step"><span class="b-dur">3 ساعات</span><span class="b-mult">×2.50</span></div>
+                <div class="b-step target"><span class="b-dur">4 ساعات</span><span class="b-mult">×3.20</span></div>
+              </div>
+
+              <div class="hero-actions">
+                <button type="button" class="btn btn-crimson" id="openBtBtn">محاولة الاختراق</button>
+                <button type="button" class="btn btn-sky" id="quickUnlockBtn">فتح الفصل <bdi dir="ltr" class="num js-ch">401</bdi></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <svg class="horizon-svg" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 56 Q280 18 580 54 T1180 32 Q1320 26 1440 46 L1440 100 L0 100 Z" fill="var(--mtn-1)"/>
+          <path d="M0 74 Q320 46 680 72 T1440 58 L1440 100 L0 100 Z" fill="var(--mtn-2)"/>
+          <path d="M0 90 Q380 70 760 88 T1440 78 L1440 100 L0 100 Z" fill="var(--canvas)"/>
+        </svg>
+      </header>
+
+      <main class="earth">
+        <!-- SCREEN 1: المحراب -->
+        <section id="scr-sanctum" class="screen active">
+          <div class="metric-strip">
+            <div class="m-col"><p class="m-lbl">الأحجار الروحية</p><p class="m-val num" style="color:var(--gold)"><bdi dir="ltr" class="js-stones">184</bdi> حجر</p><p class="m-sub">السقف اليدوي <bdi dir="ltr" class="num js-cap">0/24</bdi></p></div>
+            <div class="m-col"><p class="m-lbl">تذاكر الفصول</p><p class="m-val num"><bdi dir="ltr" class="js-tickets">4</bdi> تذاكر</p><p class="m-sub">الفصل القادم <bdi dir="ltr" class="num js-ch">401</bdi></p></div>
+            <div class="m-col"><p class="m-lbl">أطول خلوة اليوم</p><p class="m-val num" style="color:var(--jade)"><bdi dir="ltr">107</bdi> دقيقة</p><p class="m-sub">باقي 13 د لشريحة الساعتين (×2.50)</p></div>
+          </div>
+
+          <!-- Interactive Deep-Focus Stamina Curve Simulator -->
+          <section class="sim-box" aria-label="محاكي منحنى التركيز المتصاعد">
+            <div class="sim-head">
+              <h2>محاكي منحنى الخلوة المتصاعد (15 – 240 دقيقة)</h2>
+              <span class="tag tag-jade num" id="simBracketTag">شريحة ساعتين · ×1.90 Qi</span>
+            </div>
+            <input type="range" id="simSlider" class="sim-slider" min="15" max="240" step="5" value="120" aria-label="مدة الجلسة بالدقائق" />
+            <div class="sim-readout num">
+              <div class="sim-stat"><span>مدة الجلسة</span><strong id="simDur">120 دقيقة (2.0 س)</strong></div>
+              <div class="sim-stat"><span>طاقة التشي المتوقعة</span><strong style="color:var(--jade)" id="simQi">+299 Qi</strong></div>
+              <div class="sim-stat"><span>الأحجار الروحية</span><strong style="color:var(--gold)" id="simStones">+150 حجر</strong></div>
+              <div class="sim-stat"><span>ما يعادل فصول رواية</span><strong id="simChaps">~13 فصلًا</strong></div>
+            </div>
+          </section>
+
+          <div class="sec-head">
+            <h2>جلسات الخلوة اليوم</h2>
+            <span class="num" style="font-size:13px;color:var(--ink-muted)"><bdi dir="ltr" id="minsTotal">152</bdi> دقيقة</span>
+          </div>
+          <div id="sessionsList"></div>
+        </section>
+
+        <!-- SCREEN 2: السوق -->
+        <section id="scr-shop" class="screen">
+          <div class="sec-head"><h2>سوق تذاكر فصول محاكي الفانتازيا</h2><span class="num">الرصيد: <bdi dir="ltr" class="js-stones">184</bdi> حجر</span></div>
+          <div class="pack-grid">
+            <article class="pack-box"><h3 style="font-family:Amiri,serif;font-size:21px;margin:0">فصل واحد</h3><p class="num" style="font-size:24px;font-weight:700;color:var(--gold);margin:0">12 حجر</p><button type="button" class="btn btn-outline" data-buy="1" data-cost="12">شراء</button></article>
+            <article class="pack-box hot"><h3 style="font-family:Amiri,serif;font-size:21px;margin:0">باقة 5 فصول</h3><p class="num" style="font-size:24px;font-weight:700;color:var(--gold);margin:0">55 حجر</p><button type="button" class="btn btn-jade" data-buy="5" data-cost="55">شراء (وفر 5)</button></article>
+            <article class="pack-box"><h3 style="font-family:Amiri,serif;font-size:21px;margin:0">باقة 10 فصول</h3><p class="num" style="font-size:24px;font-weight:700;color:var(--gold);margin:0">100 حجر</p><button type="button" class="btn btn-outline" data-buy="10" data-cost="100">شراء (وفر 20)</button></article>
+          </div>
+        </section>
+
+        <!-- SCREEN 3: السجل -->
+        <section id="scr-ledger" class="screen">
+          <div class="sec-head"><h2>سجل الطاقة والأحجار</h2></div>
+          <div id="ledgerList"></div>
+        </section>
+
+        <!-- SCREEN 4: الإعدادات -->
+        <section id="scr-settings" class="screen">
+          <div class="sec-head">
+            <h2>مكتبة الثيمات (<bdi dir="ltr" class="num">12</bdi> ثيمًا)</h2>
+            <span>النشط: <strong id="themeActiveLbl">ضباب السيلادون</strong></span>
+          </div>
+          <div id="settingsThemes"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="التنقل على الموبايل">
+    <button type="button" class="m-nav-btn" data-screen="sanctum" aria-current="page">المحراب</button>
+    <button type="button" class="m-nav-btn" data-screen="shop">السوق</button>
+    <button type="button" class="m-nav-btn" data-screen="ledger">السجل</button>
+    <button type="button" class="m-nav-btn" data-screen="settings">الإعدادات</button>
+  </nav>
+
+  <div id="themeModal" class="modal-wrap" role="dialog" aria-modal="true" aria-label="الثيمات">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:8px">
+        <h3>اختر الثيم (12 ثيمًا)</h3>
+        <button type="button" class="btn btn-outline" data-close="themeModal" style="min-height:38px;padding-inline:12px">إغلاق</button>
+      </div>
+      <div id="modalThemes"></div>
+    </div>
+  </div>
+
+  <div id="btModal" class="modal-wrap" role="dialog" aria-modal="true" aria-label="اختراق">
+    <div class="modal">
+      <h3>تأكيد الاختراق للمرتبة 14</h3>
+      <p style="color:var(--ink-soft)">الانتقال إلى <strong>الكارثة العظمى 1 — بذرة العالم</strong>؟</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-block-start:16px">
+        <button type="button" class="btn btn-outline" data-close="btModal">إلغاء</button>
+        <button type="button" class="btn btn-crimson" id="confirmBt">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="manualModal" class="modal-wrap" role="dialog" aria-modal="true" aria-label="تسجيل يدوي">
+    <div class="modal">
+      <h3>تسجيل جلسة يدوية</h3>
+      <p style="font-size:13px;color:var(--ink-muted)">السقف اليومي: <bdi dir="ltr" class="num js-cap">0/24</bdi> حجر.</p>
+      <form id="manualForm" style="display:flex;flex-direction:column;gap:10px">
+        <input id="mNote" class="input" required placeholder="وصف الجلسة" />
+        <input id="mMins" type="number" class="input" min="5" max="120" value="30" required />
+        <div id="mErr" style="color:var(--crimson-text);font-size:13px"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn btn-outline" data-close="manualModal">إلغاء</button>
+          <button type="submit" class="btn btn-jade">احتساب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const THEMES = [
+      { id:'celadon-mist', g:'dual', ar:'ضباب السيلادون', sw:['#0E1D19','#EEF3EF','#15674E'] },
+      { id:'jade-horizon', g:'dual', ar:'أفق اليشم والحبر', sw:['#0A1311','#FAF9F6','#0F766E'] },
+      { id:'starlight-paper', g:'dual', ar:'سماء النجوم والورق', sw:['#070E1A','#FAF9F6','#4CB9CE'] },
+      { id:'crimson-ink', g:'dual', ar:'ختم الحبر القرمزي', sw:['#120B0C','#FBF8F4','#B41E24'] },
+      { id:'amber-dusk', g:'dual', ar:'غسق الكهرمان والورق', sw:['#15100B','#F7F2E8','#E2AE52'] },
+      { id:'obsidian-jade', g:'dark', ar:'اليشم الأسود الليلي', sw:['#070B0A','#121A17','#32BD8A'] },
+      { id:'midnight-astrum', g:'dark', ar:'المرصد الليلي', sw:['#050911','#101A2B','#47B7CE'] },
+      { id:'crimson-forge', g:'dark', ar:'فرن الطيف الدموي', sw:['#0A0708','#171113','#D1333A'] },
+      { id:'pine-monastery', g:'dark', ar:'صومعة الصنوبر', sw:['#08100C','#14221B','#52B886'] },
+      { id:'monochrome-scroll', g:'light', ar:'لفافة الحبر الصافي', sw:['#F3F2EC','#FAF9F6','#111110'] },
+      { id:'warm-parchment', g:'light', ar:'مخطوطة الداو الدافئة', sw:['#EDE4D3','#F5EFE4','#A63429'] },
+      { id:'frost-lotus', g:'light', ar:'اللوتس الجليدي', sw:['#E5EEF1','#F4F8F9','#0E7490'] }
+    ];
+
+    const TIERS = [
+      { id:'t1', ar:'العوالم الفانية', rng:'1–12', st:'passed' },
+      { id:'t2', ar:'بناء الأساس', rng:'13', st:'current' },
+      { id:'t3', ar:'الكوارث التسع', rng:'14–22', st:'upcoming' },
+      { id:'t4', ar:'الخالد المزيف', rng:'23–32', st:'upcoming' },
+      { id:'t5', ar:'عوالم الخالد · OPM', rng:'33–39', st:'upcoming' }
+    ];
+
+    const st = {
+      theme: localStorage.getItem('ct_p27_theme') || 'celadon-mist',
+      rank: 13, qi: 19500, qiMax: 19500, bt: false, stones: 184, tickets: 4, nextCh: 401, cap: 0,
+      sessions: [
+        { title:'خلوة عميقة — بناء نموذج البرج', meta:'Toggl · 107 د (فاصل 4 د مدمج · ×1.90)', qi:305, stones:144, mins:107 },
+        { title:'مراجعة وثائق المتطلبات', meta:'Toggl · 45 د (×1.30)', qi:88, stones:54, mins:45 }
+      ],
+      ledger: [
+        { title:'خلوة عميقة 107 د (×1.90)', d:'+305 Qi · +144 حجر', time:'اليوم 11:40 ص', spend:false },
+        { title:'مكافأة قلب الداو (+15%)', d:'88% · 7 أيام', time:'اليوم 07:05 ص', spend:false },
+        { title:'فتح الفصل 400', d:'-1 تذكرة', time:'أمس 08:15 م', spend:true }
+      ]
+    };
+
+    const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+    const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('show'), 2400); };
+
+    // Piecewise Super-Linear Deep-Focus Calculator matching FR-02!
+    function calcFocus(mins) {
+      const brackets = [
+        { up: 30, qiM: 0.70, stM: 0.50, lbl: 'أقل من 30 د · ×0.70 Qi' },
+        { up: 60, qiM: 1.30, stM: 1.20, lbl: 'شريحة الساعة · ×1.30 Qi' },
+        { up: 120, qiM: 1.90, stM: 1.35, lbl: 'شريحة الساعتين · ×1.90 Qi' },
+        { up: 180, qiM: 2.50, stM: 1.50, lbl: 'شريحة 3 ساعات · ×2.50 Qi' },
+        { up: 240, qiM: 3.20, stM: 1.65, lbl: 'شريحة 4 ساعات · ×3.20 Qi' }
+      ];
+      let rem = mins, prev = 0, qi = 0, stones = 0, activeLbl = brackets[0].lbl;
+      for (const b of brackets) {
+        if (rem <= 0) break;
+        const slice = Math.min(rem, b.up - prev);
+        qi += slice * 1.5 * b.qiM;
+        stones += slice * 1.0 * b.stM;
+        activeLbl = b.lbl;
+        rem -= slice; prev = b.up;
+      }
+      return { qi: Math.round(qi * 1.15), stones: Math.round(stones), lbl: activeLbl };
+    }
+
+    function updateSim() {
+      const m = Number($('#simSlider').value);
+      const res = calcFocus(m);
+      $('#simBracketTag').textContent = res.lbl;
+      $('#simDur').textContent = `${m} دقيقة (${(m/60).toFixed(1)} س)`;
+      $('#simQi').textContent = `+${res.qi.toLocaleString('en-US')} Qi`;
+      $('#simStones').textContent = `+${res.stones} حجر`;
+      $('#simChaps').textContent = `~${Math.floor(res.stones / 11)} فصلًا`;
+    }
+
+    function renderThemeGrid(el) {
+      const grp = [['dual','ثيمات ثنائية (5)'],['dark','ثيمات داكنة (4)'],['light','ثيمات فاتحة (3)']];
+      el.innerHTML = grp.map(([k, lbl]) => `
+        <div class="theme-group">${lbl}</div>
+        <div class="theme-grid">${THEMES.filter(x => x.g === k).map(x => `
+          <button type="button" class="theme-card" data-tp="${x.id}" aria-pressed="${x.id === st.theme}">
+            <div class="theme-sw"><span style="background:${x.sw[0]}"></span><span style="background:${x.sw[1]}"></span><span style="background:${x.sw[2]}"></span></div>
+            <strong style="font-size:13.5px">${x.ar}</strong>
+          </button>`).join('')}</div>`).join('');
+      el.querySelectorAll('[data-tp]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.tp)));
+    }
+
+    function applyTheme(id) {
+      st.theme = id; document.documentElement.setAttribute('data-theme', id); localStorage.setItem('ct_p27_theme', id);
+      $('#themeActiveLbl').textContent = (THEMES.find(x => x.id === id) || THEMES[0]).ar;
+      renderThemeGrid($('#settingsThemes')); renderThemeGrid($('#modalThemes'));
+    }
+
+    function renderAll() {
+      $$('.js-stones').forEach(e => e.textContent = st.stones);
+      $$('.js-tickets').forEach(e => e.textContent = st.tickets);
+      $$('.js-ch').forEach(e => e.textContent = st.nextCh);
+      $$('.js-rank').forEach(e => e.textContent = st.rank);
+      $$('.js-cap').forEach(e => e.textContent = `${st.cap}/24`);
+      const pct = Math.min(100, Math.round((st.qi / st.qiMax) * 100));
+      $('#ringPct').textContent = pct + '%';
+      $('#ringQi').textContent = `${st.qi.toLocaleString('en-US')} / ${st.qiMax.toLocaleString('en-US')}`;
+      $('#ringArc').style.strokeDashoffset = (515.22 * (1 - pct / 100)).toFixed(2);
+      if (st.bt) {
+        $$('.js-realm').forEach(e => e.textContent = 'الكارثة 1 · بذرة العالم');
+        $('#realmEn').textContent = 'Great Calamity I'; $('#openBtBtn').textContent = 'تم الاختراق'; $('#openBtBtn').disabled = true;
+      }
+      $('#tierStack').innerHTML = TIERS.map(t => {
+        let s = t.st;
+        if (st.bt && t.id === 't2') s = 'passed';
+        if (st.bt && t.id === 't3') s = 'current';
+        return `<div class="t-node ${s}"><div class="t-row"><span>${t.ar}</span><span class="t-meta num">${s === 'current' ? 'أنت هنا · ' + t.rng : t.rng}</span></div></div>`;
+      }).join('');
+      $('#mSpineBody').innerHTML = TIERS.map(t => `<span class="m-pill ${t.st}">${t.ar} (${t.rng})</span>`).join('');
+      $('#minsTotal').textContent = st.sessions.reduce((a, b) => a + b.mins, 0);
+      $('#sessionsList').innerHTML = st.sessions.map(s => `
+        <div class="ed-row"><div><strong>${s.title}</strong><div style="font-size:12.5px;color:var(--ink-muted)">${s.meta}</div></div>
+        <div style="display:flex;gap:6px" class="num"><span class="tag tag-jade">+${s.qi} Qi</span><span class="tag tag-gold">+${s.stones} حجر</span></div></div>`).join('');
+      $('#ledgerList').innerHTML = st.ledger.map(l => `
+        <div class="ed-row"><div><strong>${l.title}</strong><div style="font-size:12.5px;color:var(--ink-muted)">${l.time}</div></div>
+        <span class="tag ${l.spend ? 'tag-crimson' : 'tag-jade'} num">${l.d}</span></div>`).join('');
+    }
+
+    function go(n) {
+      $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + n));
+      $$('[data-screen]').forEach(b => b.setAttribute('aria-current', b.dataset.screen === n ? 'page' : 'false'));
+    }
+
+    $$('[data-screen]').forEach(b => b.addEventListener('click', () => go(b.dataset.screen)));
+    $('#simSlider').addEventListener('input', updateSim);
+    $('#mSpineBtn').addEventListener('click', () => { const o = $('#mSpineBody').classList.toggle('open'); $('#mSpineBtn').setAttribute('aria-expanded', o); });
+    $('#openThemeModal').addEventListener('click', () => $('#themeModal').classList.add('open'));
+    $('#openBtBtn').addEventListener('click', () => $('#btModal').classList.add('open'));
+    $('#openManualBtn').addEventListener('click', () => { $('#mErr').textContent = ''; $('#manualModal').classList.add('open'); });
+    $$('[data-close]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.close).classList.remove('open')));
+    $('#confirmBt').addEventListener('click', () => { st.bt = true; st.rank = 14; st.qiMax = 22200; $('#btModal').classList.remove('open'); renderAll(); toast('تم الاختراق إلى المرتبة 14!'); });
+    $('#quickUnlockBtn').addEventListener('click', () => {
+      if (st.tickets > 0) st.tickets--; else if (st.stones >= 12) st.stones -= 12; else return toast('الرصيد غير كافٍ');
+      st.ledger.unshift({ title:`فتح الفصل ${st.nextCh}`, d:'-1 تذكرة', time:'الآن', spend:true });
+      toast(`تم فتح الفصل ${st.nextCh}`); st.nextCh++; renderAll();
+    });
+    $$('[data-buy]').forEach(b => b.addEventListener('click', () => {
+      const q = Number(b.dataset.buy), c = Number(b.dataset.cost);
+      if (st.stones < c) return toast('الرصيد غير كافٍ');
+      st.stones -= c; st.tickets += q; renderAll(); toast(`تمت إضافة ${q} تذاكر`);
+    }));
+    $('#manualForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const mins = Number($('#mMins').value), est = Math.max(1, Math.round(mins * 0.5));
+      if (st.cap + est > 24) { $('#mErr').textContent = `المتبقي من السقف اليومي: ${24 - st.cap} حجر`; return; }
+      const qi = Math.round(mins * 1.05);
+      st.cap += est; st.stones += est; st.qi = Math.min(st.qiMax, st.qi + qi);
+      st.sessions.unshift({ title: $('#mNote').value.trim(), meta:`يدوي · ${mins} د`, qi, stones: est, mins });
+      $('#manualModal').classList.remove('open'); $('#mNote').value = ''; renderAll(); toast(`+${qi} Qi و +${est} حجر`);
+    });
+
+    applyTheme(st.theme);
+    updateSim();
+    renderAll();
+  </script>
+</body>
+</html>

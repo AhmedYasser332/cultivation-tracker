@@ -1,0 +1,18 @@
+{
+  "name": "متتبع الصقل الذاتي — Cultivation Tracker",
+  "short_name": "الصقل الذاتي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070E1A",
+  "theme_color": "#070E1A",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+# Start-From-Scratch Default Stack .gitignore
+# Stacks: Next.js, TanStack, Tauri, React Native / Expo, Capacitor, Supabase / Prisma / Drizzle
+
+# Dependencies & Caches
+node_modules/
+.pnpm-store/
+.yarn/cache/
+.turbo/
+.cache/
+
+# Next.js / TanStack / Vite
+.next/
+out/
+.tanstack/
+.vinxi/
+.output/
+dist/
+build/
+.vercel/
+.wrangler/
+.dev.vars
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Tauri (Rust)
+src-tauri/target/
+
+# React Native / Expo / Capacitor Mobile Builds
+.expo/
+.expo-shared/
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+ios/Pods/
+ios/build/
+ios/App/App/public/
+*.ipa
+*.apk
+*.aab
+
+# Secrets & Certificates (NEVER commit!)
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Logs & OS Junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

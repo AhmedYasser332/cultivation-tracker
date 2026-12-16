@@ -1,0 +1,46 @@
+services:
+  cultivation-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cultivation-tracker
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - HOSTNAME=0.0.0.0
+    ports:
+      - "127.0.0.1:3001:3001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Cloudflare Tunnel ingress in Zero Trust dashboard MUST target http://cultivation-app:3001
+  # (not 127.0.0.1:3001) because cloudflared runs in its own container network namespace.
+  # Least privilege: store ONLY TUNNEL_TOKEN in root `.env` (chmod 600) so Compose interpolates it
+  # cleanly on every command without exposing `.env.local` app/DB secrets to cloudflared.
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    container_name: cultivation-cloudflared
+    profiles:
+      - prod
+    restart: unless-stopped
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    command: tunnel --no-autoupdate run
+    depends_on:
+      cultivation-app:
+        condition: service_healthy

@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>طيف الناشئ الدموي — مسبك الصقل القرمزي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-iron: #0D0A0B;
+      --bg-plate: #161113;
+      --bg-bevel: #1F181B;
+      --bg-hover: #281F23;
+
+      --seam: #2F2327;
+      --seam-strong: #46343A;
+
+      --text-bone: #F3ECEA;
+      --text-ash: #AE9B9F;
+      --text-dim: #88767A;
+
+      --crimson: #C2292E;
+      --crimson-hover: #D63238;
+      --crimson-light: #EA6D71;
+      --crimson-tint: rgba(194, 41, 46, 0.16);
+      --crimson-border: rgba(194, 41, 46, 0.48);
+
+      --bronze: #C08E57;
+      --bronze-bright: #D6A771;
+      --bronze-tint: rgba(192, 142, 87, 0.14);
+      --bronze-border: rgba(192, 142, 87, 0.4);
+
+      --jade-mineral: #3B9673;
+      --jade-tint: rgba(59, 150, 115, 0.15);
+
+      /* 8-Color Mineral Fledgling Spectrum (Solid Forged Swatches, Zero Gradients) */
+      --spec-1: #9E3434; /* أحمر */
+      --spec-2: #B35A2A; /* برتقالي */
+      --spec-3: #B88E2E; /* أصفر */
+      --spec-4: #367A59; /* أخضر */
+      --spec-5: #2E648F; /* أزرق */
+      --spec-6: #3B497D; /* نيلي */
+      --spec-7: #66426E; /* بنفسجي */
+      --spec-8: #C2292E; /* أحمر دموي */
+
+      --font-main: "Readex Pro", system-ui, -apple-system, sans-serif;
+      --shadow-forge: 0 14px 34px rgba(0, 0, 0, 0.52);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    html {
+      background-color: var(--bg-iron);
+      color: var(--text-bone);
+      font-family: var(--font-main);
+      font-size: 15.5px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-iron);
+      color: var(--text-bone);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: rgba(194, 41, 46, 0.35);
+      color: var(--text-bone);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--bronze-bright);
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-iron); }
+    ::-webkit-scrollbar-thumb { background: var(--seam-strong); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--bronze); }
+
+    bdi, .num {
+      font-variant-numeric: tabular-nums;
+      unicode-bidi: isolate;
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.35; font-weight: 600; }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    /* Top Compact Header */
+    .forge-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 40;
+      background-color: rgba(13, 10, 11, 0.94);
+      backdrop-filter: blur(8px);
+      border-block-end: 1px solid var(--seam);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-inline: clamp(14px, 3vw, 28px);
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-block: 8px;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .anvil-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 4px;
+      background-color: var(--crimson-tint);
+      border: 1px solid var(--crimson-border);
+      display: grid;
+      place-items: center;
+      color: var(--crimson-light);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-bone);
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-tab {
+      min-height: 44px;
+      padding-inline: 14px;
+      padding-block: 10px;
+      border-radius: 4px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-ash);
+      border: 1px solid transparent;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .top-tab:hover {
+      background-color: var(--bg-bevel);
+      color: var(--text-bone);
+    }
+
+    .top-tab[aria-current="page"] {
+      background-color: var(--crimson-tint);
+      border-color: var(--crimson-border);
+      color: var(--text-bone);
+      font-weight: 600;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .balance-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding-inline: 14px;
+      padding-block: 10px;
+      border-radius: 4px;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .seclusion-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding-inline: 14px;
+      padding-block: 10px;
+      border-radius: 4px;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--bronze-border);
+      font-size: 0.85rem;
+      color: var(--text-bone);
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .seclusion-pill:hover {
+      background-color: var(--bg-bevel);
+    }
+
+    .ember-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--crimson-light);
+      flex-shrink: 0;
+    }
+
+    .seclusion-pill.paused .ember-dot {
+      background-color: var(--bronze);
+    }
+
+    /* Buttons */
+    .forge-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      min-width: 44px;
+      padding-inline: 16px;
+      padding-block: 9px;
+      border-radius: 4px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
+    }
+
+    .forge-btn:active:not(:disabled) { transform: translateY(1px); }
+    .forge-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .forge-btn.crimson {
+      background-color: var(--crimson);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .forge-btn.crimson:hover:not(:disabled) {
+      background-color: var(--crimson-hover);
+    }
+
+    .forge-btn.bronze {
+      background-color: var(--bronze-tint);
+      border: 1px solid var(--bronze-border);
+      color: var(--bronze-bright);
+    }
+    .forge-btn.bronze:hover:not(:disabled) {
+      background-color: rgba(192, 142, 87, 0.24);
+    }
+
+    .forge-btn.iron {
+      background-color: var(--bg-bevel);
+      border: 1px solid var(--seam-strong);
+      color: var(--text-bone);
+    }
+    .forge-btn.iron:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      border-color: var(--bronze);
+    }
+
+    /* Main Wrapper */
+    .forge-main {
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-inline: clamp(14px, 3vw, 28px);
+      padding-block: 20px 48px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Full-Width 8-Color Fledgling Spectrum Ascension Bar */
+    .spectrum-shell {
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam-strong);
+      border-radius: 6px;
+      padding: 18px 20px;
+      margin-block-end: 20px;
+    }
+
+    .spectrum-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-block-end: 14px;
+    }
+
+    .spectrum-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-bone);
+    }
+
+    .spectrum-bar {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+      margin-block-end: 12px;
+    }
+
+    .spec-seg {
+      min-height: 46px;
+      padding-inline: 10px;
+      padding-block: 10px;
+      border-radius: 3px;
+      background-color: var(--bg-bevel);
+      border: 1px solid var(--seam);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-ash);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+    }
+
+    .spec-swatch {
+      width: 100%;
+      height: 7px;
+      border-radius: 2px;
+      background-color: var(--seg-color);
+      opacity: 0.45;
+      transition: opacity 180ms ease, height 180ms ease;
+    }
+
+    .spec-seg.lit .spec-swatch,
+    .spec-seg.selected .spec-swatch {
+      opacity: 1;
+    }
+
+    .spec-seg.lit {
+      color: var(--text-bone);
+    }
+
+    .spec-seg.selected {
+      background-color: var(--bg-hover);
+      border-color: var(--bronze-bright);
+      color: var(--text-bone);
+      font-weight: 600;
+    }
+
+    .spec-seg[data-tier="8"].lit {
+      border-color: var(--crimson-border);
+      background-color: var(--crimson-tint);
+    }
+
+    .spectrum-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--seam);
+      font-size: 0.875rem;
+      color: var(--text-ash);
+    }
+
+    /* Asymmetric Forge Grid (Realm Chamber + Kinetic Heat Gauge) */
+    .asymmetric-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+      gap: 18px;
+      margin-block-end: 22px;
+    }
+
+    .plate {
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam);
+      border-radius: 6px;
+      padding: 22px;
+    }
+
+    .plate.crimson-edge {
+      border-color: var(--crimson-border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-inline: 12px;
+      padding-block: 8px;
+      border-radius: 3px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .badge.crimson {
+      background-color: var(--crimson-tint);
+      border: 1px solid var(--crimson-border);
+      color: var(--crimson-light);
+    }
+
+    .badge.bronze {
+      background-color: var(--bronze-tint);
+      border: 1px solid var(--bronze-border);
+      color: var(--bronze-bright);
+    }
+
+    .badge.jade {
+      background-color: var(--jade-tint);
+      border: 1px solid rgba(59, 150, 115, 0.42);
+      color: #6DD2AB;
+    }
+
+    .realm-heading {
+      font-size: clamp(1.65rem, 3vw, 2.15rem);
+      font-weight: 700;
+      margin-block-start: 10px;
+      color: var(--text-bone);
+    }
+
+    .realm-sub {
+      font-size: 0.9375rem;
+      color: var(--bronze-bright);
+      margin-block-end: 16px;
+    }
+
+    .qi-meter-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 2px;
+      background-color: var(--bg-iron);
+      border: 1px solid var(--seam);
+      overflow: hidden;
+      margin-block: 8px 14px;
+    }
+
+    .qi-meter-fill {
+      height: 100%;
+      background-color: var(--crimson);
+      transition: width 550ms cubic-bezier(0.22, 1, 0.36, 1), background-color 280ms ease;
+    }
+
+    .qi-meter-fill.tempered {
+      background-color: var(--bronze);
+    }
+
+    .dao-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-block-start: 16px;
+      margin-block-start: 18px;
+      border-block-start: 1px solid var(--seam);
+      font-size: 0.9rem;
+    }
+
+    /* Kinetic Focus-Stamina Heat Gauge */
+    .heat-gauge {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .heat-bars {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: end;
+      gap: 10px;
+      min-height: 158px;
+      padding-block-start: 12px;
+    }
+
+    .heat-col {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      cursor: pointer;
+      min-height: 44px;
+      text-align: center;
+    }
+
+    .heat-pillar-wrap {
+      height: 108px;
+      display: flex;
+      align-items: flex-end;
+      background-color: var(--bg-iron);
+      border: 1px solid var(--seam);
+      border-radius: 3px;
+      padding: 3px;
+    }
+
+    .heat-pillar {
+      width: 100%;
+      border-radius: 2px;
+      background-color: var(--seam-strong);
+      transition: background-color 200ms ease, height 250ms ease;
+    }
+
+    .heat-col.done .heat-pillar {
+      background-color: var(--bronze);
+    }
+
+    .heat-col.active .heat-pillar {
+      background-color: var(--crimson);
+    }
+
+    .heat-col.inspected .heat-pillar-wrap {
+      border-color: var(--bronze-bright);
+    }
+
+    .heat-mult {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-bone);
+    }
+
+    .heat-col.active .heat-mult {
+      color: var(--crimson-light);
+    }
+
+    .heat-time {
+      font-size: 0.8125rem;
+      color: var(--text-ash);
+    }
+
+    .heat-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-block-start: 12px;
+      border-block-start: 1px solid var(--seam);
+      font-size: 0.875rem;
+      color: var(--text-ash);
+    }
+
+    /* Seclusion Blocks & Sync Strip */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-block-end: 14px;
+    }
+
+    .section-head h2 {
+      font-size: 1.125rem;
+    }
+
+    .muted {
+      font-size: 0.875rem;
+      color: var(--text-ash);
+    }
+
+    .block-list {
+      border: 1px solid var(--seam);
+      border-radius: 6px;
+      background-color: var(--bg-plate);
+      overflow: hidden;
+      margin-block-end: 20px;
+    }
+
+    .block-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 15px 18px;
+      border-block-end: 1px solid var(--seam);
+    }
+
+    .block-row:last-child { border-block-end: none; }
+
+    .sync-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 14px 18px;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam);
+      border-radius: 6px;
+      font-size: 0.875rem;
+      color: var(--text-ash);
+    }
+
+    /* Forged-Metal Shop Bundle Plates */
+    .chapter-forge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 20px 22px;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--crimson-border);
+      border-radius: 6px;
+      margin-block-end: 22px;
+    }
+
+    .chapter-forge.unlocked {
+      border-color: rgba(59, 150, 115, 0.5);
+      background-color: rgba(59, 150, 115, 0.08);
+    }
+
+    .bundle-plates {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-block-end: 20px;
+    }
+
+    .metal-plate {
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam-strong);
+      border-radius: 6px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 160ms ease;
+    }
+
+    .metal-plate:hover { border-color: var(--bronze); }
+    .metal-plate.primary-plate { border-color: var(--crimson-border); }
+
+    .plate-price {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--bronze-bright);
+      margin-block-start: 6px;
+    }
+
+    /* Ledger & Settings Tables */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-block-end: 14px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding-inline: 16px;
+      padding-block: 10px;
+      border-radius: 4px;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam);
+      color: var(--text-ash);
+      font-size: 0.875rem;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .chip-btn.active {
+      background-color: var(--crimson-tint);
+      border-color: var(--crimson-border);
+      color: var(--text-bone);
+      font-weight: 600;
+    }
+
+    .table-box {
+      width: 100%;
+      overflow-x: auto;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: start;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 13px 16px;
+      border-block-end: 1px solid var(--seam);
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 0.8125rem;
+      color: var(--text-ash);
+      background-color: var(--bg-bevel);
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-block-end: none; }
+    .num-col { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* Switches */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 50px;
+      min-height: 44px;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .switch-rail {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background-color: var(--bg-iron);
+      border: 1px solid var(--seam-strong);
+      position: relative;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .switch-dot {
+      position: absolute;
+      inset-block-start: 2px;
+      inset-inline-start: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: var(--text-dim);
+      transition: transform 180ms ease, background-color 180ms ease;
+    }
+
+    .switch input:checked + .switch-rail {
+      background-color: var(--crimson-tint);
+      border-color: var(--crimson);
+    }
+
+    .switch input:checked + .switch-rail .switch-dot {
+      transform: translateX(-22px);
+      background-color: var(--crimson-light);
+    }
+
+    .switch input:focus-visible + .switch-rail {
+      outline: 2px solid var(--bronze-bright);
+      outline-offset: 2px;
+    }
+
+    .settings-duo {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-block-end: 22px;
+    }
+
+    .cap-meter {
+      width: 100%;
+      height: 8px;
+      border-radius: 2px;
+      background-color: var(--bg-iron);
+      overflow: hidden;
+      margin-block-start: 10px;
+    }
+
+    .cap-fill {
+      height: 100%;
+      background-color: var(--bronze);
+      transition: width 240ms ease;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(6, 4, 5, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 490px;
+      background-color: var(--bg-plate);
+      border: 1px solid var(--seam-strong);
+      border-radius: 6px;
+      padding: 24px;
+      box-shadow: var(--shadow-forge);
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-block-end: 14px;
+    }
+
+    .close-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      color: var(--text-ash);
+    }
+    .close-icon:hover { background-color: var(--bg-bevel); color: var(--text-bone); }
+
+    .modal-panel {
+      background-color: var(--bg-bevel);
+      border: 1px solid var(--seam);
+      border-radius: 4px;
+      padding: 14px 16px;
+      margin-block: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.92rem;
+    }
+
+    .kv { display: flex; justify-content: space-between; gap: 12px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-block-end: 14px; }
+    .field label { font-size: 0.875rem; color: var(--text-ash); }
+    .field input, .field select {
+      min-height: 46px;
+      padding-inline: 12px;
+      padding-block: 10px;
+      border-radius: 4px;
+      background-color: var(--bg-iron);
+      border: 1px solid var(--seam-strong);
+      color: var(--text-bone);
+    }
+    .field input:focus, .field select:focus { border-color: var(--bronze); outline: none; }
+
+    .cap-warn {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 4px;
+      background-color: var(--crimson-tint);
+      border: 1px solid var(--crimson-border);
+      color: var(--crimson-light);
+      font-size: 0.875rem;
+      margin-block-start: 8px;
+    }
+    .cap-warn.visible { display: block; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-block-start: 18px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      inset-block-end: 24px;
+      inset-inline-start: 50%;
+      transform: translateX(50%) translateY(14px);
+      background-color: var(--bg-bevel);
+      border: 1px solid var(--bronze-border);
+      color: var(--text-bone);
+      padding: 12px 18px;
+      border-radius: 4px;
+      box-shadow: var(--shadow-forge);
+      font-size: 0.92rem;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 120;
+      max-width: min(92vw, 440px);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(50%) translateY(0); }
+    .toast.error { border-color: var(--crimson-border); }
+
+    /* Mobile Bottom Bar */
+    .mobile-bottom { display: none; }
+
+    @media (max-width: 860px) {
+      .asymmetric-grid { grid-template-columns: 1fr; }
+      .bundle-plates { grid-template-columns: 1fr; }
+      .settings-duo { grid-template-columns: 1fr; }
+      .spectrum-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 768px) {
+      .top-nav { display: none; }
+      .forge-main { padding-block-end: 90px; }
+
+      .mobile-bottom {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        inset-block-end: 0;
+        inset-inline: 0;
+        height: 66px;
+        background-color: var(--bg-plate);
+        border-block-start: 1px solid var(--seam-strong);
+        z-index: 50;
+      }
+
+      .mob-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 48px;
+        font-size: 0.8125rem;
+        color: var(--text-ash);
+      }
+
+      .mob-btn[aria-current="page"] {
+        color: var(--crimson-light);
+        font-weight: 600;
+      }
+
+      .toast { inset-block-end: 80px; }
+    }
+
+    @media (max-width: 480px) {
+      .heat-bars { gap: 6px; }
+      .plate, .spectrum-shell { padding: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Compact Top Forge Header -->
+  <header class="forge-header">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <div class="anvil-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 7v10l8 5 8-5V7l-8-5Z"/><path d="M12 22V12"/></svg>
+        </div>
+        <span class="brand-title">طيف الناشئ الدموي</span>
+      </div>
+
+      <nav class="top-nav" aria-label="التنقل الرئيسي">
+        <button type="button" class="top-tab" data-tab="sanctum" aria-current="page">المحراب</button>
+        <button type="button" class="top-tab" data-tab="shop">السوق</button>
+        <button type="button" class="top-tab" data-tab="ledger">السجل</button>
+        <button type="button" class="top-tab" data-tab="settings">الإعدادات</button>
+      </nav>
+
+      <div class="header-right">
+        <div class="balance-chip" aria-label="الأرصدة الحالية">
+          <span style="color:var(--bronze-bright);"><bdi dir="ltr" data-bind="stones">184</bdi> حجر</span>
+          <span style="color:var(--seam-strong);">|</span>
+          <span><bdi dir="ltr" data-bind="credits">4</bdi> تذاكر</span>
+        </div>
+
+        <button type="button" class="seclusion-pill" id="seclusionBtn">
+          <span class="ember-dot" aria-hidden="true"></span>
+          <span><bdi dir="ltr">Toggl</bdi></span>
+          <strong id="liveTimer"><bdi dir="ltr">00:47:18</bdi></strong>
+        </button>
+
+        <button type="button" class="forge-btn iron" id="openManualBtn">تسجيل يدوي</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="forge-main">
+    <!-- VIEW 1: SANCTUM -->
+    <section id="view-sanctum" class="view active" aria-label="المحراب">
+      <!-- Full-Width Interactive 8-Color Fledgling Spectrum Ascension Bar -->
+      <div class="spectrum-shell">
+        <div class="spectrum-head">
+          <h2 class="spectrum-title">شريط صعود طيف الناشئ (ثمانية أطوار معدنية)</h2>
+          <span class="muted" id="spectrumStatus">الطور الثامن مكتمل — رنين الأحمر الدموي عند عنق الزجاجة</span>
+        </div>
+
+        <div class="spectrum-bar" id="spectrumBar" role="tablist" aria-label="أطوار طيف الناشئ الثمانية">
+          <button type="button" class="spec-seg lit" data-tier="1" style="--seg-color: var(--spec-1);">
+            <span class="spec-swatch"></span><span>أحمر</span>
+          </button>
+          <button type="button" class="spec-seg lit" data-tier="2" style="--seg-color: var(--spec-2);">
+            <span class="spec-swatch"></span><span>برتقالي</span>
+          </button>
+          <button type="button" class="spec-seg lit" data-tier="3" style="--seg-color: var(--spec-3);">
+            <span class="spec-swatch"></span><span>أصفر</span>
+          </button>
+          <button type="button" class="spec-seg lit" data-tier="4" style="--seg-color: var(--spec-4);">
+            <span class="spec-swatch"></span><span>أخضر</span>
+          </button>
+          <button type="button" class="spec-seg lit" data-tier="5" style="--seg-color: var(--spec-5);">
+            <span class="spec-swatch"></span><span>أزرق</span>
+          </button>
+          <button type="button" class="spec-seg lit" data-tier="6" style="--seg-color: var(--spec-6);">
+            <span class="spec-swatch"></span><span>نيلي</span>
+          </button>
+          <button type="button" class="spec-seg lit" data-tier="7" style="--seg-color: var(--spec-7);">
+            <span class="spec-swatch"></span><span>بنفسجي</span>
+          </button>
+          <button type="button" class="spec-seg lit selected" data-tier="8" style="--seg-color: var(--spec-8);">
+            <span class="spec-swatch"></span><span>أحمر دموي</span>
+          </button>
+        </div>
+
+        <div class="spectrum-readout">
+          <span id="spectrumDetail">الطور <bdi dir="ltr">8/8</bdi> — الأحمر الدموي: ذروة التطريق قبل ولوج الكارثة العظمى <bdi dir="ltr">1</bdi> (بذرة العالم).</span>
+          <span class="badge crimson" id="spectrumBadge">عنق الزجاجة</span>
+        </div>
+      </div>
+
+      <!-- Asymmetric Forge Grid -->
+      <div class="asymmetric-grid">
+        <!-- Realm Chamber -->
+        <div class="plate crimson-edge" id="realmPlate">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <span class="muted" id="rankLabel">المرتبة <bdi dir="ltr">13</bdi> من <bdi dir="ltr">39</bdi></span>
+            <span class="badge crimson" id="bottleneckBadge">عنق الزجاجة</span>
+          </div>
+
+          <h1 class="realm-heading" id="realmAr">بناء الأساس</h1>
+          <div class="realm-sub" id="realmEn"><bdi dir="ltr">Foundation Building</bdi></div>
+
+          <div style="display:flex; justify-content:space-between; font-size:0.92rem;">
+            <span class="muted">طاقة السبيكة المتراكمة</span>
+            <strong id="qiFraction"><bdi dir="ltr">19,500 / 19,500 Qi</bdi></strong>
+          </div>
+          <div class="qi-meter-bar">
+            <div class="qi-meter-fill" id="qiFill" style="width: 100%;"></div>
+          </div>
+
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+            <button type="button" class="forge-btn crimson" id="openBtBtn">محاولة الاختراق</button>
+            <span class="muted" id="nextHint">التالي: الكارثة العظمى <bdi dir="ltr">1</bdi> — بذرة العالم</span>
+          </div>
+
+          <div class="dao-strip">
+            <div>
+              <span class="muted">قلب الداو (<bdi dir="ltr">7</bdi> أيام)</span>
+              <div style="font-weight:700; color:var(--text-bone);"><bdi dir="ltr">88%</bdi> · <span style="color:var(--bronze-bright);"><bdi dir="ltr">+15% Qi</bdi></span></div>
+            </div>
+            <div>
+              <span class="muted">الأحجار والتذاكر</span>
+              <div style="font-weight:700;"><span style="color:var(--bronze-bright);"><bdi dir="ltr" data-bind="stones">184</bdi> حجر</span> · <bdi dir="ltr" data-bind="credits">4</bdi> تذاكر</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kinetic Focus-Stamina Heat Gauge -->
+        <div class="plate heat-gauge">
+          <div style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <h2 style="font-size:1.1rem;">مقياس حرارة التحمل والتركيز (<bdi dir="ltr">4</bdi> ساعات)</h2>
+            <span class="muted">اليوم: <strong style="color:var(--text-bone);"><bdi dir="ltr" id="todayMins">137</bdi> دقيقة</strong></span>
+          </div>
+
+          <div class="heat-bars" id="heatBars">
+            <button type="button" class="heat-col done" data-stage="0">
+              <span class="heat-mult"><bdi dir="ltr">×0.7</bdi></span>
+              <span class="heat-pillar-wrap"><span class="heat-pillar" style="height: 24%;"></span></span>
+              <span class="heat-time"><bdi dir="ltr">30m</bdi></span>
+            </button>
+            <button type="button" class="heat-col done" data-stage="1">
+              <span class="heat-mult"><bdi dir="ltr">×1.0</bdi></span>
+              <span class="heat-pillar-wrap"><span class="heat-pillar" style="height: 40%;"></span></span>
+              <span class="heat-time"><bdi dir="ltr">60m</bdi></span>
+            </button>
+            <button type="button" class="heat-col active inspected" data-stage="2">
+              <span class="heat-mult"><bdi dir="ltr">×1.5</bdi></span>
+              <span class="heat-pillar-wrap"><span class="heat-pillar" style="height: 62%;"></span></span>
+              <span class="heat-time"><bdi dir="ltr">120m</bdi></span>
+            </button>
+            <button type="button" class="heat-col" data-stage="3">
+              <span class="heat-mult"><bdi dir="ltr">×2.2</bdi></span>
+              <span class="heat-pillar-wrap"><span class="heat-pillar" style="height: 82%;"></span></span>
+              <span class="heat-time"><bdi dir="ltr">180m</bdi></span>
+            </button>
+            <button type="button" class="heat-col" data-stage="4">
+              <span class="heat-mult"><bdi dir="ltr">×3.2</bdi></span>
+              <span class="heat-pillar-wrap"><span class="heat-pillar" style="height: 100%;"></span></span>
+              <span class="heat-time"><bdi dir="ltr">240m</bdi></span>
+            </button>
+          </div>
+
+          <div class="heat-footer">
+            <span id="heatDetail">الشريحة النشطة (<bdi dir="ltr">120m</bdi>): معامل هامشي <bdi dir="ltr">×1.5 Qi</bdi> — يتبقى <bdi dir="ltr">43</bdi> دقيقة لبلوغ <bdi dir="ltr">×2.2</bdi>.</span>
+            <span class="badge bronze"><bdi dir="ltr">×0.7 → ×3.2 Qi</bdi></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Seclusion Blocks -->
+      <div class="section-head">
+        <h2>كتل الخلوة اليوم</h2>
+        <span class="muted">جلسات الانقطاع المسجلة عبر <bdi dir="ltr">Toggl</bdi></span>
+      </div>
+      <div class="block-list" id="todayBlocks"></div>
+
+      <!-- Sync Bar -->
+      <div class="sync-bar" aria-label="شريط المزامنة">
+        <span><bdi dir="ltr">Toggl</bdi>: <strong style="color:var(--text-bone);"><bdi dir="ltr">6/12</bdi> طلب/ساعة</strong></span>
+        <span><bdi dir="ltr">Timestripe</bdi>: <strong style="color:var(--bronze-bright);">دنيا</strong></span>
+        <span>المحاسبة: <strong style="color:#6DD2AB;">متصل</strong></span>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SHOP -->
+    <section id="view-shop" class="view" aria-label="سوق الروح">
+      <div class="section-head">
+        <h1 style="font-size:1.55rem;">سوق الروح — ألواح الفصول</h1>
+        <span class="muted"><strong style="color:var(--bronze-bright);"><bdi dir="ltr" data-bind="stones">184</bdi> حجر</strong> · <strong style="color:var(--text-bone);"><bdi dir="ltr" data-bind="credits">4</bdi> تذاكر</strong></span>
+      </div>
+
+      <!-- Chapter 401 Gate -->
+      <div class="chapter-forge" id="chapterForge">
+        <div style="display:flex; align-items:flex-start; gap:12px;">
+          <div class="anvil-mark" id="chapterIcon" style="width:42px; height:42px;" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </div>
+          <div>
+            <h2 style="font-size:1.15rem;">محاكي الفانتازيا — الفصل <bdi dir="ltr">401</bdi></h2>
+            <p class="muted" id="chapterSub">مغلق بختم المسبك · يتطلب تذكرة فصل واحدة (<bdi dir="ltr">1 Credit</bdi>)</p>
+          </div>
+        </div>
+        <button type="button" class="forge-btn crimson" id="unlockChapterBtn">
+          فتح الفصل <bdi dir="ltr">401</bdi> (<bdi dir="ltr">-1</bdi> تذكرة)
+        </button>
+      </div>
+
+      <!-- Forged-Metal Shop Bundle Plates (1 / 5 / 10) -->
+      <div class="bundle-plates">
+        <article class="metal-plate">
+          <div>
+            <span class="badge iron" style="border:1px solid var(--seam-strong); color:var(--text-ash);">لوح فردي</span>
+            <h3 style="margin-block-start:10px;">باقة فصل واحد</h3>
+            <div class="plate-price"><bdi dir="ltr">12</bdi> حجر</div>
+            <p class="muted">تذكرة فصل واحدة (<bdi dir="ltr">+1 Credit</bdi>)</p>
+          </div>
+          <button type="button" class="forge-btn iron" data-buy="1" data-cost="12">طرق وشراء</button>
+        </article>
+
+        <article class="metal-plate primary-plate">
+          <div>
+            <span class="badge crimson">وفر <bdi dir="ltr">5</bdi> أحجار</span>
+            <h3 style="margin-block-start:10px;">باقة <bdi dir="ltr">5</bdi> فصول</h3>
+            <div class="plate-price"><bdi dir="ltr">55</bdi> حجر</div>
+            <p class="muted">خمس تذاكر فصول (<bdi dir="ltr">+5 Credits</bdi>) بسعر <bdi dir="ltr">11</bdi> حجراً</p>
+          </div>
+          <button type="button" class="forge-btn crimson" data-buy="5" data-cost="55">طرق وشراء</button>
+        </article>
+
+        <article class="metal-plate">
+          <div>
+            <span class="badge bronze">وفر <bdi dir="ltr">20</bdi> حجراً</span>
+            <h3 style="margin-block-start:10px;">باقة <bdi dir="ltr">10</bdi> فصول</h3>
+            <div class="plate-price"><bdi dir="ltr">100</bdi> حجر</div>
+            <p class="muted">عشر تذاكر فصول (<bdi dir="ltr">+10 Credits</bdi>) بسعر <bdi dir="ltr">10</bdi> أحجار</p>
+          </div>
+          <button type="button" class="forge-btn bronze" data-buy="10" data-cost="100">طرق وشراء</button>
+        </article>
+      </div>
+
+      <!-- Custom Reward -->
+      <div class="plate" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+        <div>
+          <h3 style="font-size:1.05rem;">مكافأة مخصصة — استراحة شاي ومباراة قصيرة</h3>
+          <p class="muted">صرف مباشر من الأحجار الروحية (<bdi dir="ltr">30</bdi> حجراً) دون مساس برصيد التذاكر</p>
+        </div>
+        <button type="button" class="forge-btn bronze" id="redeemCustomBtn">صرف المكافأة (<bdi dir="ltr">30</bdi> حجر)</button>
+      </div>
+    </section>
+
+    <!-- VIEW 3: LEDGER -->
+    <section id="view-ledger" class="view" aria-label="السجل">
+      <div class="section-head">
+        <h1 style="font-size:1.55rem;">سجل المسبك والمعاملات</h1>
+        <span class="muted">قيد موثق لكل جلسة خلوة وعملية صرف</span>
+      </div>
+
+      <div class="filter-bar">
+        <button type="button" class="chip-btn active" data-filter="all">الكل</button>
+        <button type="button" class="chip-btn" data-filter="seclusion">خلوة</button>
+        <button type="button" class="chip-btn" data-filter="shop">سوق</button>
+        <button type="button" class="chip-btn" data-filter="breakthrough">اختراق</button>
+      </div>
+
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>البيان</th>
+              <th>المصدر</th>
+              <th class="num-col"><bdi dir="ltr">Qi</bdi></th>
+              <th class="num-col">الأحجار / التذاكر</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SETTINGS -->
+    <section id="view-settings" class="view" aria-label="الإعدادات">
+      <div class="section-head">
+        <h1 style="font-size:1.55rem;">ضوابط المسبك والمحاسبة</h1>
+        <span class="muted">حماية الاتزان ومنع التحايل على القواعد</span>
+      </div>
+
+      <div class="settings-duo">
+        <div class="plate" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <div>
+            <h2 style="font-size:1rem;">حاجز التهدئة <bdi dir="ltr">24</bdi> ساعة</h2>
+            <p class="muted">تجميد أي تخفيف لقواعد الصقل أو السوق لمدة يوم كامل</p>
+          </div>
+          <label class="switch" aria-label="تفعيل حاجز التهدئة">
+            <input type="checkbox" checked id="cooldownToggle" />
+            <span class="switch-rail"><span class="switch-dot"></span></span>
+          </label>
+        </div>
+
+        <div class="plate">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <h2 style="font-size:1rem;">سقف الإدخال اليدوي <bdi dir="ltr">24</bdi> حجر/يوم</h2>
+              <p class="muted">المستهلك اليوم: <strong style="color:var(--bronze-bright);"><bdi dir="ltr" data-bind="manualUsed">8</bdi> / <bdi dir="ltr">24</bdi> حجر</strong></p>
+            </div>
+            <span class="badge bronze">متبقٍ <bdi dir="ltr" data-bind="manualRem">16</bdi></span>
+          </div>
+          <div class="cap-meter"><div class="cap-fill" id="capBarFill" style="width:33.3%;"></div></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>جدول أفعال المحاسبة اليومية</h2>
+        <span class="muted">تخصيص الأثر لكل فعل بين قلب الداو والموارد</span>
+      </div>
+
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>الفعل اليومي</th>
+              <th>نوع الأثر</th>
+              <th>العائد</th>
+              <th class="num-col">التفعيل</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>صلاة الفجر</td>
+              <td><span class="badge jade">قلب الداو فقط</span></td>
+              <td><bdi dir="ltr">+4%</bdi> ثبات</td>
+              <td class="num-col">
+                <label class="switch" aria-label="صلاة الفجر"><input type="checkbox" checked /><span class="switch-rail"><span class="switch-dot"></span></span></label>
+              </td>
+            </tr>
+            <tr>
+              <td>صلاة الظهر</td>
+              <td><span class="badge jade">قلب الداو فقط</span></td>
+              <td><bdi dir="ltr">+3%</bdi> ثبات</td>
+              <td class="num-col">
+                <label class="switch" aria-label="صلاة الظهر"><input type="checkbox" checked /><span class="switch-rail"><span class="switch-dot"></span></span></label>
+              </td>
+            </tr>
+            <tr>
+              <td>ورد القراءة اليومي</td>
+              <td><span class="badge bronze"><bdi dir="ltr">Qi</bdi> + أحجار</span></td>
+              <td><bdi dir="ltr">+45 Qi</bdi> · <bdi dir="ltr">+12</bdi> حجر</td>
+              <td class="num-col">
+                <label class="switch" aria-label="ورد القراءة"><input type="checkbox" checked /><span class="switch-rail"><span class="switch-dot"></span></span></label>
+              </td>
+            </tr>
+            <tr>
+              <td>أذكار الصباح والمساء</td>
+              <td><span class="badge jade">قلب الداو فقط</span></td>
+              <td><bdi dir="ltr">+2%</bdi> ثبات</td>
+              <td class="num-col">
+                <label class="switch" aria-label="الأذكار"><input type="checkbox" checked /><span class="switch-rail"><span class="switch-dot"></span></span></label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Bar -->
+  <nav class="mobile-bottom" aria-label="التنقل السفلي">
+    <button type="button" class="mob-btn" data-tab="sanctum" aria-current="page">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2 4 7v10l8 5 8-5V7l-8-5Z"/></svg>
+      <span>المحراب</span>
+    </button>
+    <button type="button" class="mob-btn" data-tab="shop">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+      <span>السوق</span>
+    </button>
+    <button type="button" class="mob-btn" data-tab="ledger">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+      <span>السجل</span>
+    </button>
+    <button type="button" class="mob-btn" data-tab="settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+
+  <!-- Breakthrough Modal -->
+  <div class="modal-backdrop" id="btModal" role="dialog" aria-modal="true" aria-labelledby="btTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="btTitle" style="font-size:1.35rem;">اختراق طيف الناشئ الدموي</h2>
+        <button type="button" class="close-icon" data-close aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p class="muted">
+        بلغت السبيكة ذروة الأحمر الدموي عند <bdi dir="ltr">19,500 / 19,500 Qi</bdi> مع استقرار قلب الداو بنسبة <bdi dir="ltr">88%</bdi>. تأكيد الاختراق يفتح المرتبة الرابعة عشرة.
+      </p>
+      <div class="modal-panel">
+        <div class="kv"><span class="muted">المرتبة الحالية</span><strong>بناء الأساس (<bdi dir="ltr">13 / 39</bdi>)</strong></div>
+        <div class="kv"><span class="muted">المرتبة التالية</span><strong style="color:var(--bronze-bright);">الكارثة العظمى <bdi dir="ltr">1</bdi> — بذرة العالم (<bdi dir="ltr">14 / 39</bdi>)</strong></div>
+        <div class="kv"><span class="muted">الطيف المكتمل</span><strong style="color:var(--crimson-light);">الأحمر الدموي (<bdi dir="ltr">8 / 8</bdi>)</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="forge-btn iron" data-close>تراجع</button>
+        <button type="button" class="forge-btn crimson" id="confirmBtBtn">تثبيت الاختراق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Quick Entry Modal -->
+  <div class="modal-backdrop" id="manualModal" role="dialog" aria-modal="true" aria-labelledby="manTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="manTitle" style="font-size:1.35rem;">تسجيل يدوي سريع</h2>
+        <button type="button" class="close-icon" data-close aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="manualForm">
+        <div class="field">
+          <label for="manualType">نوع الجلسة</label>
+          <select id="manualType">
+            <option value="deep">عمل عميق (×1.5)</option>
+            <option value="study">دراسة مركزة (×1.2)</option>
+            <option value="reading">ورد قراءة (×1.0)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="manualMins">المدة بالدقائق (<bdi dir="ltr">10</bdi> إلى <bdi dir="ltr">90</bdi>)</label>
+          <input id="manualMins" type="number" min="10" max="90" value="30" required />
+        </div>
+        <div class="modal-panel">
+          <div class="kv"><span class="muted">المتبقي من السقف اليومي</span><strong style="color:var(--bronze-bright);"><bdi dir="ltr" id="capRemView">16</bdi> / <bdi dir="ltr">24</bdi> حجر</strong></div>
+          <div class="kv"><span class="muted">الطاقة المقدرة</span><strong style="color:#6DD2AB;" id="qiView"><bdi dir="ltr">+68 Qi</bdi></strong></div>
+          <div class="kv"><span class="muted">الأحجار المحتسبة</span><strong style="color:var(--bronze-bright);" id="stoneView"><bdi dir="ltr">+12</bdi> حجر</strong></div>
+        </div>
+        <div class="cap-warn" id="capWarn">
+          تجاوزت الجلسة السقف اليومي للإدخال اليدوي (<bdi dir="ltr">24</bdi> حجر/يوم)؛ سيتم احتساب المتبقي فقط.
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="forge-btn iron" data-close>إلغاء</button>
+          <button type="submit" class="forge-btn crimson">اعتماد التسجيل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const spectrumInfo = {
+        1: "الطور 1/8 — الأحمر: إيقاد البذرة الأولى وكسر الخمول اليومي.",
+        2: "الطور 2/8 — البرتقالي: انتظام جلسات الإحماء وتراكم الدقائق المتصلة.",
+        3: "الطور 3/8 — الأصفر: ترسيخ وتيرة التركيز وتجاوز التشتت المبكر.",
+        4: "الطور 4/8 — الأخضر: اتزان المدار وتناغم العمل مع ثبات قلب الداو.",
+        5: "الطور 5/8 — الأزرق: صفاء الخلوة العميقة وارتفاع العائد الهامشي.",
+        6: "الطور 6/8 — النيلي: صلابة التحمل الممتد فوق حاجز الساعتين.",
+        7: "الطور 7/8 — البنفسجي: اكتمال صقل بناء الأساس واقتراب العتبة.",
+        8: "الطور 8/8 — الأحمر الدموي: ذروة التطريق قبل ولوج الكارثة العظمى 1 (بذرة العالم)."
+      };
+
+      const heatStages = [
+        "شريحة 30m: معامل هامشي ×0.7 Qi — إحماء المسبك وتهيئة التركيز.",
+        "شريحة 60m: معامل هامشي ×1.0 Qi — العائد القياسي بعد اجتياز الساعة الأولى.",
+        "الشريحة النشطة (120m): معامل هامشي ×1.5 Qi — يتبقى 43 دقيقة لبلوغ ×2.2.",
+        "شريحة 180m: معامل هامشي ×2.2 Qi — حرارة التطريق العميق للعمل المتواصل.",
+        "شريحة 240m: معامل هامشي ×3.2 Qi — ذروة التحمل اليومي وأعلى عائد طاقة."
+      ];
+
+      const state = {
+        rank: 13,
+        realmAr: "بناء الأساس",
+        realmEn: "Foundation Building",
+        qi: 19500,
+        qiMax: 19500,
+        bottleneck: true,
+        stones: 184,
+        credits: 4,
+        chapterUnlocked: false,
+        manualCapMax: 24,
+        manualCapUsed: 8,
+        todayMins: 137,
+        filter: "all",
+        timerSec: 47 * 60 + 18,
+        timerOn: true,
+        blocks: [
+          { title: "95 دقيقة متصلة", source: "Toggl · Deep Work ×1.5", note: "توقف 5 دقائق غير محسوب", qi: 278, stones: 136 },
+          { title: "42 دقيقة", source: "Study ×1.2", note: "جلسة استذكار مركزة", qi: 88, stones: 44 }
+        ],
+        ledger: [
+          { time: "14:20", label: "خلوة عمل عميق (95 دقيقة متصلة)", source: "Toggl", type: "seclusion", qi: "+278", res: "+136 حجر" },
+          { time: "11:05", label: "جلسة دراسة مركزة (42 دقيقة)", source: "Toggl", type: "seclusion", qi: "+88", res: "+44 حجر" },
+          { time: "08:40", label: "ورد القراءة اليومي (يدوي)", source: "المحاسبة", type: "seclusion", qi: "+35", res: "+8 حجر" },
+          { time: "أمس", label: "شراء باقة 5 فصول", source: "سوق الروح", type: "shop", qi: "—", res: "-55 حجر · +5 تذاكر" }
+        ]
+      };
+
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => Array.from(document.querySelectorAll(s));
+      const fmt = (n) => new Intl.NumberFormat("en-US").format(n);
+
+      let tId = null;
+      function toast(msg, err = false) {
+        const el = $("#toast");
+        el.textContent = msg;
+        el.classList.toggle("error", err);
+        el.classList.add("show");
+        clearTimeout(tId);
+        tId = setTimeout(() => el.classList.remove("show"), 3200);
+      }
+
+      function timeNow() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function render() {
+        $$('[data-bind="stones"]').forEach(el => el.textContent = fmt(state.stones));
+        $$('[data-bind="credits"]').forEach(el => el.textContent = fmt(state.credits));
+        $$('[data-bind="manualUsed"]').forEach(el => el.textContent = state.manualCapUsed);
+        $$('[data-bind="manualRem"]').forEach(el => el.textContent = Math.max(0, state.manualCapMax - state.manualCapUsed));
+        $("#capBarFill").style.width = Math.min(100, (state.manualCapUsed / state.manualCapMax) * 100) + "%";
+        $("#todayMins").textContent = state.todayMins;
+
+        // Realm
+        $("#rankLabel").innerHTML = `المرتبة <bdi dir="ltr">${state.rank}</bdi> من <bdi dir="ltr">39</bdi>`;
+        $("#realmAr").textContent = state.realmAr;
+        $("#realmEn").innerHTML = `<bdi dir="ltr">${state.realmEn}</bdi>`;
+        $("#qiFraction").innerHTML = `<bdi dir="ltr">${fmt(state.qi)} / ${fmt(state.qiMax)} Qi</bdi>`;
+        const pct = Math.min(100, (state.qi / state.qiMax) * 100);
+        const fill = $("#qiFill");
+        fill.style.width = pct + "%";
+        fill.classList.toggle("tempered", !state.bottleneck);
+
+        const btBtn = $("#openBtBtn");
+        const badge = $("#bottleneckBadge");
+        const specBadge = $("#spectrumBadge");
+        const specStatus = $("#spectrumStatus");
+        const plate = $("#realmPlate");
+
+        if (state.bottleneck) {
+          plate.classList.add("crimson-edge");
+          badge.className = "badge crimson";
+          badge.textContent = "عنق الزجاجة";
+          specBadge.className = "badge crimson";
+          specBadge.textContent = "عنق الزجاجة";
+          specStatus.textContent = "الطور الثامن مكتمل — رنين الأحمر الدموي عند عنق الزجاجة";
+          btBtn.disabled = false;
+          btBtn.className = "forge-btn crimson";
+          btBtn.textContent = "محاولة الاختراق";
+          $("#nextHint").innerHTML = 'التالي: الكارثة العظمى <bdi dir="ltr">1</bdi> — بذرة العالم';
+        } else {
+          plate.classList.remove("crimson-edge");
+          badge.className = "badge bronze";
+          badge.textContent = "بذرة العالم نشطة";
+          specBadge.className = "badge jade";
+          specBadge.textContent = "تم تجاوز الطيف";
+          specStatus.textContent = "اكتمل طيف الناشئ الدموي — دخلت مرحلة بذرة العالم";
+          btBtn.disabled = true;
+          btBtn.className = "forge-btn iron";
+          btBtn.textContent = "تم اختراق المرتبة";
+          $("#nextHint").innerHTML = 'الهدف الجديد: <bdi dir="ltr">26,000 Qi</bdi>';
+        }
+
+        // Today blocks
+        $("#todayBlocks").innerHTML = state.blocks.map(b => `
+          <div class="block-row">
+            <div>
+              <div style="font-weight:600;">${b.title} <span class="badge bronze" style="margin-inline-start:6px;"><bdi dir="ltr">${b.source}</bdi></span></div>
+              <div class="muted">${b.note}</div>
+            </div>
+            <div style="display:flex; gap:14px; font-weight:700; white-space:nowrap;">
+              <span style="color:#6DD2AB;"><bdi dir="ltr">+${fmt(b.qi)} Qi</bdi></span>
+              <span style="color:var(--bronze-bright);"><bdi dir="ltr">+${fmt(b.stones)}</bdi> حجر</span>
+            </div>
+          </div>
+        `).join("");
+
+        // Chapter 401
+        const cf = $("#chapterForge");
+        const cBtn = $("#unlockChapterBtn");
+        if (state.chapterUnlocked) {
+          cf.classList.add("unlocked");
+          $("#chapterSub").textContent = "مفتوح الآن للقراءة — تم الخصم وتوثيق الفتح";
+          cBtn.disabled = true;
+          cBtn.className = "forge-btn iron";
+          cBtn.textContent = "الفصل 401 مفتوح";
+          $("#chapterIcon").style.color = "#6DD2AB";
+          $("#chapterIcon").innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>';
+        } else {
+          cf.classList.remove("unlocked");
+          $("#chapterSub").innerHTML = 'مغلق بختم المسبك · يتطلب تذكرة فصل واحدة (<bdi dir="ltr">1 Credit</bdi>)';
+          cBtn.disabled = false;
+          cBtn.className = "forge-btn crimson";
+          cBtn.innerHTML = 'فتح الفصل <bdi dir="ltr">401</bdi> (<bdi dir="ltr">-1</bdi> تذكرة)';
+        }
+
+        // Ledger
+        const list = state.ledger.filter(r => state.filter === "all" || r.type === state.filter);
+        $("#ledgerBody").innerHTML = list.map(r => `
+          <tr>
+            <td><bdi dir="ltr">${r.time}</bdi></td>
+            <td>${r.label}</td>
+            <td><bdi dir="ltr">${r.source}</bdi></td>
+            <td class="num-col" style="color:${r.qi.startsWith('+') ? '#6DD2AB' : 'var(--text-ash)'};"><bdi dir="ltr">${r.qi}</bdi></td>
+            <td class="num-col" style="color:var(--bronze-bright);"><bdi dir="ltr">${r.res}</bdi></td>
+          </tr>
+        `).join("");
+      }
+
+      // Tabs
+      $$("[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const t = btn.dataset.tab;
+          $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + t));
+          $$("[data-tab]").forEach(b => {
+            if (b.dataset.tab === t) b.setAttribute("aria-current", "page");
+            else b.removeAttribute("aria-current");
+          });
+        });
+      });
+
+      // Interactive 8-Color Spectrum Bar
+      $$(".spec-seg").forEach(seg => {
+        seg.addEventListener("click", () => {
+          $$(".spec-seg").forEach(s => s.classList.remove("selected"));
+          seg.classList.add("selected");
+          const tier = Number(seg.dataset.tier);
+          $("#spectrumDetail").textContent = spectrumInfo[tier];
+        });
+      });
+
+      // Interactive Heat Gauge Stage Inspector
+      $$(".heat-col").forEach(col => {
+        col.addEventListener("click", () => {
+          $$(".heat-col").forEach(c => c.classList.remove("inspected"));
+          col.classList.add("inspected");
+          const idx = Number(col.dataset.stage);
+          $("#heatDetail").textContent = heatStages[idx];
+        });
+      });
+
+      // Live Timer
+      setInterval(() => {
+        if (!state.timerOn) return;
+        state.timerSec += 1;
+        const h = String(Math.floor(state.timerSec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((state.timerSec % 3600) / 60)).padStart(2, "0");
+        const s = String(state.timerSec % 60).padStart(2, "0");
+        $("#liveTimer").innerHTML = `<bdi dir="ltr">${h}:${m}:${s}</bdi>`;
+      }, 1000);
+
+      $("#seclusionBtn").addEventListener("click", () => {
+        state.timerOn = !state.timerOn;
+        $("#seclusionBtn").classList.toggle("paused", !state.timerOn);
+        toast(state.timerOn ? "استئناف عداد الخلوة النشطة" : "إيقاف مؤقت لعداد الخلوة");
+      });
+
+      // Modals
+      const closeAll = () => $$(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+      $$("[data-close]").forEach(b => b.addEventListener("click", closeAll));
+      $$(".modal-backdrop").forEach(bg => bg.addEventListener("click", e => { if (e.target === bg) closeAll(); }));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
+
+      // Breakthrough
+      $("#openBtBtn").addEventListener("click", () => {
+        if (state.bottleneck) $("#btModal").classList.add("open");
+      });
+      $("#confirmBtBtn").addEventListener("click", () => {
+        state.rank = 14;
+        state.realmAr = "الكارثة العظمى 1 — بذرة العالم";
+        state.realmEn = "Great Calamity I · World Seed";
+        state.qi = 120;
+        state.qiMax = 26000;
+        state.bottleneck = false;
+        state.ledger.unshift({
+          time: timeNow(),
+          label: "اختراق طيف الناشئ الدموي إلى الكارثة العظمى 1 — بذرة العالم",
+          source: "المحراب",
+          type: "breakthrough",
+          qi: "+120",
+          res: "المرتبة 14"
+        });
+        closeAll();
+        render();
+        toast("تم تثبيت الاختراق والدخول في الكارثة العظمى 1 — بذرة العالم");
+      });
+
+      // Shop Bundles & Chapter 401
+      $$("[data-buy]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const qty = Number(btn.dataset.buy);
+          const cost = Number(btn.dataset.cost);
+          if (state.stones < cost) {
+            toast("رصيد الأحجار الروحية غير كافٍ لهذه الباقة", true);
+            return;
+          }
+          state.stones -= cost;
+          state.credits += qty;
+          state.ledger.unshift({
+            time: timeNow(),
+            label: `شراء باقة ${qty} ${qty === 1 ? "فصل" : "فصول"}`,
+            source: "سوق الروح",
+            type: "shop",
+            qi: "—",
+            res: `-${cost} حجر · +${qty} تذاكر`
+          });
+          render();
+          toast(`تمت إضافة ${qty} ${qty === 1 ? "تذكرة فصل" : "تذاكر فصول"}`);
+        });
+      });
+
+      $("#unlockChapterBtn").addEventListener("click", () => {
+        if (state.chapterUnlocked) return;
+        if (state.credits < 1) {
+          toast("لا توجد تذاكر فصول متاحة؛ اشترِ باقة أولاً", true);
+          return;
+        }
+        state.credits -= 1;
+        state.chapterUnlocked = true;
+        state.ledger.unshift({
+          time: timeNow(),
+          label: "فتح الفصل 401 — محاكي الفانتازيا",
+          source: "سوق الروح",
+          type: "shop",
+          qi: "—",
+          res: "-1 تذكرة"
+        });
+        render();
+        toast("تم فتح الفصل 401 من محاكي الفانتازيا");
+      });
+
+      $("#redeemCustomBtn").addEventListener("click", () => {
+        if (state.stones < 30) {
+          toast("رصيد الأحجار غير كافٍ لصرف المكافأة (30 حجراً)", true);
+          return;
+        }
+        state.stones -= 30;
+        state.ledger.unshift({
+          time: timeNow(),
+          label: "صرف مكافأة مخصصة — استراحة شاي ومباراة قصيرة",
+          source: "سوق الروح",
+          type: "shop",
+          qi: "—",
+          res: "-30 حجر"
+        });
+        render();
+        toast("تم صرف المكافأة المخصصة وخصم 30 حجراً");
+      });
+
+      // Manual Quick Entry
+      function previewManual() {
+        const type = $("#manualType").value;
+        const mins = Math.max(10, Math.min(90, Number($("#manualMins").value) || 0));
+        const mult = { deep: 1.5, study: 1.2, reading: 1.0 }[type] || 1.0;
+        const rawQi = Math.round(mins * 1.5 * mult);
+        const rawStones = Math.round(mins * 0.45 * mult);
+        const rem = Math.max(0, state.manualCapMax - state.manualCapUsed);
+        const stones = Math.min(rawStones, rem);
+        $("#capRemView").textContent = rem;
+        $("#qiView").innerHTML = `<bdi dir="ltr">+${rawQi} Qi</bdi>`;
+        $("#stoneView").innerHTML = `<bdi dir="ltr">+${stones}</bdi> حجر`;
+        $("#capWarn").classList.toggle("visible", rawStones > rem);
+        return { type, mins, mult, rawQi, stones };
+      }
+
+      $("#openManualBtn").addEventListener("click", () => {
+        previewManual();
+        $("#manualModal").classList.add("open");
+      });
+      $("#manualType").addEventListener("change", previewManual);
+      $("#manualMins").addEventListener("input", previewManual);
+
+      $("#manualForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const { type, mins, mult, rawQi, stones } = previewManual();
+        const names = { deep: "عمل عميق (يدوي)", study: "دراسة مركزة (يدوي)", reading: "ورد قراءة (يدوي)" };
+        state.manualCapUsed = Math.min(state.manualCapMax, state.manualCapUsed + stones);
+        state.stones += stones;
+        state.todayMins += mins;
+        if (!state.bottleneck) state.qi = Math.min(state.qiMax, state.qi + rawQi);
+        state.blocks.unshift({
+          title: `${mins} دقيقة — ${names[type]}`,
+          source: `Manual ×${mult}`,
+          note: "خاضع لسقف الإدخال اليدوي 24 حجر/يوم",
+          qi: rawQi,
+          stones
+        });
+        state.ledger.unshift({
+          time: timeNow(),
+          label: `${names[type]} (${mins} دقيقة)`,
+          source: "تسجيل يدوي",
+          type: "seclusion",
+          qi: `+${rawQi}`,
+          res: `+${stones} حجر`
+        });
+        closeAll();
+        render();
+        toast(`تم تسجيل ${mins} دقيقة واحتساب ${stones} حجراً روحياً`);
+      });
+
+      // Filters
+      $$("[data-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.dataset.filter;
+          $$("[data-filter]").forEach(b => b.classList.toggle("active", b === btn));
+          render();
+        });
+      });
+
+      $("#cooldownToggle").addEventListener("change", (e) => {
+        toast(e.target.checked ? "حاجز التهدئة 24 ساعة مفعل" : "تم جدولة إيقاف الحاجز بعد 24 ساعة");
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
