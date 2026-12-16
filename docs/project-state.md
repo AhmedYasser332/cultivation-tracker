@@ -5,10 +5,10 @@
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
 - **Active Track:** `lane2-mohasba-deeds-ui-and-seclusion-clarity`
-- **Last Action:** User approved gate implement (approved) on lane2-mohasba-deeds-ui-and-seclusion-clarity; advanced to verify_archive.
+- **Last Action:** User approved gate verify_archive (approved) on lane2-mohasba-deeds-ui-and-seclusion-clarity; advanced to archived.
 
 ## Active Tracks
-- **`lane2-mohasba-deeds-ui-and-seclusion-clarity`** [lane2] — Fix Mohasba deed titles, period-grouped rules UI & Seclusion curve clarity *(active)* | Stage: `verify_archive` | Branch: `sfs/lane2/mohasba-deeds-ui-and-seclusion-clarity`
+- **`lane2-mohasba-deeds-ui-and-seclusion-clarity`** [lane2] — Fix Mohasba deed titles, period-grouped rules UI & Seclusion curve clarity *(active)* | Stage: `archived` | Branch: `sfs/lane2/mohasba-deeds-ui-and-seclusion-clarity`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
