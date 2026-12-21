@@ -1,0 +1,224 @@
+export type ThemeId =
+  | 'starlight-paper'
+  | 'jade-horizon'
+  | 'crimson-ink'
+  | 'amber-dusk'
+  | 'celadon-mist'
+  | 'obsidian-jade'
+  | 'midnight-astrum'
+  | 'crimson-forge'
+  | 'pine-monastery'
+  | 'monochrome-scroll'
+  | 'warm-parchment'
+  | 'frost-lotus';
+
+export type NaturalSoundId =
+  | 'water_drop'
+  | 'cave_drops'
+  | 'pebble_tap'
+  | 'soft_wood'
+  | 'paper_rustle'
+  | 'mountain_stream'
+  | 'rain_leaves';
+
+export type SeclusionContextRule = 'same_project' | 'any_eligible_project';
+
+export type TimestripeHorizon = 'day' | 'week' | 'month' | 'quarter' | 'year' | 'none';
+
+export type MohasbaActionMode = 'OFF' | 'DAO_HEART_ONLY' | 'QI_ONLY' | 'QI_AND_STONES';
+
+export type ConnectorSource = 'toggl' | 'timestripe' | 'mohasba';
+
+export type LedgerSource =
+  | 'toggl'
+  | 'timestripe'
+  | 'mohasba'
+  | 'manual'
+  | 'shop'
+  | 'novel_gate'
+  | 'quarantine';
+
+export type LedgerKind =
+  | 'earn'
+  | 'reconcile_delta'
+  | 'reconcile_reversal'
+  | 'manual_void'
+  | 'spend_stones'
+  | 'buy_bundle'
+  | 'unlock_chapter'
+  | 'redeem_custom';
+
+export type BundleId = 'pack_1' | 'pack_5' | 'pack_10';
+
+export type QuarantineStatus = 'pending' | 'approved' | 'capped' | 'dismissed';
+
+export type SyncRunStatus =
+  | 'running'
+  | 'ok'
+  | 'partial'
+  | 'error'
+  | 'skipped_budget'
+  | 'needs_reconnect';
+
+export type ApiErrorCode =
+  | 'UNAUTHORIZED'
+  | 'SESSION_REVOKED'
+  | 'CSRF_FORBIDDEN'
+  | 'RATE_LIMITED'
+  | 'VALIDATION_ERROR'
+  | 'RECONCILIATION_DEBT'
+  | 'INSUFFICIENT_FUNDS'
+  | 'INSUFFICIENT_QI'
+  | 'IDEMPOTENCY_KEY_REQUIRED'
+  | 'IDEMPOTENCY_KEY_REUSE_MISMATCH'
+  | 'SETTINGS_VERSION_CONFLICT'
+  | 'IMMUTABLE_GATE_FLAG'
+  | 'TOGGL_BUDGET_EXHAUSTED'
+  | 'COOLDOWN_ACTIVE'
+  | 'RANK_CONFLICT'
+  | 'DAO_HEART_TOO_LOW'
+  | 'MAX_REALM_REACHED'
+  | 'WORKSPACE_NOT_EMPTY'
+  | 'IMPORT_BLOCKED'
+  | 'ALREADY_VOIDED'
+  | 'QUARANTINE_CONFLICT'
+  | 'SYNC_IN_PROGRESS'
+  | 'TOGGL_SYNC_REQUIRED'
+  | 'GATE_UNAVAILABLE'
+  | 'NOT_FOUND'
+  | 'INTERNAL_ERROR';
+
+export interface SeclusionBracket {
+  start_min: number;
+  end_min: number | null;
+  mult: number;
+}
+
+export interface HorizonBonus {
+  qi: number;
+  stones: number;
+}
+
+export interface MohasbaActionRule {
+  mode: MohasbaActionMode;
+  base_qi: number;
+  base_stones: number;
+  dao_heart_enabled: boolean;
+}
+
+export interface SettingsConfig {
+  account: {
+    iana_timezone: string;
+    theme: ThemeId;
+    sound_enabled: boolean;
+    sound_id: NaturalSoundId;
+    sound_volume: number;
+    show_hijri_date: boolean;
+  };
+  toggl: {
+    enabled: boolean;
+    workspace_id: number | null;
+    poll_interval_minutes: number;
+    micro_break_grace_minutes: number;
+    context_rule: SeclusionContextRule;
+    quarantine_threshold_minutes: number;
+    stone_project_weight_cap: number;
+    project_weights: Record<string, number>;
+    qi_brackets: SeclusionBracket[];
+    stone_brackets: SeclusionBracket[];
+  };
+  timestripe: {
+    enabled: boolean;
+    space_ids: string[];
+    parse_timestripe_durations: boolean;
+    fallback_qi_per_min: number;
+    fallback_stones_per_min: number;
+    horizon_bonuses: Record<TimestripeHorizon, HorizonBonus>;
+  };
+  mohasba: {
+    enabled: boolean;
+    base_url: string;
+    dao_heart_floor: number;
+    max_dao_heart_bonus_pct: number;
+    action_rules: Record<string, MohasbaActionRule>;
+  };
+  manual: {
+    daily_stone_cap: number;
+  };
+  novel_gate: {
+    novel_slug: string;
+    grandfathered_until_chapter: number;
+    single_chapter_cost: number;
+    bundle_5_cost: number;
+    bundle_10_cost: number;
+  };
+  progression: {
+    realm_pacing_scale: number;
+    require_dao_heart_for_breakthrough: boolean;
+    min_breakthrough_dao_heart: number;
+  };
+}
+
+export interface RealmDefinition {
+  rank: number;
+  tier: string;
+  name_en: string;
+  name_ar: string;
+  base_qi_threshold: number;
+  lore_summary: string;
+  breakthrough_sign: string;
+}
+
+export interface ActiveSeclusionSnapshot {
+  toggl_entry_id: number;
+  workspace_id: number;
+  project_id: number | null;
+  project_name: string | null;
+  description: string;
+  start_at: string;
+}
+
+export interface AccountStateRow {
+  id: 1;
+  current_realm_rank: number;
+  cumulative_qi: number;
+  stone_balance: number;
+  credit_balance: number;
+  gate_initialized: boolean;
+  settings_version: number;
+  dao_heart_score: number;
+  dao_heart_bonus_pct: number;
+  dao_heart_computed_at: string | null;
+  toggl_baseline_connected_at: string | null;
+  toggl_cache_synced_at: string | null;
+  toggl_active_entry_json: ActiveSeclusionSnapshot | null;
+  timestripe_space_baselines: Record<string, string>;
+  mohasba_baseline_date: string | null;
+  updated_at: string;
+}
+
+export interface PendingSettingChangeRow {
+  setting_key: string;
+  proposed_value: unknown;
+  previous_value: unknown;
+  reason: string;
+  queued_at: string;
+  effective_at: string;
+}
+
+export interface SettingsVersionRow {
+  id: number;
+  version_num: number;
+  effective_from: string;
+  config_json: SettingsConfig;
+  change_summary: string | null;
+  created_at: string;
+}
+
+export interface BundleOffer {
+  id: BundleId;
+  credits: number;
+  cost_stones: number;
+  per_chapter_cost: number;
+  savings_pct: number;
+}
