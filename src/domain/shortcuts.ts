@@ -1,5 +1,7 @@
 export type ShortcutAction =
   | 'nav:sanctum'
+  | 'nav:inner-world'
+  | 'nav:sect'
   | 'nav:shop'
   | 'nav:ledger'
   | 'nav:settings'
@@ -23,6 +25,8 @@ export const DESKTOP_SHORTCUTS: readonly ShortcutDefinition[] = [
   { action: 'nav:shop', code: 'Digit2', displayKey: '2', label_ar: 'الانتقال إلى السوق' },
   { action: 'nav:ledger', code: 'Digit3', displayKey: '3', label_ar: 'الانتقال إلى السجل' },
   { action: 'nav:settings', code: 'Digit4', displayKey: '4', label_ar: 'الانتقال إلى الإعدادات' },
+  { action: 'nav:inner-world', code: 'Digit5', displayKey: '5', label_ar: 'الانتقال إلى العالم الداخلي' },
+  { action: 'nav:sect', code: 'Digit6', displayKey: '6', label_ar: 'الانتقال إلى قاعة الطائفة' },
   { action: 'open:manual', code: 'KeyM', displayKey: 'M', label_ar: 'فتح نافذة التسجيل اليدوي' },
   { action: 'action:sync', code: 'KeyS', displayKey: 'S', label_ar: 'تشغيل المزامنة الآن' },
   { action: 'open:themes', code: 'KeyT', displayKey: 'T', label_ar: 'فتح منتقي الثيمات (12)' },

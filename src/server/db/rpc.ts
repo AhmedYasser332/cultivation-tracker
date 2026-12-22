@@ -198,6 +198,38 @@ export const dbRpc = {
       ...(todayIso ? { p_today_iso: todayIso } : {}),
     }),
 
+  upgradeInnerWorldLandmark: (params: {
+    landmarkId: string;
+    todayIso: string;
+    idemKey: string;
+    route: string;
+    paramsHash: string;
+  }) =>
+    callRpc<RpcStatusBody>('rpc_upgrade_inner_world_landmark', {
+      p_landmark_id: params.landmarkId,
+      p_today_iso: params.todayIso,
+      p_idem_key: params.idemKey,
+      p_route: params.route,
+      p_params_hash: params.paramsHash,
+    }),
+
+  refineFoundation: (params: {
+    gate: 'fledgling' | 'immortal';
+    targetLevel: number;
+    todayIso: string;
+    idemKey: string;
+    route: string;
+    paramsHash: string;
+  }) =>
+    callRpc<RpcStatusBody>('rpc_refine_foundation', {
+      p_gate: params.gate,
+      p_target_level: params.targetLevel,
+      p_today_iso: params.todayIso,
+      p_idem_key: params.idemKey,
+      p_route: params.route,
+      p_params_hash: params.paramsHash,
+    }),
+
   claimSectMission: (params: {
     claimKey: string;
     periodType: 'daily' | 'weekly';

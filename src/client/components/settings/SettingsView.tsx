@@ -143,7 +143,7 @@ export function SettingsView() {
     searchQuery
   );
   const showWave1 = matchesArabicQuery(
-    'الطائفة المهام المحنة العقوبة الكسل الراحة الخزانة الحبوب الكنوز البخور الدرع الاكسير',
+    'الطائفة المهام المحنة العقوبة الكسل الراحة الخزانة الحبوب الكنوز البخور الدرع الاكسير سقف الوزن العالم الداخلي التأسيس الناشئ الخالد صقل',
     searchQuery
   );
   const showBackup = matchesArabicQuery(

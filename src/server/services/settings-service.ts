@@ -17,6 +17,11 @@ import { dbRpc } from '@/server/db/rpc';
 import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { validateSafeExternalUrl } from '@/server/security/crypto';
 import { evaluateSectSnapshotFromData } from '@/server/services/sect-service';
+import {
+  buildInnerWorldSnapshot,
+  loadInnerWorldStateRow,
+  resolveEffectiveMaxDaoHeartBonus,
+} from '@/server/services/inner-world-service';
 
 export async function promoteDuePendingIfNeeded(): Promise<void> {
   const db = getSupabaseAdmin();
@@ -151,6 +156,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     customRewardsRes,
     togglProjectsRes,
     mohasbaCatalogRes,
+    innerWorldRow,
   ] = await Promise.all([
     db.from('account_state').select('*').eq('id', 1).single(),
     getLatestSettingsVersion(),
@@ -163,6 +169,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     db.from('custom_rewards').select('*').eq('is_archived', false).order('created_at', { ascending: true }),
     db.from('toggl_projects').select('*').eq('active', true).order('name', { ascending: true }),
     db.from('mohasba_catalog_cache').select('*').eq('id', 1).maybeSingle(),
+    loadInnerWorldStateRow(),
   ]);
 
   if (acctRes.error || !acctRes.data) {
@@ -345,7 +352,19 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     incenseBonus: Number(accountState.dao_heart_incense_bonus ?? 0),
     incenseDate: accountState.dao_heart_incense_date ?? null,
     floorPct: settings.mohasba.dao_heart_floor,
-    maxBonusPct: settings.mohasba.max_dao_heart_bonus_pct,
+    maxBonusPct: resolveEffectiveMaxDaoHeartBonus(
+      settings.mohasba.max_dao_heart_bonus_pct,
+      innerWorldRow.landmarks_json
+    ),
+  });
+
+  const innerWorld = await buildInnerWorldSnapshot({
+    accountState,
+    innerWorldRow,
+    settings,
+    todayIso,
+    effectiveDaoHeartScore: effectiveDaoHeart.effectiveScorePct,
+    tribulationActiveToday: effectiveDaoHeart.activeDebuff > 0,
   });
 
   const activeEffects = normalizeActiveEffects(accountState.active_effects_json);
@@ -382,6 +401,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     claimedKeys,
     totalClaims: claimedKeys.size,
     bountyScrollActiveToday: hasBountyScrollToday,
+    landmarks: innerWorldRow.landmarks_json,
   });
 
   const pavilionCatalog = evaluatePavilionCatalog({
@@ -455,6 +475,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     },
     activeSeclusion: accountState.toggl_active_entry_json,
     pendingQuarantineCount: quarantineCountRes.count ?? 0,
+    innerWorld,
     sectSnapshot,
     pavilionCatalog,
     journeyHeatmap,

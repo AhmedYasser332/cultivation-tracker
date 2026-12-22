@@ -18,6 +18,10 @@ import {
 import { dbRpc } from '@/server/db/rpc';
 import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { safeConnectorFetch, validateSafeExternalUrl } from '@/server/security/crypto';
+import {
+  loadInnerWorldStateRow,
+  resolveEffectiveMaxDaoHeartBonus,
+} from '@/server/services/inner-world-service';
 import { promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 interface MohasbaBootstrapPayload {
@@ -164,13 +168,14 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
   }
 
   const db = getSupabaseAdmin();
-  const [acctRes, versionsAsc] = await Promise.all([
+  const [acctRes, versionsAsc, iwRow] = await Promise.all([
     db.from('account_state').select('*').eq('id', 1).single(),
     fetchAllTableRows<SettingsVersionRow & Record<string, unknown>>({
       table: 'settings_versions',
       select: '*',
       orderColumn: 'version_num',
     }),
+    loadInnerWorldStateRow(),
   ]);
 
   if (acctRes.error || !acctRes.data) {
@@ -253,7 +258,10 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
     dailyLogs,
     actionRules: cfg.mohasba.action_rules,
     floorPct: cfg.mohasba.dao_heart_floor,
-    maxBonusPct: cfg.mohasba.max_dao_heart_bonus_pct,
+    maxBonusPct: resolveEffectiveMaxDaoHeartBonus(
+      cfg.mohasba.max_dao_heart_bonus_pct,
+      iwRow.landmarks_json
+    ),
     fallbackTimezone: tz,
   });
 

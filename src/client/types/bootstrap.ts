@@ -4,6 +4,8 @@ import type {
   ActiveSeclusionSnapshot,
   BundleOffer,
   ConnectorSource,
+  InnerWorldLandmarksMap,
+  InnerWorldUnitMode,
   LedgerKind,
   LedgerSource,
   PendingSettingChangeRow,
@@ -15,11 +17,18 @@ import type {
 } from '@/domain/types';
 import type { EffectiveDaoHeartSnapshot } from '@/domain/dao-heart';
 import type { JourneyHeatmapDay, StaminaBadgeStatus } from '@/domain/gamification';
+import type {
+  CosmicMetricsBucket,
+  CultivatorCensusRow,
+  FoundationEligibilityResult,
+  InnerWorldPassives,
+  ThreePathEquilibrium,
+} from '@/domain/inner-world';
 import type { PavilionItemStatus } from '@/domain/pavilion';
 import type { RealmProgressSnapshot } from '@/domain/realms';
 import type { SectMissionEvaluation, SectRankProgress } from '@/domain/sect';
 
-export type AppTab = 'sanctum' | 'sect' | 'shop' | 'ledger' | 'settings';
+export type AppTab = 'sanctum' | 'inner-world' | 'sect' | 'shop' | 'ledger' | 'settings';
 export type AtlasState = 'expanded' | 'collapsed' | 'hidden';
 export type NavPosition = 'bottom' | 'top';
 
@@ -35,6 +44,9 @@ export interface SeclusionBlockRow {
   constituent_entry_ids: number[];
   dao_heart_bonus_pct?: number;
   qi_multiplier?: number;
+  inner_world_qi_bonus_pct?: number;
+  inner_world_stone_bonus_pct?: number;
+  elixir_qi_cap?: number | null;
   net_qi: number;
   net_stones: number;
   is_frozen: boolean;
@@ -53,7 +65,45 @@ export interface BreakthroughChronicleRow {
   dao_heart_at: number;
   longest_block_sec_at: number;
   days_since_prev: number | null;
+  metadata_json?: Record<string, unknown>;
   reached_at: string;
+}
+
+export interface InnerWorldUpgradeRow {
+  id: number;
+  action_kind: string;
+  target_key: string;
+  from_level: number;
+  to_level: number;
+  essence_cost: number;
+  created_at: string;
+}
+
+export interface InnerWorldSnapshot {
+  landmarks: InnerWorldLandmarksMap;
+  fledglingColorLevel: number | null;
+  immortalPotentialTier: number | null;
+  preferredUnitMode: InnerWorldUnitMode;
+  fledglingCeilingRank: number;
+  immortalCeilingRank: number;
+  foundationGatesEnabled: boolean;
+  refineCostPerDeltaFledgling: number;
+  refineCostPerDeltaImmortal: number;
+  primary: CosmicMetricsBucket;
+  cells: CosmicMetricsBucket & { awakened: number; ratioPct: number };
+  total: CosmicMetricsBucket;
+  passives: InnerWorldPassives;
+  equilibrium: ThreePathEquilibrium;
+  weather: {
+    id: 'tribulation' | 'radiant' | 'calm' | 'turbulent';
+    labelAr: string;
+    tone: 'jade' | 'gold' | 'danger';
+    descAr: string;
+  };
+  census: CultivatorCensusRow[];
+  totalCultivators: number;
+  eligibility: FoundationEligibilityResult;
+  recentUpgrades: InnerWorldUpgradeRow[];
 }
 
 export interface TribulationEvaluationRow {
@@ -235,6 +285,7 @@ export interface BootstrapSnapshot {
   staminaBadges?: StaminaBadgeStatus[];
   breakthroughChronicle?: BreakthroughChronicleRow[];
   tribulationStatus?: TribulationBootstrapStatus;
+  innerWorld?: InnerWorldSnapshot;
   novelGateQuickState: {
     novelSlug: string;
     grandfatheredUntil: number;

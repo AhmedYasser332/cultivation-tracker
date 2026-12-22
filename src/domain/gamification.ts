@@ -190,6 +190,9 @@ export function computeLiveSeclusionProgress(params: {
   stoneWeightCap: number;
   daoHeartBonusPct: number;
   qiMultiplier?: number;
+  elixirQiCap?: number;
+  innerWorldQiBonusPct?: number;
+  innerWorldStoneBonusPct?: number;
 }): LiveSeclusionProgress {
   const elapsedSeconds = Math.max(0, Math.floor(params.elapsedSeconds));
   const elapsedMinutes = elapsedSeconds / 60;
@@ -203,10 +206,19 @@ export function computeLiveSeclusionProgress(params: {
   const qiIntegral = evaluateBracketIntegral(elapsedMinutes, params.qiBrackets);
   const stIntegral = evaluateBracketIntegral(elapsedMinutes, params.stoneBrackets);
   const qiMult = params.qiMultiplier ?? 1;
-  const baseQi = params.projectWeight * BASE_QI_PER_MIN * qiIntegral * qiMult;
-  const estimatedQi = applyDaoHeartBonus(baseQi, params.daoHeartBonusPct);
+  const iwQiPct = Math.max(0, Number(params.innerWorldQiBonusPct ?? 0) || 0);
+  const iwStonePct = Math.max(0, Number(params.innerWorldStoneBonusPct ?? 0) || 0);
+  const baseQi = params.projectWeight * BASE_QI_PER_MIN * qiIntegral;
+  const normalQi = applyDaoHeartBonus(baseQi, params.daoHeartBonusPct + iwQiPct);
+  const elixirBonus =
+    qiMult > 1
+      ? Math.min(Math.max(0, Math.round(params.elixirQiCap ?? 250)), Math.round(normalQi * (qiMult - 1)))
+      : 0;
+  const estimatedQi = normalQi + elixirBonus;
   const stoneWeight = Math.min(params.projectWeight, params.stoneWeightCap);
-  const estimatedStones = Math.round(stoneWeight * BASE_STONES_PER_MIN * stIntegral);
+  const estimatedStones = Math.round(
+    stoneWeight * BASE_STONES_PER_MIN * stIntegral * (1 + iwStonePct / 100)
+  );
 
   const completedCheckpoints = SECLUSION_CHECKPOINTS_MIN.filter((cp) => elapsedSeconds >= cp * 60).length;
 

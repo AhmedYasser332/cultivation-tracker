@@ -1,9 +1,10 @@
 import { applyDaoHeartModifiers, formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { getIsoWeekBounds, evaluateSectMissions, resolveSectRank, type SectMissionEvaluation, type SectRankProgress } from '@/domain/sect';
-import type { AccountStateRow, SettingsConfig } from '@/domain/types';
+import type { AccountStateRow, InnerWorldLandmarksMap, SettingsConfig } from '@/domain/types';
 import { SectClaimMissionRequestSchema } from '@/domain/validation';
 import { dbRpc } from '@/server/db/rpc';
 import { getSupabaseAdmin } from '@/server/db/supabase';
+import { loadInnerWorldStateRow, resolveEffectiveMaxDaoHeartBonus } from '@/server/services/inner-world-service';
 import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 export interface SectEvaluationBundle {
@@ -24,6 +25,7 @@ export async function evaluateSectSnapshotFromData(params: {
   claimedKeys: ReadonlySet<string>;
   totalClaims: number;
   bountyScrollActiveToday: boolean;
+  landmarks?: InnerWorldLandmarksMap;
 }): Promise<SectEvaluationBundle> {
   const { settings, accountState, todayIso } = params;
   const effDh = applyDaoHeartModifiers({
@@ -34,13 +36,14 @@ export async function evaluateSectSnapshotFromData(params: {
     incenseBonus: Number(accountState.dao_heart_incense_bonus ?? 0),
     incenseDate: accountState.dao_heart_incense_date ?? null,
     floorPct: settings.mohasba.dao_heart_floor,
-    maxBonusPct: settings.mohasba.max_dao_heart_bonus_pct,
+    maxBonusPct: resolveEffectiveMaxDaoHeartBonus(settings.mohasba.max_dao_heart_bonus_pct, params.landmarks),
   });
 
   const weights = settings.toggl.project_weights ?? {};
+  const minHeavyWeight = settings.sect.heavy_project_min_weight ?? 2.0;
   const priorityProjectIds = new Set<number>(
     Object.entries(weights)
-      .filter(([, w]) => typeof w === 'number' && w >= 1.5)
+      .filter(([, w]) => typeof w === 'number' && w >= minHeavyWeight)
       .map(([pid]) => Number(pid))
       .filter((n) => Number.isFinite(n))
   );
@@ -92,9 +95,10 @@ export async function claimSectMission(
   await promoteDuePendingIfNeeded();
 
   const db = getSupabaseAdmin();
-  const [acctRes, latest] = await Promise.all([
+  const [acctRes, latest, iwRow] = await Promise.all([
     db.from('account_state').select('*').eq('id', 1).single(),
     getLatestSettingsVersion(),
+    loadInnerWorldStateRow(),
   ]);
   if (acctRes.error || !acctRes.data) {
     throw new Error(`Failed to load account_state: ${acctRes.error?.message}`);
@@ -171,6 +175,7 @@ export async function claimSectMission(
     claimedKeys,
     totalClaims: claimedKeys.size,
     bountyScrollActiveToday: (bountyRes.data?.length ?? 0) > 0,
+    landmarks: iwRow.landmarks_json,
   });
 
   const target = bundle.missions.find(

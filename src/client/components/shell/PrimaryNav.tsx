@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import {
   IconBook,
   IconCompass,
+  IconGlobe,
   IconScroll,
   IconShield,
   IconSliders,
@@ -13,6 +14,7 @@ import type { AppTab } from '@/client/types/bootstrap';
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: ReactNode }> = [
   { id: 'sanctum', label: 'المحراب', icon: <IconCompass size={17} /> },
+  { id: 'inner-world', label: 'العالم', icon: <IconGlobe size={17} /> },
   { id: 'sect', label: 'الطائفة', icon: <IconShield size={17} /> },
   { id: 'shop', label: 'المتجر', icon: <IconBook size={17} /> },
   { id: 'ledger', label: 'السجل', icon: <IconScroll size={17} /> },
@@ -79,7 +81,7 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
     >
       <nav
         aria-label="شريط التنقل السفلي"
-        className="pointer-events-auto flex w-full max-w-lg items-center justify-around gap-0.5 rounded-2xl border p-1.5 sm:gap-1"
+        className="pointer-events-auto flex w-full max-w-xl items-center justify-around gap-0.5 rounded-2xl border p-1 sm:gap-1 sm:p-1.5"
         style={{
           background: 'var(--surface-lift)',
           borderColor: 'var(--hairline-strong)',

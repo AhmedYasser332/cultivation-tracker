@@ -15,6 +15,8 @@ interface Props {
   daoHeartBonusPct: number;
   meridianElixirCharges: number;
   extendedSandglassToday: boolean;
+  innerWorldQiBonusPct?: number;
+  innerWorldStoneBonusPct?: number;
 }
 
 const CHECKPOINT_LABELS = ['30د', '1س', '1.5س', '2س', '2.5س', '3س', '3.5س', '4س'];
@@ -26,6 +28,8 @@ export function LiveSeclusionCard({
   daoHeartBonusPct,
   meridianElixirCharges,
   extendedSandglassToday,
+  innerWorldQiBonusPct = 0,
+  innerWorldStoneBonusPct = 0,
 }: Props) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -43,7 +47,8 @@ export function LiveSeclusionCard({
       : null;
 
   const weight = getProjectWeight(activeSeclusion.project_id, settings.toggl.project_weights);
-  const willUseElixir = meridianElixirCharges > 0 && elapsedSeconds >= 0;
+  const willUseElixir = meridianElixirCharges > 0 && elapsedSeconds >= 900;
+  const elixirQiCap = settings.pavilion.meridian_elixir_qi_cap ?? 250;
   const progress = computeLiveSeclusionProgress({
     elapsedSeconds,
     qiBrackets: settings.toggl.qi_brackets,
@@ -52,6 +57,9 @@ export function LiveSeclusionCard({
     stoneWeightCap: settings.toggl.stone_project_weight_cap,
     daoHeartBonusPct,
     qiMultiplier: willUseElixir ? 1.25 : 1,
+    elixirQiCap,
+    innerWorldQiBonusPct,
+    innerWorldStoneBonusPct,
   });
 
   const nextLabel =
@@ -102,7 +110,7 @@ export function LiveSeclusionCard({
                 style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}
               >
                 <IconSparkles size={12} />
-                <span>إكسير الميريديان ×1.25</span>
+                <span>إكسير الميريديان ×1.25 (سقف +{elixirQiCap} Qi)</span>
               </span>
             ) : null}
             {extendedSandglassToday ? (

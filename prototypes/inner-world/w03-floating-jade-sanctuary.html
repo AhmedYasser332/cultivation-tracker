@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الملاذ الطافي — جزيرة العالم الداخلي والـ 50 تريليون خلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Prototype 26 Dual-Tone Soul */
+      --sky-bg: #0A1311;
+      --sky-surface: #12211D;
+      --sky-border: rgba(206, 232, 223, 0.16);
+      --sky-ink: #EEF5F2;
+      --sky-muted: #98B5AC;
+      --sky-accent: #32BD8A;
+      --sky-gold: #E4BC63;
+      --mtn-1: #132420;
+      --mtn-2: #1E3831;
+
+      --canvas: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F2EFE8;
+      --hairline: #E2DDD2;
+      --hairline-strong: #C9C1B0;
+      --ink: #0E1614;
+      --ink-soft: #31413C;
+      --ink-muted: #566862;
+      --jade: #0F766E;
+      --jade-wash: #E6F4F2;
+      --gold: #8A6214;
+      --gold-wash: #FBF4E4;
+      --crimson: #B41E22;
+      --crimson-wash: #FDECEC;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    ::selection {
+      background: rgba(15, 118, 110, 0.22);
+      color: var(--ink);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      scrollbar-color: #B7B0A0 #F2EFE8;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: 0;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Upper Atmospheric Night Sky Stage */
+    .sky-band {
+      position: relative;
+      background: radial-gradient(circle at 50% 34%, #132823 0%, #0A1311 65%, #070E0C 100%);
+      color: var(--sky-ink);
+      overflow: hidden;
+    }
+
+    .sky-band.is-storm {
+      background: radial-gradient(circle at 50% 34%, #281419 0%, #110B0E 65%, #090608 100%);
+    }
+
+    #sky-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .sky-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1360px;
+      margin-inline: auto;
+      padding: 16px 16px 8px;
+    }
+
+    .sky-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block-end: 12px;
+      border-block-end: 1px solid var(--sky-border);
+    }
+
+    .sky-title {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-weight: 700;
+      font-size: clamp(24px, 3vw, 33px);
+      line-height: 1.3;
+      color: var(--sky-ink);
+    }
+
+    .sky-sub {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--sky-muted);
+    }
+
+    .sky-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sky-essence {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(228, 188, 99, 0.14);
+      border: 1px solid rgba(228, 188, 99, 0.38);
+      color: var(--sky-gold);
+      font-weight: 700;
+    }
+
+    .sky-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--sky-border);
+      background: var(--sky-surface);
+      color: var(--sky-ink);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .sky-btn:hover { border-color: var(--sky-accent); }
+
+    .sky-btn-gold {
+      background: rgba(228, 188, 99, 0.18);
+      border-color: rgba(228, 188, 99, 0.45);
+      color: var(--sky-gold);
+    }
+
+    /* Island Showcase Grid */
+    .island-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.75fr);
+      gap: 16px;
+      align-items: center;
+      padding-block: 10px 6px;
+    }
+
+    .island-canvas-box {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 360px;
+    }
+
+    .island-svg {
+      width: min(100%, 660px);
+      height: auto;
+      overflow: visible;
+    }
+
+    .svg-building {
+      cursor: pointer;
+      transition: filter 160ms ease;
+    }
+
+    .svg-building:hover,
+    .svg-building:focus-visible {
+      filter: drop-shadow(0 0 10px rgba(228, 188, 99, 0.72));
+      outline: none;
+    }
+
+    .svg-building.is-selected {
+      filter: drop-shadow(0 0 12px rgba(50, 189, 138, 0.85));
+    }
+
+    /* Selected Structure Dock in the Sky */
+    .island-dock {
+      background: rgba(14, 27, 24, 0.88);
+      border: 1px solid var(--sky-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dock-realm {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-block-end: 10px;
+      border-block-end: 1px solid var(--sky-border);
+    }
+
+    .dock-realm h2 {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: 24px;
+      line-height: 1.25;
+      color: var(--sky-ink);
+    }
+
+    .dock-weather {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--sky-accent);
+      font-weight: 600;
+    }
+
+    .dock-weather.is-danger { color: #FF949B; }
+    .dock-weather.is-gold { color: var(--sky-gold); }
+
+    .selected-building-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .selected-building-box h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sky-gold);
+    }
+
+    .selected-building-box p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--sky-muted);
+      line-height: 1.6;
+    }
+
+    .dock-upgrade-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--sky-accent);
+      background: var(--sky-accent);
+      color: #051A14;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dock-upgrade-btn:disabled {
+      background: rgba(152, 181, 172, 0.14);
+      border-color: var(--sky-border);
+      color: var(--sky-muted);
+      cursor: not-allowed;
+    }
+
+    .dock-hint {
+      font-size: 12.5px;
+      color: var(--sky-muted);
+    }
+
+    /* Horizon Mountain Bridge */
+    .horizon-svg {
+      display: block;
+      width: 100%;
+      height: 54px;
+      position: relative;
+      z-index: 2;
+      margin-block-end: -1px;
+    }
+
+    /* Lower Warm Rice-Paper Workspace */
+    .paper-deck {
+      max-width: 1360px;
+      margin-inline: auto;
+      padding: 20px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Controls Console on Paper */
+    .controls-paper {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-block-end: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .slider-wrap {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--jade);
+      cursor: pointer;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--jade);
+      color: #FFFFFF;
+    }
+
+    .paper-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .paper-btn:hover:not(:disabled) {
+      border-color: var(--jade);
+      background: var(--jade-wash);
+    }
+
+    .paper-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .paper-btn-jade {
+      background: var(--jade);
+      border-color: var(--jade);
+      color: #FFFFFF;
+    }
+
+    .paper-btn-jade:hover:not(:disabled) {
+      background: #0b5d57;
+      border-color: #0b5d57;
+      color: #FFFFFF;
+    }
+
+    .paper-btn-storm[aria-pressed="true"] {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #FFFFFF;
+    }
+
+    .preset-rail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--hairline);
+    }
+
+    .preset-pill {
+      min-height: 44px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-soft);
+      color: var(--ink-soft);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .preset-pill[aria-pressed="true"] {
+      background: var(--gold-wash);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Active Passives Strip */
+    .passives-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      margin-block-end: 20px;
+    }
+
+    .passive-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .passive-chip strong { color: var(--jade); }
+
+    /* Sections */
+    .section-block { margin-block-end: 22px; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .section-note {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Cosmic Ledger Grid */
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .ledger-cell {
+      background: var(--surface);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .ledger-label { font-size: 12.5px; color: var(--ink-muted); }
+    .ledger-val { font-size: 19px; font-weight: 700; color: var(--ink); word-break: break-word; }
+    .ledger-val.jade { color: var(--jade); }
+    .ledger-val.gold { color: var(--gold); }
+    .ledger-sub { font-size: 12px; color: var(--ink-muted); }
+
+    /* Lower Dual Grid */
+    .dual-deck {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .landmarks-list {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .lm-item {
+      padding: 14px 16px;
+      border-block-end: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .lm-item:last-child { border-block-end: 0; }
+    .lm-item.is-selected { background: var(--jade-wash); }
+
+    .lm-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .lm-name { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .lm-desc { margin: 2px 0 0; font-size: 13px; color: var(--ink-muted); }
+
+    .lm-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lm-bonus { font-size: 13px; color: var(--gold); font-weight: 600; }
+
+    .pips { display: inline-flex; gap: 4px; margin-block-start: 4px; }
+    .pip { width: 16px; height: 5px; border-radius: 999px; background: var(--hairline); }
+    .pip.on { background: var(--jade); }
+
+    /* Census Table */
+    .census-box {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .census-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface-soft);
+      border-block-end: 1px solid var(--hairline);
+      font-size: 13.5px;
+    }
+
+    .census-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .census-table th,
+    .census-table td {
+      padding: 10px 12px;
+      text-align: start;
+      border-block-end: 1px solid var(--hairline);
+      font-size: 13.5px;
+    }
+
+    .census-table th {
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: #F7F5EF;
+    }
+
+    .census-table th.num-col,
+    .census-table td.num-col {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .census-table tr.apex-row { background: var(--gold-wash); }
+    .census-table .active-col { color: var(--jade); font-weight: 700; }
+
+    .tier-badge {
+      display: inline-block;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 1020px) {
+      .island-stage,
+      .dual-deck,
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .sky-inner, .paper-deck { padding-inline: 12px; }
+      .island-canvas-box { min-height: 270px; }
+      .census-table thead { display: none; }
+      .census-table, .census-table tbody, .census-table tr, .census-table td { display: block; width: 100%; }
+      .census-table tr { padding: 10px 14px; border-block-end: 1px solid var(--hairline); }
+      .census-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 0;
+        border-block-end: 0;
+      }
+      .census-table td.num-col { text-align: start; }
+      .census-table td::before {
+        content: attr(data-label);
+        color: var(--ink-muted);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Upper Atmospheric Night Sky & Floating Jade Sanctuary -->
+  <section class="sky-band" id="sky-band" aria-label="جزيرة الملاذ اليشمي الطافي">
+    <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+    <div class="sky-inner">
+      <header class="sky-topbar">
+        <div>
+          <h1 class="sky-title">الملاذ الطافي — جزيرة العالم الداخلي</h1>
+          <p class="sky-sub">انقر على أي مبنى فوق الجزيرة لمعاينته وترقيته مباشرةً وشاهد نموّه الحي</p>
+        </div>
+        <div class="sky-actions">
+          <div class="sky-essence" aria-live="polite">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polygon points="12 2 19 9 12 22 5 9 12 2" />
+            </svg>
+            <span><span class="num" id="essence-val">420</span> جوهر عالم</span>
+          </div>
+          <button type="button" class="sky-btn sky-btn-gold" id="btn-add-essence">
+            <bdi dir="ltr">+250</bdi> جوهر (تجربة)
+          </button>
+        </div>
+      </header>
+
+      <div class="island-stage">
+        <div class="island-canvas-box">
+          <!-- Interactive Isometric Floating Jade Sanctuary Island SVG -->
+          <svg class="island-svg" id="island-svg" viewBox="0 0 680 390" role="img" aria-label="جزيرة يشم طافية تفاعلية تضم المعالم الستة للعالم الداخلي">
+            <defs>
+              <radialGradient id="islandMist" cx="50%" cy="68%" r="48%">
+                <stop offset="0%" stop-color="#32BD8A" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#0A1311" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="rockGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#29453E" />
+                <stop offset="55%" stop-color="#192D28" />
+                <stop offset="100%" stop-color="#0D1916" />
+              </linearGradient>
+              <linearGradient id="jadePlateau" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2A6D5E" />
+                <stop offset="55%" stop-color="#1A4D43" />
+                <stop offset="100%" stop-color="#123830" />
+              </linearGradient>
+              <linearGradient id="waterfall" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#9EF3E2" stop-opacity="0.82" />
+                <stop offset="100%" stop-color="#32BD8A" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <!-- Glow Halo Behind Island -->
+            <ellipse cx="340" cy="240" rx="280" ry="120" fill="url(#islandMist)" />
+
+            <!-- Cellular Star-Net Orbiting Moons (Structure #5: cellular_star_net) -->
+            <g class="svg-building" id="b-cellular_star_net" data-building="cellular_star_net" tabindex="0" role="button" aria-label="شبكة النجوم الخلوية"></g>
+
+            <!-- Floating Rock Underside & Jade Crystal Roots -->
+            <g id="island-base">
+              <path d="M120 228 L205 292 L265 278 L312 346 L355 296 L418 334 L468 272 L560 228 Z" fill="url(#rockGrad)" stroke="#3B685C" stroke-width="1.2" />
+              <path d="M175 244 L235 282 L265 274 L312 336 L336 286" fill="none" stroke="rgba(158, 243, 226, 0.25)" stroke-width="1.2" />
+              <!-- Jade stalactite crystals -->
+              <polygon points="248,284 256,312 264,280" fill="#32BD8A" opacity="0.72" />
+              <polygon points="396,294 405,326 413,290" fill="#32BD8A" opacity="0.65" />
+              <polygon points="310,330 316,360 324,328" fill="#E4BC63" opacity="0.75" />
+              <!-- Mist Waterfall -->
+              <path d="M276 246 C276 276, 282 308, 282 342 L294 342 C294 308, 290 276, 290 246 Z" fill="url(#waterfall)" />
+              <!-- Isometric Emerald Plateau -->
+              <ellipse cx="340" cy="226" rx="224" ry="56" fill="url(#jadePlateau)" stroke="#48A88D" stroke-width="1.6" />
+              <ellipse cx="340" cy="222" rx="188" ry="42" fill="#215B4E" opacity="0.75" />
+            </g>
+
+            <!-- Structure #4: Sanctuary Gardens (Foreground Terraces) -->
+            <g class="svg-building" id="b-sanctuary_gardens" data-building="sanctuary_gardens" tabindex="0" role="button" aria-label="جنائن الاستضافة والإسكان"></g>
+
+            <!-- Structure #3: Soul Anchor Pavilion (Left side) -->
+            <g class="svg-building" id="b-soul_anchor_pavilion" data-building="soul_anchor_pavilion" tabindex="0" role="button" aria-label="مرساة الروح"></g>
+
+            <!-- Structure #2: Astral Law Observatory (Right Peak) -->
+            <g class="svg-building" id="b-astral_law_observatory" data-building="astral_law_observatory" tabindex="0" role="button" aria-label="مرصد الأفلاك والقوانين"></g>
+
+            <!-- Structure #1: Spirit Vein Nexus & Spirit Tree (Centerpiece) -->
+            <g class="svg-building" id="b-spirit_vein_nexus" data-building="spirit_vein_nexus" tabindex="0" role="button" aria-label="عروق التشي وشجرة الروح"></g>
+
+            <!-- Structure #6: Law Equilibrium Dome (Protective Arch) -->
+            <g class="svg-building" id="b-law_equilibrium_dome" data-building="law_equilibrium_dome" tabindex="0" role="button" aria-label="قبة التوازن القانوني"></g>
+          </svg>
+        </div>
+
+        <!-- Selected Structure Live Inspector Dock -->
+        <aside class="island-dock" aria-label="بطاقة المبنى المختار على الجزيرة">
+          <div class="dock-realm">
+            <div>
+              <h2 id="sky-realm-name">التحول الملكي</h2>
+              <div style="font-size:13px;color:var(--sky-muted);" id="sky-realm-tier">العوالم الفانية · رتبة 7 من 39</div>
+            </div>
+            <span class="dock-weather" id="sky-weather">صفاء فلكي</span>
+          </div>
+
+          <div class="selected-building-box">
+            <h3 id="sel-b-name">عروق التشي وشجرة الروح</h3>
+            <div style="font-size:13px;color:var(--sky-accent);font-weight:700;" id="sel-b-lv"><bdi dir="ltr">Lv 2 / 5</bdi> · +0.5% تشي من الخلوات</div>
+            <p id="sel-b-desc">تضبط كثافة الطاقة وتُخصب بيئة العالم الأصلي لاستيطان المزيد من الصاقلين.</p>
+            <button type="button" class="dock-upgrade-btn" id="dock-upgrade-btn">ترقية الآن</button>
+          </div>
+
+          <div class="dock-hint">
+            الخلايا الموقظة: <strong class="num" style="color:var(--sky-ink);" id="sky-cells-stat">0 / 50 تريليون</strong>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Prototype 26 Mountain Silhouette Horizon Bridge -->
+    <svg class="horizon-svg" viewBox="0 0 1440 72" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 72 L0 42 L180 22 L390 48 L620 14 L880 46 L1120 18 L1310 42 L1440 28 L1440 72 Z" fill="var(--mtn-1)" />
+      <path d="M0 72 L0 54 L260 32 L510 56 L770 28 L1040 54 L1260 30 L1440 48 L1440 72 Z" fill="var(--mtn-2)" />
+      <path d="M0 72 L0 64 Q360 44 720 62 T1440 58 L1440 72 Z" fill="var(--canvas)" />
+    </svg>
+  </section>
+
+  <!-- Lower Warm Rice-Paper Workspace -->
+  <main class="paper-deck">
+    <!-- Interactive Controls Bar -->
+    <section class="controls-paper" aria-label="أدوات المحاكاة التفاعلية">
+      <div class="controls-row">
+        <div class="slider-field">
+          <div class="slider-head">
+            <label for="rank-slider">المرتبة الصاقلية (<bdi dir="ltr">1 → 39</bdi>)</label>
+            <span class="num" style="color:var(--gold);" id="rank-readout">7 · التحول الملكي</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="rank-slider" min="1" max="39" step="1" value="7" />
+          </div>
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-head">
+            <label for="dao-slider">قلب الداو (<bdi dir="ltr">30 → 100</bdi>)</label>
+            <span class="num" style="color:var(--jade);" id="dao-readout">81.68%</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="dao-slider" min="30" max="100" step="0.5" value="81.68" />
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <div class="seg-group" role="group" aria-label="نطاق العرض">
+            <button type="button" class="seg-btn" data-scope="total" aria-pressed="true">الإجمالي</button>
+            <button type="button" class="seg-btn" data-scope="primary" aria-pressed="false">العالم الأصلي</button>
+            <button type="button" class="seg-btn" data-scope="cells" aria-pressed="false">الـ 50 تريليون خلية</button>
+          </div>
+          <button type="button" class="paper-btn paper-btn-storm" id="btn-storm" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span>عاصفة المحنة</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-rail" id="preset-rail" aria-label="مراتب سريعة"></div>
+    </section>
+
+    <!-- Active Passives Summary -->
+    <section class="passives-bar" aria-label="ملخص المكافآت السلبية">
+      <strong style="color:var(--gold);font-size:14px;">المكافآت النشطة:</strong>
+      <span class="passive-chip">التشي <strong class="num"><bdi dir="ltr" id="p-qi">+1%</bdi></strong></span>
+      <span class="passive-chip">الأحجار الروحية <strong class="num"><bdi dir="ltr" id="p-stones">+0.5%</bdi></strong></span>
+      <span class="passive-chip">تخفيف المحنة <strong class="num"><bdi dir="ltr" id="p-trib">-3%</bdi></strong></span>
+      <span class="passive-chip">مساهمة الطائفة <strong class="num"><bdi dir="ltr" id="p-sect">+2%</bdi></strong></span>
+      <span class="passive-chip">جوهر العالم <strong class="num"><bdi dir="ltr" id="p-essence">+0%</bdi></strong></span>
+      <span class="passive-chip">سقف قلب الداو <strong class="num"><bdi dir="ltr" id="p-daocap">+0%</bdi></strong></span>
+    </section>
+
+    <!-- Cosmic Scale Ledger -->
+    <section class="section-block" aria-label="سجل الاتساع الكوني">
+      <div class="section-head">
+        <h2 class="section-title">سجل الاتساع الكوني والمستضافات</h2>
+        <span class="section-note" id="scope-note">النطاق النشط: الإجمالي</span>
+      </div>
+      <div class="ledger-grid" id="ledger-grid"></div>
+    </section>
+
+    <!-- Dual Paper Deck: 6 Landmarks + Cultivator Census -->
+    <section class="dual-deck">
+      <div class="section-block" aria-label="منشآت الجزيرة الست">
+        <div class="section-head">
+          <h2 class="section-title">منشآت الملاذ الست</h2>
+          <span class="section-note">كل ترقية تطور المبنى بصرياً فوق الجزيرة</span>
+        </div>
+        <div class="landmarks-list" id="landmarks-list"></div>
+      </div>
+
+      <div class="section-block" aria-label="تعداد الصاقلين">
+        <div class="section-head">
+          <h2 class="section-title">تعداد الصاقلين في عوالمك</h2>
+          <span class="section-note">تكاثر طبيعي واستيطان متوازن دون رتبتك</span>
+        </div>
+        <div class="census-box">
+          <div class="census-bar">
+            <span>إجمالي الصاقلين: <strong class="num" style="color:var(--jade);" id="census-total">0</strong></span>
+            <span>أعلى نابغة مستضاف: <strong style="color:var(--gold);" id="census-apex">—</strong></span>
+          </div>
+          <div id="census-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./shared-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const E = window.InnerWorldEngine;
+      const state = E.createDefaultState();
+      let selectedBuilding = 'spirit_vein_nexus';
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function fmtHtml(n) {
+        const s = E.formatArabicScale(n);
+        return s.includes('10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      function fmtCompactHtml(n) {
+        const s = E.formatCompact(n);
+        return s.includes('10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      // Render presets
+      const presetRail = document.getElementById('preset-rail');
+      presetRail.innerHTML = E.PRESET_RANKS.map(function (p) {
+        return '<button type="button" class="preset-pill" data-rank="' + p.rank + '" aria-pressed="' + (p.rank === state.rank) + '">' + p.label + '</button>';
+      }).join('');
+
+      presetRail.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('[data-rank]');
+        if (!btn) return;
+        state.rank = Number(btn.dataset.rank);
+        document.getElementById('rank-slider').value = String(state.rank);
+        render();
+      });
+
+      document.getElementById('rank-slider').addEventListener('input', function (ev) {
+        state.rank = Number(ev.target.value);
+        render();
+      });
+
+      document.getElementById('dao-slider').addEventListener('input', function (ev) {
+        state.daoHeart = Number(ev.target.value);
+        render();
+      });
+
+      document.getElementById('btn-storm').addEventListener('click', function () {
+        state.tribulationActive = !state.tribulationActive;
+        render();
+      });
+
+      document.getElementById('btn-add-essence').addEventListener('click', function () {
+        state.worldEssence += 250;
+        render();
+      });
+
+      document.querySelectorAll('[data-scope]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.scope = btn.dataset.scope;
+          render();
+        });
+      });
+
+      document.getElementById('dock-upgrade-btn').addEventListener('click', function () {
+        if (E.applyUpgrade(state, selectedBuilding)) render();
+      });
+
+      // Click / Keyboard on Island SVG Buildings
+      document.querySelectorAll('[data-building]').forEach(function (g) {
+        function pick() {
+          selectedBuilding = g.dataset.building;
+          render();
+        }
+        g.addEventListener('click', pick);
+        g.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            pick();
+          }
+        });
+      });
+
+      // Sky Canvas Stardust & Weather
+      const skyCanvas = document.getElementById('sky-canvas');
+      const sctx = skyCanvas.getContext('2d');
+      const skyStars = Array.from({ length: 80 }, function (_, i) {
+        return {
+          x: Math.abs(Math.sin(i * 63.1) * 43758 % 1),
+          y: Math.abs(Math.sin(i * 29.7) * 29183 % 1),
+          r: 0.7 + (i % 4) * 0.4,
+          p: i * 0.5
+        };
+      });
+
+      function resizeSky() {
+        const rect = skyCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        skyCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        skyCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawSky(ts) {
+        const rect = skyCanvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w <= 0 || h <= 0) return;
+        const t = reducedMotion ? 1 : ts * 0.001;
+        sctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < skyStars.length; i++) {
+          const st = skyStars[i];
+          const alpha = 0.25 + 0.65 * Math.abs(Math.sin(t * 0.9 + st.p));
+          sctx.fillStyle = state.tribulationActive
+            ? 'rgba(244, 150, 160, ' + (alpha * 0.55).toFixed(2) + ')'
+            : 'rgba(220, 245, 236, ' + (alpha * 0.72).toFixed(2) + ')';
+          sctx.beginPath();
+          sctx.arc(st.x * w, st.y * h * 0.85, st.r, 0, Math.PI * 2);
+          sctx.fill();
+        }
+
+        // Gentle jade-gold stardust drifting upward when Dao Heart >= 80
+        if (!state.tribulationActive && state.daoHeart >= 80) {
+          for (let j = 0; j < 18; j++) {
+            const px = ((j * 97 + t * 12) % w);
+            const py = h - ((j * 53 + t * 24) % (h * 0.85));
+            sctx.fillStyle = j % 2 === 0 ? 'rgba(228, 188, 99, 0.5)' : 'rgba(50, 189, 138, 0.45)';
+            sctx.beginPath();
+            sctx.arc(px, py, 1.8, 0, Math.PI * 2);
+            sctx.fill();
+          }
+        }
+
+        // Tribulation crimson lightning flashes
+        if (state.tribulationActive) {
+          sctx.strokeStyle = 'rgba(232, 90, 102, 0.45)';
+          sctx.lineWidth = 1.6;
+          for (let k = 0; k < 3; k++) {
+            const bx = w * (0.2 + k * 0.3) + Math.sin(t * 5 + k) * 20;
+            sctx.beginPath();
+            sctx.moveTo(bx, 0);
+            sctx.lineTo(bx - 16, h * 0.24);
+            sctx.lineTo(bx + 12, h * 0.44);
+            sctx.lineTo(bx - 8, h * 0.68);
+            sctx.stroke();
+          }
+        }
+
+        if (!reducedMotion) requestAnimationFrame(drawSky);
+      }
+
+      // Evolve all 6 Island SVG Structures dynamically based on levels & rank
+      function renderIslandStructures(sim) {
+        const lv = state.levels;
+
+        // 1. Spirit Vein Nexus (Center Spirit Tree)
+        const treeLv = lv.spirit_vein_nexus || 0;
+        const trunkH = 38 + treeLv * 11;
+        const canopyR = 28 + treeLv * 8;
+        let treeSvg = '';
+        treeSvg += '<path d="M332 222 C334 205, 336 ' + (222 - trunkH) + ', 338 ' + (222 - trunkH) + ' L346 ' + (222 - trunkH) + ' C348 ' + (222 - trunkH) + ', 350 205, 354 222 Z" fill="#6F5126" stroke="#A67F3C" stroke-width="1" />';
+        // Layered emerald & jade canopy
+        treeSvg += '<ellipse cx="342" cy="' + (214 - trunkH) + '" rx="' + (canopyR * 1.15) + '" ry="' + (canopyR * 0.72) + '" fill="#1C7C68" stroke="#48D4A6" stroke-width="1.2" />';
+        treeSvg += '<ellipse cx="322" cy="' + (206 - trunkH) + '" rx="' + (canopyR * 0.72) + '" ry="' + (canopyR * 0.5) + '" fill="#269A7E" opacity="0.9" />';
+        treeSvg += '<ellipse cx="362" cy="' + (204 - trunkH) + '" rx="' + (canopyR * 0.68) + '" ry="' + (canopyR * 0.48) + '" fill="#2FB694" opacity="0.88" />';
+        // Golden spirit blossoms per level
+        for (let b = 0; b < 3 + treeLv * 3; b++) {
+          const bx = 342 + Math.cos(b * 2.1) * (canopyR * 0.78);
+          const by = (208 - trunkH) + Math.sin(b * 1.7) * (canopyR * 0.44);
+          treeSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="2.6" fill="#E4BC63" />';
+        }
+        treeSvg += '<text x="342" y="244" text-anchor="middle" fill="#EEF5F2" font-size="11.5" font-weight="700">شجرة الروح (' + treeLv + ')</text>';
+        document.getElementById('b-spirit_vein_nexus').innerHTML = treeSvg;
+
+        // 2. Astral Law Observatory (Right Peak Tower)
+        const obsLv = lv.astral_law_observatory || 0;
+        let obsSvg = '';
+        const baseY = 212;
+        const tiers = Math.max(1, obsLv + 1);
+        for (let t = 0; t < tiers; t++) {
+          const ty = baseY - t * 15;
+          const tw = 46 - t * 5;
+          obsSvg += '<rect x="' + (476 - tw / 2) + '" y="' + (ty - 14) + '" width="' + tw + '" height="14" rx="2" fill="' + (t % 2 === 0 ? '#183834' : '#214A44') + '" stroke="#4CB9A5" stroke-width="1" />';
+          obsSvg += '<path d="M' + (476 - tw / 2 - 5) + ' ' + (ty - 13) + ' L476 ' + (ty - 20) + ' L' + (476 + tw / 2 + 5) + ' ' + (ty - 13) + ' Z" fill="#275B51" stroke="#E4BC63" stroke-width="0.9" />';
+        }
+        const topY = baseY - tiers * 15 - 10;
+        obsSvg += '<circle cx="476" cy="' + topY + '" r="' + (7 + obsLv * 1.5) + '" fill="none" stroke="#E4BC63" stroke-width="1.4" />';
+        if (obsLv >= 2) {
+          obsSvg += '<ellipse cx="476" cy="' + topY + '" rx="' + (15 + obsLv * 2) + '" ry="6" fill="none" stroke="#32BD8A" stroke-width="1.2" transform="rotate(-22 476 ' + topY + ')" />';
+        }
+        obsSvg += '<circle cx="476" cy="' + topY + '" r="3.5" fill="#FFF3CC" />';
+        obsSvg += '<text x="476" y="232" text-anchor="middle" fill="#EEF5F2" font-size="11.5" font-weight="700">مرصد الأفلاك (' + obsLv + ')</text>';
+        document.getElementById('b-astral_law_observatory').innerHTML = obsSvg;
+
+        // 3. Soul Anchor Pavilion (Left Tranquil Shrine)
+        const soulLv = lv.soul_anchor_pavilion || 0;
+        let soulSvg = '';
+        soulSvg += '<rect x="174" y="196" width="54" height="24" rx="3" fill="#17332F" stroke="#48A88D" stroke-width="1.1" />';
+        soulSvg += '<path d="M164 198 Q201 174 238 198 Z" fill="#23544B" stroke="#E4BC63" stroke-width="1.2" />';
+        if (soulLv >= 2) {
+          soulSvg += '<path d="M174 182 Q201 162 228 182 Z" fill="#2A6559" stroke="#E4BC63" stroke-width="1.1" />';
+        }
+        if (soulLv >= 4) {
+          soulSvg += '<circle cx="201" cy="154" r="7" fill="rgba(228,188,99,0.28)" stroke="#E4BC63" stroke-width="1.1" />';
+        }
+        // Glowing lanterns
+        const lanterns = Math.min(4, 1 + soulLv);
+        for (let ln = 0; ln < lanterns; ln++) {
+          const lx = 180 + ln * 14;
+          soulSvg += '<circle cx="' + lx + '" cy="208" r="3" fill="#F2C864" />';
+        }
+        soulSvg += '<text x="201" y="236" text-anchor="middle" fill="#EEF5F2" font-size="11.5" font-weight="700">مرساة الروح (' + soulLv + ')</text>';
+        document.getElementById('b-soul_anchor_pavilion').innerHTML = soulSvg;
+
+        // 4. Sanctuary Gardens (Foreground Terraces & Dwellings)
+        const gLv = lv.sanctuary_gardens || 0;
+        let gSvg = '';
+        gSvg += '<ellipse cx="272" cy="242" rx="44" ry="12" fill="#2B7A66" stroke="#53C6A4" stroke-width="1" />';
+        gSvg += '<ellipse cx="412" cy="242" rx="44" ry="12" fill="#2B7A66" stroke="#53C6A4" stroke-width="1" />';
+        const huts = Math.min(6, 1 + gLv);
+        for (let h = 0; h < huts; h++) {
+          const hx = h % 2 === 0 ? 252 + h * 11 : 388 + h * 10;
+          const hy = 234 + (h % 2) * 3;
+          gSvg += '<rect x="' + hx + '" y="' + hy + '" width="12" height="9" fill="#1C3D37" stroke="#E4BC63" stroke-width="0.8" />';
+          gSvg += '<polygon points="' + (hx - 2) + ',' + hy + ' ' + (hx + 6) + ',' + (hy - 6) + ' ' + (hx + 14) + ',' + hy + '" fill="#8A6214" />';
+          gSvg += '<circle cx="' + (hx + 6) + '" cy="' + (hy + 5) + '" r="1.8" fill="#FFF3C6" />';
+        }
+        gSvg += '<text x="412" y="266" text-anchor="middle" fill="#EEF5F2" font-size="11" font-weight="700">جنائن الاستضافة (' + gLv + ')</text>';
+        document.getElementById('b-sanctuary_gardens').innerHTML = gSvg;
+
+        // 5. Cellular Star-Net (Orbiting Cellular Star-Moons at Rank 13+)
+        const cellLv = lv.cellular_star_net || 0;
+        let cellSvg = '';
+        const unlocked = sim.rank >= 13;
+        cellSvg += '<ellipse cx="340" cy="186" rx="286" ry="96" fill="none" stroke="' + (unlocked ? '#32BD8A' : 'rgba(152,181,172,0.22)') + '" stroke-width="' + (unlocked ? 1.4 : 1) + '" stroke-dasharray="5 6" />';
+        const moons = unlocked ? Math.min(9, 4 + cellLv) : 3;
+        for (let m = 0; m < moons; m++) {
+          const ang = (m / moons) * Math.PI * 2 - 0.5;
+          const mx = 340 + Math.cos(ang) * 286;
+          const my = 186 + Math.sin(ang) * 96;
+          cellSvg += '<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="' + (unlocked ? (5.5 + cellLv * 0.7) : 3.5) + '" fill="' + (unlocked ? (m % 2 === 0 ? '#E4BC63' : '#32BD8A') : '#29453E') + '" stroke="' + (unlocked ? '#FFF5D1' : '#56786E') + '" stroke-width="1" />';
+        }
+        cellSvg += '<text x="580" y="106" text-anchor="middle" fill="' + (unlocked ? '#E4BC63' : '#98B5AC') + '" font-size="11.5" font-weight="700">الشبكة الخلوية (' + cellLv + ')</text>';
+        document.getElementById('b-cellular_star_net').innerHTML = cellSvg;
+
+        // 6. Law Equilibrium Dome (Protective Geodesic Arch)
+        const domeLv = lv.law_equilibrium_dome || 0;
+        let domeSvg = '';
+        const domeAlpha = domeLv > 0 ? (0.24 + domeLv * 0.12) : (sim.rank >= 9 ? 0.2 : 0.1);
+        const domeColor = state.tribulationActive ? '#E66773' : '#E4BC63';
+        domeSvg += '<path d="M126 220 A214 152 0 0 1 554 220" fill="none" stroke="' + domeColor + '" stroke-opacity="' + domeAlpha.toFixed(2) + '" stroke-width="' + (1.4 + domeLv * 0.4) + '" />';
+        if (domeLv >= 2) {
+          domeSvg += '<path d="M180 220 A160 144 0 0 1 500 220" fill="none" stroke="#32BD8A" stroke-opacity="0.38" stroke-width="1.1" stroke-dasharray="4 4" />';
+        }
+        domeSvg += '<text x="340" y="64" text-anchor="middle" fill="#E4BC63" font-size="11.5" font-weight="700">قبة التوازن (' + domeLv + ')</text>';
+        document.getElementById('b-law_equilibrium_dome').innerHTML = domeSvg;
+
+        // Highlight selected building group
+        document.querySelectorAll('[data-building]').forEach(function (el) {
+          el.classList.toggle('is-selected', el.dataset.building === selectedBuilding);
+        });
+      }
+
+      function render() {
+        const sim = E.computeSimulation(state);
+
+        document.getElementById('essence-val').textContent = state.worldEssence.toLocaleString('en-US');
+        document.getElementById('sky-realm-name').textContent = sim.realm.name;
+        document.getElementById('sky-realm-tier').textContent = sim.realm.tier + ' · رتبة ' + sim.rank + ' من 39';
+        document.getElementById('rank-readout').textContent = sim.rank + ' · ' + sim.realm.name;
+        document.getElementById('dao-readout').textContent = state.daoHeart.toFixed(2).replace(/\.00$/, '') + '%';
+        document.getElementById('btn-storm').setAttribute('aria-pressed', String(state.tribulationActive));
+        document.getElementById('sky-band').classList.toggle('is-storm', state.tribulationActive);
+
+        const wEl = document.getElementById('sky-weather');
+        wEl.textContent = sim.weather.label;
+        wEl.className = 'dock-weather' + (sim.weather.tone === 'danger' ? ' is-danger' : sim.weather.tone === 'gold' ? ' is-gold' : '');
+        document.getElementById('sky-cells-stat').innerHTML = fmtHtml(sim.cells.awakened) + ' / 50 تريليون';
+
+        // Selected Building Dock
+        const bDef = E.STRUCTURES.find(function (s) { return s.id === selectedBuilding; }) || E.STRUCTURES[0];
+        const bLv = state.levels[bDef.id] || 0;
+        const bCheck = E.canUpgrade(state, bDef.id);
+        document.getElementById('sel-b-name').textContent = bDef.name;
+        document.getElementById('sel-b-lv').innerHTML = '<bdi dir="ltr">Lv ' + bLv + ' / ' + bDef.maxLevel + '</bdi> · ' + bDef.bonusPerLevel;
+        document.getElementById('sel-b-desc').textContent = bDef.effectDesc;
+        const dBtn = document.getElementById('dock-upgrade-btn');
+        dBtn.disabled = !bCheck.ok;
+        dBtn.innerHTML = bLv >= bDef.maxLevel
+          ? 'بلغ المستوى الأقصى'
+          : (bCheck.ok ? 'ترقية ' + bDef.short + ' (<bdi dir="ltr">' + bCheck.cost + '</bdi> جوهر)' : bCheck.reason);
+
+        // Controls states
+        presetRail.querySelectorAll('[data-rank]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(Number(b.dataset.rank) === sim.rank));
+        });
+        document.querySelectorAll('[data-scope]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.scope === state.scope));
+        });
+
+        // Passives
+        document.getElementById('p-qi').textContent = '+' + sim.passives.qiBonusPct.toFixed(1).replace(/\.0$/, '') + '%';
+        document.getElementById('p-stones').textContent = '+' + sim.passives.stonesBonusPct.toFixed(1).replace(/\.0$/, '') + '%';
+        document.getElementById('p-trib').textContent = '-' + sim.passives.tribulationReliefPct + '%';
+        document.getElementById('p-sect').textContent = '+' + sim.passives.sectBonusPct + '%';
+        document.getElementById('p-essence').textContent = '+' + sim.passives.essenceBonusPct + '%';
+        document.getElementById('p-daocap').textContent = '+' + sim.passives.daoCapBonusPct + '%';
+
+        // Cosmic Ledger
+        const scopeLabel = state.scope === 'total' ? 'الإجمالي' : state.scope === 'primary' ? 'العالم الأصلي' : 'الـ 50 تريليون خلية';
+        document.getElementById('scope-note').textContent = 'النطاق النشط: ' + scopeLabel;
+        const m = sim.activeMetrics;
+        const items = [
+          { k: 'الكائنات الحية الواعية', v: fmtHtml(m.beings), s: 'استيطان وتكاثر طبيعي', c: 'jade' },
+          { k: 'الكواكب المسكونة', v: fmtHtml(m.planets), s: 'أراضٍ عامرة وآمنة', c: 'gold' },
+          { k: 'المنظومات النجمية', v: fmtHtml(m.starSystems), s: 'مدارات متناغمة', c: '' },
+          { k: 'المجرات', v: fmtHtml(m.galaxies), s: 'تجمعات فلكية', c: 'jade' },
+          { k: 'الأكوان', v: fmtHtml(m.universes), s: '1 مركزي + 9 تابعة', c: '' },
+          { k: 'المالتيفيرس', v: fmtHtml(m.multiverses), s: 'نطاقات متعددة', c: '' },
+          { k: 'الهايبر-فيرس', v: fmtHtml(m.hyperverses), s: 'طبقات عليا', c: '' },
+          { k: 'الأومني-فيرس', v: fmtHtml(m.omniverses), s: 'ثابت قانوني', c: 'gold' },
+          { k: 'الخلايا الموقظة', v: fmtHtml(sim.cells.awakened) + ' / 50 تريليون', s: sim.cells.ratioPct.toFixed(1) + '% موقَظة', c: 'jade' }
+        ];
+        document.getElementById('ledger-grid').innerHTML = items.map(function (it) {
+          return '<div class="ledger-cell"><span class="ledger-label">' + it.k + '</span><span class="ledger-val num ' + it.c + '">' + it.v + '</span><span class="ledger-sub">' + it.s + '</span></div>';
+        }).join('');
+
+        // Landmarks list on paper
+        document.getElementById('landmarks-list').innerHTML = E.STRUCTURES.map(function (st) {
+          const lv = state.levels[st.id] || 0;
+          const check = E.canUpgrade(state, st.id);
+          const pips = Array.from({ length: st.maxLevel }, function (_, idx) {
+            return '<span class="pip' + (idx < lv ? ' on' : '') + '"></span>';
+          }).join('');
+          const btnTxt = lv >= st.maxLevel ? 'المستوى الأقصى' : (check.ok ? 'ترقية (<bdi dir="ltr">' + check.cost + '</bdi> جوهر)' : check.reason);
+          return '<article class="lm-item' + (st.id === selectedBuilding ? ' is-selected' : '') + '" data-select-lm="' + st.id + '">' +
+            '<div class="lm-head">' +
+              '<div><h3 class="lm-name">' + st.name + '</h3><p class="lm-desc">' + st.effectDesc + '</p></div>' +
+              '<span class="num" style="color:var(--jade);font-weight:700;white-space:nowrap;"><bdi dir="ltr">Lv ' + lv + '/' + st.maxLevel + '</bdi></span>' +
+            '</div>' +
+            '<div class="lm-foot">' +
+              '<div><div class="pips" aria-hidden="true">' + pips + '</div><div class="lm-bonus">' + st.bonusPerLevel + ' · ' + st.capText + '</div></div>' +
+              '<button type="button" class="paper-btn ' + (check.ok ? 'paper-btn-jade' : '') + '" data-upgrade="' + st.id + '"' + (check.ok ? '' : ' disabled') + '>' + btnTxt + '</button>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+
+        // Census Table
+        document.getElementById('census-total').innerHTML = fmtHtml(sim.totalCultivators);
+        document.getElementById('census-apex').textContent = sim.apexCultivator ? sim.apexCultivator.name + ' (رتبة ' + sim.apexCultivator.rank + ')' : 'لا يوجد بعد';
+        const cWrap = document.getElementById('census-wrap');
+        if (sim.census.length === 0) {
+          cWrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--ink-muted);">يبدأ استيطان الصاقلين عند مرتبة تدمير الحياة (5) ويتسع في التحول الملكي (7).</div>';
+        } else {
+          const pA = state.scope === 'primary' ? ' active-col' : '';
+          const cA = state.scope === 'cells' ? ' active-col' : '';
+          const tA = state.scope === 'total' ? ' active-col' : '';
+          cWrap.innerHTML = '<table class="census-table"><thead><tr>' +
+            '<th>الرتبة</th><th>المرتبة</th><th>الطبقة</th>' +
+            '<th class="num-col' + pA + '">العالم الأصلي</th>' +
+            '<th class="num-col' + cA + '">الـ 50T خلية</th>' +
+            '<th class="num-col' + tA + '">الإجمالي</th>' +
+            '</tr></thead><tbody>' +
+            sim.census.map(function (row) {
+              return '<tr class="' + (row.isApex ? 'apex-row' : '') + '">' +
+                '<td data-label="الرتبة" class="num">' + row.rank + '</td>' +
+                '<td data-label="المرتبة"><strong>' + row.name + '</strong></td>' +
+                '<td data-label="الطبقة"><span class="tier-badge">' + row.tier + '</span></td>' +
+                '<td data-label="العالم الأصلي" class="num-col' + pA + '">' + fmtCompactHtml(row.primaryCount) + '</td>' +
+                '<td data-label="الـ 50T خلية" class="num-col' + cA + '">' + fmtCompactHtml(row.cellsCount) + '</td>' +
+                '<td data-label="الإجمالي" class="num-col' + tA + '">' + fmtCompactHtml(row.totalCount) + '</td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table>';
+        }
+
+        renderIslandStructures(sim);
+        if (reducedMotion) drawSky(0);
+      }
+
+      document.getElementById('landmarks-list').addEventListener('click', function (ev) {
+        const upg = ev.target.closest('[data-upgrade]');
+        if (upg) {
+          ev.stopPropagation();
+          selectedBuilding = upg.dataset.upgrade;
+          if (E.applyUpgrade(state, upg.dataset.upgrade)) render();
+          return;
+        }
+        const card = ev.target.closest('[data-select-lm]');
+        if (card) {
+          selectedBuilding = card.dataset.selectLm;
+          render();
+        }
+      });
+
+      window.addEventListener('resize', function () {
+        resizeSky();
+        if (reducedMotion) drawSky(0);
+      });
+
+      resizeSky();
+      render();
+      if (!reducedMotion) requestAnimationFrame(drawSky);
+    })();
+  </script>
+</body>
+</html>

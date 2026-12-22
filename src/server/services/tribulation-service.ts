@@ -143,8 +143,8 @@ export async function evaluateYesterdayTribulation(): Promise<TribulationRunOutc
     requiredMinutes: calc.requiredMinutes,
     actualMinutes: calc.actualMinutes,
     shortfallRatio: calc.shortfallRatio,
-    requestedQiPenalty: calc.qiPenalty,
-    requestedStonePenalty: calc.stonePenalty,
+    requestedQiPenalty: calc.rawQiPenalty ?? calc.qiPenalty,
+    requestedStonePenalty: calc.rawStonePenalty ?? calc.stonePenalty,
     daoHeartDebuff: calc.daoHeartDebuff,
     useWard: calc.wardApplied,
   });

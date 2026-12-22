@@ -22,6 +22,8 @@ export interface TribulationCalculationResult {
   wardApplied: boolean;
   qiPenalty: number;
   stonePenalty: number;
+  rawQiPenalty?: number;
+  rawStonePenalty?: number;
   daoHeartDebuff: number;
 }
 
@@ -137,6 +139,8 @@ export function evaluateTribulationDay(input: TribulationCalculationInput): Trib
     wardApplied,
     qiPenalty,
     stonePenalty,
+    rawQiPenalty: Math.max(0, rawQiPenalty),
+    rawStonePenalty: Math.max(0, rawStonePenalty),
     daoHeartDebuff,
   };
 }

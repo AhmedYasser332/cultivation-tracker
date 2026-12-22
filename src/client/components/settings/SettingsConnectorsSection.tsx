@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
-import { IconRefresh } from '@/client/components/icons';
+import { IconAlert, IconRefresh } from '@/client/components/icons';
 import { MohasbaDeedsAccordion } from '@/client/components/settings/MohasbaDeedsAccordion';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { SettingsConfig, TimestripeHorizon } from '@/domain/types';
@@ -349,9 +349,11 @@ export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
             <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
               الحالة:{' '}
               <strong>
-                {connMap.get('timestripe')?.masked_hint
-                  ? `متصل (${connMap.get('timestripe')?.masked_hint})`
-                  : 'غير مربوط'}
+                {connMap.get('timestripe')?.status === 'needs_reconnect'
+                  ? 'يحتاج إدخال مفتاح API من جديد'
+                  : connMap.get('timestripe')?.masked_hint
+                    ? `متصل (${connMap.get('timestripe')?.masked_hint})`
+                    : 'غير مربوط'}
               </strong>
             </p>
           </div>
@@ -370,6 +372,23 @@ export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
             />
           </label>
         </div>
+
+        {draft.timestripe.enabled && connMap.get('timestripe')?.status !== 'connected' ? (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+            style={{
+              background: 'var(--gold-wash)',
+              borderColor: 'var(--gold-border)',
+              color: 'var(--ink)',
+            }}
+          >
+            <IconAlert size={15} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
+            <span>
+              Timestripe مُفعّل حالياً ولكن لم يُحفظ مفتاح API صالح بعد — أدخل المفتاح واضغط «اختبار وحفظ المفتاح» لبدء قراءة أهداف Done تلقائياً.
+            </span>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
           <input

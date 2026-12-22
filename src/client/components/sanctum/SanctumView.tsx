@@ -218,6 +218,8 @@ export function SanctumView() {
           daoHeartBonusPct={effDhBonus}
           meridianElixirCharges={activeEffects?.meridian_elixir_charges ?? 0}
           extendedSandglassToday={Boolean(todayPavilionFlags?.hasExtendedSandglassToday)}
+          innerWorldQiBonusPct={data.innerWorld?.passives.totalQiBonusPct ?? 0}
+          innerWorldStoneBonusPct={data.innerWorld?.passives.totalStonesBonusPct ?? 0}
         />
       ) : null}
 

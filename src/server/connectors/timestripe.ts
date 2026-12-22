@@ -9,10 +9,45 @@ import { loadDecryptedConnectorSecret, saveEncryptedConnectorSecret } from '@/se
 import { dbRpc } from '@/server/db/rpc';
 import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { safeConnectorFetch } from '@/server/security/crypto';
+import {
+  loadInnerWorldStateRow,
+  resolveEffectiveMaxDaoHeartBonus,
+} from '@/server/services/inner-world-service';
 import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 const TIMESTRIPE_API_BASE = 'https://timestripe.com/api/v3';
 const MAX_PAGES_PER_SPACE = 20;
+
+/**
+ * Resolves a Timestripe pagination `next` cursor safely against `currentRequestUrl`.
+ * Supports relative & query-relative (`"?page=2"`) cursors and upgrades `http://timestripe.com`
+ * to `https://` strictly after validating hostname, port, userinfo, and `/api/v3/` pathname.
+ */
+export function resolveTimestripeNextUrl(
+  rawNext: string | null | undefined,
+  currentRequestUrl: string
+): string | null {
+  if (typeof rawNext !== 'string') return null;
+  const trimmed = rawNext.trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed, currentRequestUrl);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  if (parsed.hostname.toLowerCase() !== 'timestripe.com') return null;
+  if (parsed.port !== '' || parsed.username !== '' || parsed.password !== '') return null;
+  if (!parsed.pathname.startsWith('/api/v3/')) return null;
+
+  if (parsed.protocol === 'http:') {
+    parsed.protocol = 'https:';
+  }
+  return parsed.toString();
+}
 
 interface RawTimestripeSpace {
   id: string;
@@ -71,7 +106,7 @@ export async function testAndSaveTimestripeConnection(
 }
 
 export interface TimestripeSyncResult {
-  status: 'ok' | 'error';
+  status: 'ok' | 'error' | 'needs_reconnect';
   fetchedCount: number;
   qiDelta: number;
   stoneDelta: number;
@@ -85,13 +120,11 @@ export async function executeTimestripeSync(
 ): Promise<TimestripeSyncResult> {
   await promoteDuePendingIfNeeded();
 
-  const stored = await loadDecryptedConnectorSecret('timestripe');
-  if (!stored) return { status: 'ok', fetchedCount: 0, qiDelta: 0, stoneDelta: 0 };
-
   const db = getSupabaseAdmin();
-  const [acctRes, activeVersion] = await Promise.all([
+  const [acctRes, activeVersion, iwRow] = await Promise.all([
     db.from('account_state').select('*').eq('id', 1).single(),
     getLatestSettingsVersion(),
+    loadInnerWorldStateRow(),
   ]);
 
   if (acctRes.error || !acctRes.data) {
@@ -99,8 +132,21 @@ export async function executeTimestripeSync(
   }
 
   const cfg = activeVersion.config_json;
+  // Check enabled FIRST before inspecting secret so disabled connector never emits false needs_reconnect
   if (!cfg.timestripe.enabled) {
     return { status: 'ok', fetchedCount: 0, qiDelta: 0, stoneDelta: 0 };
+  }
+
+  const stored = await loadDecryptedConnectorSecret('timestripe');
+  if (!stored) {
+    return {
+      status: 'needs_reconnect',
+      fetchedCount: 0,
+      qiDelta: 0,
+      stoneDelta: 0,
+      errorCode: 'TIMESTRIPE_SECRET_MISSING',
+      errorMessage: 'مفتاح Timestripe غير محفوظ — أعد إدخال المفتاح في الإعدادات لتفعيل مزامنة الأهداف المنجزة',
+    };
   }
 
   let targetSpaceIds = cfg.timestripe.space_ids.filter((s) => s.trim().length > 0);
@@ -131,7 +177,8 @@ export async function executeTimestripeSync(
   let lastRenewMs = Date.now();
 
   for (const spaceId of targetSpaceIds) {
-    let nextUrl: string | null = `${TIMESTRIPE_API_BASE}/goals/?space_id=${encodeURIComponent(spaceId)}`;
+    let nextUrl: string | null =
+      `${TIMESTRIPE_API_BASE}/goals/?space_id=${encodeURIComponent(spaceId)}&checked=true&limit=100&sort=-modified_datetime`;
     let pages = 0;
 
     while (nextUrl && pages < MAX_PAGES_PER_SPACE) {
@@ -140,7 +187,8 @@ export async function executeTimestripeSync(
         lastRenewMs = Date.now();
       }
 
-      const res = await safeConnectorFetch(nextUrl, {
+      const currentUrl: string = nextUrl;
+      const res = await safeConnectorFetch(currentUrl, {
         method: 'GET',
         headers: { Authorization: `Bearer ${stored.secret}` },
       });
@@ -169,9 +217,7 @@ export async function executeTimestripeSync(
         });
       }
 
-      nextUrl = !Array.isArray(data) && typeof data.next === 'string' && data.next.startsWith(TIMESTRIPE_API_BASE)
-        ? data.next
-        : null;
+      nextUrl = !Array.isArray(data) ? resolveTimestripeNextUrl(data.next, currentUrl) : null;
       pages += 1;
     }
   }
@@ -233,7 +279,7 @@ export async function executeTimestripeSync(
     incenseBonus: Number(acctRes.data.dao_heart_incense_bonus ?? 0),
     incenseDate: acctRes.data.dao_heart_incense_date ?? null,
     floorPct: cfg.mohasba.dao_heart_floor,
-    maxBonusPct: cfg.mohasba.max_dao_heart_bonus_pct,
+    maxBonusPct: resolveEffectiveMaxDaoHeartBonus(cfg.mohasba.max_dao_heart_bonus_pct, iwRow.landmarks_json),
   });
 
   const plan = planTimestripeReconciliation({

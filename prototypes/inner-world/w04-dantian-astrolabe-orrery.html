@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الأسطرلاب الكوني للدانتيان — مرصد الأفلاك والأكوان التابعة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0907;
+      --bg-plate: #14100C;
+      --surface: #1C1712;
+      --surface-lift: #251E17;
+      --hairline: rgba(217, 170, 88, 0.2);
+      --hairline-strong: rgba(217, 170, 88, 0.44);
+      --ink: #F3EBD8;
+      --ink-soft: #D6CBB3;
+      --ink-muted: #A49782;
+      --brass: #D9AA58;
+      --brass-wash: rgba(217, 170, 88, 0.14);
+      --verdigris: #46B39D;
+      --verdigris-wash: rgba(70, 179, 157, 0.14);
+      --crimson: #D9534F;
+      --crimson-solid: #B5302D;
+      --radius: 12px;
+      --radius-sm: 8px;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+      font-style: normal;
+    }
+
+    ::selection {
+      background: rgba(217, 170, 88, 0.3);
+      color: var(--ink);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      scrollbar-color: #3D3123 #0F0C09;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: 0;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    .page {
+      max-width: 1380px;
+      margin-inline: auto;
+      padding: 16px 16px calc(38px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block-end: 14px;
+      border-block-end: 1px solid var(--hairline);
+      margin-block-end: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .astrolabe-emblem {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      color: var(--brass);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: clamp(24px, 3vw, 33px);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .essence-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--brass-wash);
+      border: 1px solid var(--hairline-strong);
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--brass);
+      background: var(--surface-lift);
+    }
+
+    .btn:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+    }
+
+    .btn-brass {
+      background: var(--brass);
+      border-color: var(--brass);
+      color: #16110A;
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      background: #e6bc70;
+      border-color: #e6bc70;
+      color: #16110A;
+    }
+
+    .btn-verdigris {
+      background: var(--verdigris);
+      border-color: var(--verdigris);
+      color: #061A16;
+    }
+
+    .btn-verdigris:hover:not(:disabled) {
+      background: #59c8b1;
+      border-color: #59c8b1;
+      color: #061A16;
+    }
+
+    .btn-storm[aria-pressed="true"] {
+      background: var(--crimson-solid);
+      border-color: var(--crimson);
+      color: #FFFFFF;
+    }
+
+    /* Main Mechanical Astrolabe Stage */
+    .orrery-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-block-end: 18px;
+    }
+
+    .orrery-frame {
+      position: relative;
+      min-height: 500px;
+      border-radius: var(--radius);
+      border: 1px solid var(--hairline-strong);
+      background: radial-gradient(circle at 50% 50%, #1B150E 0%, #0E0B08 62%, #080604 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .orrery-frame.is-storm {
+      border-color: rgba(217, 83, 79, 0.6);
+      background: radial-gradient(circle at 50% 50%, #241110 0%, #100908 62%, #080505 100%);
+    }
+
+    #orrery-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .orrery-top {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 18px 8px;
+    }
+
+    .orrery-realm {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .orrery-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .dial-wrap {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 12px 16px;
+      min-height: 360px;
+    }
+
+    .astrolabe-svg {
+      width: min(100%, 440px);
+      height: auto;
+      max-height: 410px;
+      overflow: visible;
+    }
+
+    .ring-hit {
+      cursor: pointer;
+      transition: stroke-opacity 150ms ease, stroke-width 150ms ease;
+    }
+
+    .ring-hit:hover,
+    .ring-hit:focus-visible {
+      stroke-opacity: 1 !important;
+      outline: none;
+    }
+
+    .orrery-ring-bar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px;
+      background: rgba(11, 9, 7, 0.86);
+      border-block-start: 1px solid var(--hairline);
+    }
+
+    .ring-btn {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ring-btn[aria-pressed="true"] {
+      background: var(--brass);
+      border-color: var(--brass);
+      color: #16110A;
+      font-weight: 700;
+    }
+
+    /* Astrolabe Reading Plate */
+    .reading-plate {
+      background: var(--bg-plate);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .plate-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-block-end: 10px;
+      border-block-end: 1px solid var(--hairline);
+    }
+
+    .plate-title {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: 22px;
+      color: var(--brass);
+    }
+
+    .plate-deg {
+      font-size: 13px;
+      color: var(--verdigris);
+      font-weight: 700;
+    }
+
+    .plate-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-soft);
+      line-height: 1.7;
+    }
+
+    .plate-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .p-stat {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      min-width: 0;
+    }
+
+    .p-stat-k { font-size: 12px; color: var(--ink-muted); display: block; }
+    .p-stat-v { font-size: 16.5px; font-weight: 700; color: var(--ink); word-break: break-word; }
+
+    .eq-gauge {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eq-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+    }
+
+    .track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(217, 170, 88, 0.14);
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 200ms ease;
+    }
+
+    /* Controls Bar */
+    .controls-panel {
+      background: var(--bg-plate);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-block-end: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .slider-wrap {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--verdigris);
+      color: #061A16;
+    }
+
+    .preset-rail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--hairline);
+    }
+
+    .preset-pill {
+      min-height: 44px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .preset-pill[aria-pressed="true"] {
+      background: var(--brass-wash);
+      border-color: var(--brass);
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    /* Active Passives */
+    .passives-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--bg-plate);
+      border: 1px solid var(--hairline);
+      margin-block-end: 20px;
+    }
+
+    .passive-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .passive-chip strong { color: var(--verdigris); }
+
+    /* Architectural Ledger */
+    .section-block { margin-block-end: 22px; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .section-note { font-size: 13.5px; color: var(--ink-muted); }
+
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .ledger-cell {
+      background: var(--bg-plate);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .ledger-k { font-size: 12.5px; color: var(--ink-muted); }
+    .ledger-v { font-size: 19px; font-weight: 700; color: var(--ink); word-break: break-word; }
+    .ledger-v.brass { color: var(--brass); }
+    .ledger-v.verdigris { color: var(--verdigris); }
+    .ledger-s { font-size: 12px; color: var(--ink-muted); }
+
+    /* Lower Dual Ledger */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .census-box {
+      background: var(--bg-plate);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .census-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-block-end: 1px solid var(--hairline);
+      font-size: 13.5px;
+    }
+
+    .census-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .census-table th,
+    .census-table td {
+      padding: 10px 12px;
+      text-align: start;
+      border-block-end: 1px solid var(--hairline);
+      font-size: 13.5px;
+    }
+
+    .census-table th {
+      color: var(--ink-muted);
+      font-weight: 700;
+      background: rgba(11, 9, 7, 0.55);
+    }
+
+    .census-table th.num-col,
+    .census-table td.num-col {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .census-table tr.apex-row { background: rgba(217, 170, 88, 0.1); }
+    .census-table .active-col { color: var(--verdigris); font-weight: 700; }
+
+    .tier-pill {
+      display: inline-block;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .landmarks-list {
+      background: var(--bg-plate);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .lm-row {
+      padding: 13px 15px;
+      border-block-end: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .lm-row:last-child { border-block-end: 0; }
+
+    .lm-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .lm-name { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .lm-desc { margin: 2px 0 0; font-size: 13px; color: var(--ink-muted); }
+
+    .lm-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lm-bonus { font-size: 13px; color: var(--brass); font-weight: 600; }
+
+    .pips { display: inline-flex; gap: 4px; margin-block-start: 4px; }
+    .pip { width: 15px; height: 5px; border-radius: 999px; background: rgba(217, 170, 88, 0.2); }
+    .pip.on { background: var(--verdigris); }
+
+    @media (max-width: 1040px) {
+      .orrery-stage,
+      .lower-grid,
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page { padding: 12px 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
+      .orrery-frame { min-height: 440px; }
+      .plate-stats { grid-template-columns: 1fr; }
+      .census-table thead { display: none; }
+      .census-table, .census-table tbody, .census-table tr, .census-table td { display: block; width: 100%; }
+      .census-table tr { padding: 10px 14px; border-block-end: 1px solid var(--hairline); }
+      .census-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 0;
+        border-block-end: 0;
+      }
+      .census-table td.num-col { text-align: start; }
+      .census-table td::before {
+        content: attr(data-label);
+        color: var(--ink-muted);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="brand">
+        <div class="astrolabe-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="9.5" />
+            <circle cx="12" cy="12" r="5.5" stroke-dasharray="2 2" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+          </svg>
+        </div>
+        <div>
+          <h1>الأسطرلاب الكوني للدانتيان</h1>
+          <p class="subtitle">مرصد نحاسي فلكي للعالم الأصلي والأكوان التسعة التابعة وكوكبة الـ 50 تريليون خلية</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="essence-pill" aria-live="polite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="12 2 19 9 12 22 5 9 12 2" />
+          </svg>
+          <span><span class="num" id="essence-val">420</span> جوهر عالم</span>
+        </div>
+        <button type="button" class="btn btn-brass" id="btn-add-essence">
+          <bdi dir="ltr">+250</bdi> جوهر (تجربة)
+        </button>
+      </div>
+    </header>
+
+    <!-- Mechanical Astrolabe Stage + Reading Plate -->
+    <section class="orrery-stage" aria-label="الأسطرلاب الفلكي التفاعلي">
+      <div class="orrery-frame" id="orrery-frame">
+        <canvas id="orrery-canvas" aria-hidden="true"></canvas>
+
+        <div class="orrery-top">
+          <div>
+            <h2 class="orrery-realm" id="orrery-realm-name">التحول الملكي</h2>
+            <div class="orrery-sub" id="orrery-realm-sub">العوالم الفانية · رتبة 7 من 39 · استقرار العالم الداخلي الأصلي</div>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:var(--verdigris);" id="orrery-weather">صفاء فلكي ونسيم يشمي</div>
+        </div>
+
+        <div class="dial-wrap">
+          <!-- Precision Brass Degree Dial (0-360) with Clickable Orbital Rings -->
+          <svg class="astrolabe-svg" viewBox="0 0 420 420" role="img" aria-label="قرص الأسطرلاب المدرج بالدرجات من 0 إلى 360 وحلقات المدارات القابلة للنقر">
+            <!-- Engraved Outer Brass Degree Ring (0-360) -->
+            <circle cx="210" cy="210" r="196" fill="none" stroke="#D9AA58" stroke-opacity="0.38" stroke-width="1.5" />
+            <circle cx="210" cy="210" r="184" fill="none" stroke="#D9AA58" stroke-opacity="0.22" stroke-width="1" />
+            <g id="degree-ticks"></g>
+
+            <!-- Clickable Outer Ring: 50T Cellular Constellation -->
+            <circle id="ring-cells" class="ring-hit" data-ring="cells" tabindex="0" role="button" aria-label="الحلقة الخارجية: كوكبة الـ 50 تريليون خلية"
+                    cx="210" cy="210" r="160" fill="none" stroke="#46B39D" stroke-opacity="0.45" stroke-width="12" stroke-dasharray="3 5" />
+
+            <!-- Clickable Middle Ring: 9 Satellite Universes (plot.md §5) -->
+            <circle id="ring-satellites" class="ring-hit" data-ring="satellites" tabindex="0" role="button" aria-label="المدارات التسعة: الأكوان التابعة"
+                    cx="210" cy="210" r="112" fill="none" stroke="#D9AA58" stroke-opacity="0.48" stroke-width="12" />
+
+            <!-- Clickable Golden Hub: Primary Inner World -->
+            <circle id="ring-primary" class="ring-hit" data-ring="primary" tabindex="0" role="button" aria-label="المركز الذهبي: العالم الداخلي الأصلي"
+                    cx="210" cy="210" r="54" fill="rgba(217, 170, 88, 0.1)" stroke="#D9AA58" stroke-opacity="0.88" stroke-width="3" />
+
+            <!-- Precision Crosshairs & Meridian Sightline -->
+            <line x1="210" y1="26" x2="210" y2="394" stroke="rgba(217,170,88,0.16)" stroke-width="1" />
+            <line x1="26" y1="210" x2="394" y2="210" stroke="rgba(217,170,88,0.16)" stroke-width="1" />
+
+            <!-- Cardinal Degree Markings -->
+            <text x="210" y="18" text-anchor="middle" fill="#D9AA58" font-size="11" font-weight="700">0°</text>
+            <text x="406" y="214" text-anchor="middle" fill="#D9AA58" font-size="11" font-weight="700">90°</text>
+            <text x="210" y="411" text-anchor="middle" fill="#D9AA58" font-size="11" font-weight="700">180°</text>
+            <text x="14" y="214" text-anchor="middle" fill="#D9AA58" font-size="11" font-weight="700">270°</text>
+          </svg>
+        </div>
+
+        <div class="orrery-ring-bar" role="group" aria-label="اختيار حلقة الأسطرلاب">
+          <button type="button" class="ring-btn" data-ring-btn="primary" aria-pressed="true">المركز: العالم الأصلي</button>
+          <button type="button" class="ring-btn" data-ring-btn="satellites" aria-pressed="false">الأكوان التسعة التابعة (1+9)</button>
+          <button type="button" class="ring-btn" data-ring-btn="cells" aria-pressed="false">كوكبة الـ 50 تريليون خلية</button>
+        </div>
+      </div>
+
+      <!-- Brass Engraved Reading Plate -->
+      <aside class="reading-plate" aria-label="لوح قراءة المدار المختار">
+        <div class="plate-head">
+          <h3 class="plate-title" id="plate-title">المركز الذهبي — العالم الأصلي</h3>
+          <span class="plate-deg num" id="plate-deg"><bdi dir="ltr">0° · محور التشي</bdi></span>
+        </div>
+
+        <p class="plate-desc" id="plate-desc">
+          يمثل المركز الذهبي للأسطرلاب العالم الداخلي الأصلي في الدانتيان؛ يستضيف الكائنات الواعية بتكاثر طبيعي ويحاكي القوانين العليا بتوازن دقيق.
+        </p>
+
+        <div class="plate-stats" id="plate-stats"></div>
+
+        <div class="eq-gauge">
+          <div class="eq-row">
+            <strong>اتزان المدارات الثلاثة</strong>
+            <span class="num" style="color:var(--verdigris);font-weight:700;" id="eq-pct">89%</span>
+          </div>
+          <div class="track"><div class="fill" id="eq-bar" style="width:89%;background:var(--verdigris);"></div></div>
+          <div class="eq-row" style="font-size:12.5px;color:var(--ink-muted);">
+            <span>التشي: <strong class="num" id="p-qi-s">50%</strong></span>
+            <span>الجسد: <strong class="num" id="p-body-s">33%</strong></span>
+            <span>الروح: <strong class="num" id="p-soul-s">72%</strong></span>
+          </div>
+        </div>
+
+        <div style="font-size:13px;color:var(--ink-muted);border-block-start:1px solid var(--hairline);padding-block-start:10px;" id="plate-weather-note">
+          قلب الداو مستقر؛ القوانين الداخلية متناغمة والتكاثر والتدريب في أبهى حال.
+        </div>
+      </aside>
+    </section>
+
+    <!-- Full Interactive Controls Bar -->
+    <section class="controls-panel" aria-label="أدوات المحاكاة">
+      <div class="controls-row">
+        <div class="slider-field">
+          <div class="slider-head">
+            <label for="rank-slider">المرتبة الصاقلية (<bdi dir="ltr">1 → 39</bdi>)</label>
+            <span class="num" style="color:var(--brass);" id="rank-readout">7 · التحول الملكي</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="rank-slider" min="1" max="39" step="1" value="7" />
+          </div>
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-head">
+            <label for="dao-slider">قلب الداو (<bdi dir="ltr">30 → 100</bdi>)</label>
+            <span class="num" style="color:var(--verdigris);" id="dao-readout">81.68%</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="dao-slider" min="30" max="100" step="0.5" value="81.68" />
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <div class="seg-group" role="group" aria-label="نطاق العرض">
+            <button type="button" class="seg-btn" data-scope="total" aria-pressed="true">الإجمالي</button>
+            <button type="button" class="seg-btn" data-scope="primary" aria-pressed="false">العالم الأصلي</button>
+            <button type="button" class="seg-btn" data-scope="cells" aria-pressed="false">الـ 50 تريليون خلية</button>
+          </div>
+          <button type="button" class="btn btn-storm" id="btn-storm" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span>عاصفة المحنة</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-rail" id="preset-rail" aria-label="مراتب سريعة"></div>
+    </section>
+
+    <!-- Live Active Passive Bonuses Bar -->
+    <section class="passives-bar" aria-label="المكافآت النشطة">
+      <strong style="color:var(--brass);font-size:14px;">المكافآت النشطة:</strong>
+      <span class="passive-chip">التشي <strong class="num"><bdi dir="ltr" id="p-qi">+1%</bdi></strong></span>
+      <span class="passive-chip">الأحجار الروحية <strong class="num"><bdi dir="ltr" id="p-stones">+0.5%</bdi></strong></span>
+      <span class="passive-chip">تخفيف المحنة <strong class="num"><bdi dir="ltr" id="p-trib">-3%</bdi></strong></span>
+      <span class="passive-chip">مساهمة الطائفة <strong class="num"><bdi dir="ltr" id="p-sect">+2%</bdi></strong></span>
+      <span class="passive-chip">جوهر العالم <strong class="num"><bdi dir="ltr" id="p-essence">+0%</bdi></strong></span>
+      <span class="passive-chip">سقف قلب الداو <strong class="num"><bdi dir="ltr" id="p-daocap">+0%</bdi></strong></span>
+    </section>
+
+    <!-- Cosmic Scale Architectural Ledger -->
+    <section class="section-block" aria-label="سجل المقاييس الكونية">
+      <div class="section-head">
+        <h2 class="section-title">سجل المقياس الكوني</h2>
+        <span class="section-note" id="scope-note">النطاق المعروض: الإجمالي</span>
+      </div>
+      <div class="ledger-grid" id="ledger-grid"></div>
+    </section>
+
+    <!-- Lower Dual Ledger: Cultivator Census + 6 Structures -->
+    <section class="lower-grid">
+      <div class="section-block" aria-label="تعداد الصاقلين">
+        <div class="section-head">
+          <h2 class="section-title">تعداد الصاقلين في عوالمك</h2>
+          <span class="section-note">توزيع هرمي للكائنات المتدربة في العالم الأصلي والخلايا</span>
+        </div>
+        <div class="census-box">
+          <div class="census-bar">
+            <span>إجمالي الصاقلين: <strong class="num" style="color:var(--verdigris);" id="census-total">0</strong></span>
+            <span>أعلى نابغة مستضاف: <strong style="color:var(--brass);" id="census-apex">—</strong></span>
+          </div>
+          <div id="census-wrap"></div>
+        </div>
+      </div>
+
+      <div class="section-block" aria-label="المنشآت الست القابلة للترقية">
+        <div class="section-head">
+          <h2 class="section-title">منشآت الدانتيان والأسطرلاب (6 معالم)</h2>
+          <span class="section-note">الترقيات ترفع سرعة وتناغم مدارات الأسطرلاب</span>
+        </div>
+        <div class="landmarks-list" id="landmarks-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./shared-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const E = window.InnerWorldEngine;
+      const state = E.createDefaultState();
+      let selectedRing = 'primary'; // 'primary' | 'satellites' | 'cells'
+      let latestSim = E.computeSimulation(state);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function fmtHtml(n) {
+        const s = E.formatArabicScale(n);
+        return s.includes('10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      function fmtCompactHtml(n) {
+        const s = E.formatCompact(n);
+        return s.includes('10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      // Generate 72 precision degree ticks on the brass astrolabe dial (every 5 degrees)
+      (function buildTicks() {
+        let out = '';
+        for (let deg = 0; deg < 360; deg += 5) {
+          const rad = (deg - 90) * Math.PI / 180;
+          const isMajor = deg % 30 === 0;
+          const r1 = isMajor ? 182 : 188;
+          const r2 = 196;
+          const x1 = 210 + Math.cos(rad) * r1;
+          const y1 = 210 + Math.sin(rad) * r1;
+          const x2 = 210 + Math.cos(rad) * r2;
+          const y2 = 210 + Math.sin(rad) * r2;
+          out += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#D9AA58" stroke-opacity="' + (isMajor ? '0.68' : '0.26') + '" stroke-width="' + (isMajor ? '1.5' : '0.9') + '" />';
+        }
+        document.getElementById('degree-ticks').innerHTML = out;
+      })();
+
+      // Presets
+      const presetRail = document.getElementById('preset-rail');
+      presetRail.innerHTML = E.PRESET_RANKS.map(function (p) {
+        return '<button type="button" class="preset-pill" data-rank="' + p.rank + '" aria-pressed="' + (p.rank === state.rank) + '">' + p.label + '</button>';
+      }).join('');
+
+      presetRail.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('[data-rank]');
+        if (!btn) return;
+        state.rank = Number(btn.dataset.rank);
+        document.getElementById('rank-slider').value = String(state.rank);
+        render();
+      });
+
+      document.getElementById('rank-slider').addEventListener('input', function (ev) {
+        state.rank = Number(ev.target.value);
+        render();
+      });
+
+      document.getElementById('dao-slider').addEventListener('input', function (ev) {
+        state.daoHeart = Number(ev.target.value);
+        render();
+      });
+
+      document.getElementById('btn-storm').addEventListener('click', function () {
+        state.tribulationActive = !state.tribulationActive;
+        render();
+      });
+
+      document.getElementById('btn-add-essence').addEventListener('click', function () {
+        state.worldEssence += 250;
+        render();
+      });
+
+      document.querySelectorAll('[data-scope]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.scope = btn.dataset.scope;
+          if (state.scope === 'primary') selectedRing = 'primary';
+          else if (state.scope === 'cells') selectedRing = 'cells';
+          render();
+        });
+      });
+
+      function selectRing(ring) {
+        selectedRing = ring;
+        if (ring === 'primary') state.scope = 'primary';
+        else if (ring === 'cells') state.scope = 'cells';
+        else state.scope = 'total';
+        render();
+      }
+
+      document.querySelectorAll('[data-ring]').forEach(function (el) {
+        el.addEventListener('click', function () { selectRing(el.dataset.ring); });
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            selectRing(el.dataset.ring);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-ring-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function () { selectRing(btn.dataset.ringBtn); });
+      });
+
+      // Live Mechanical Celestial Orrery Canvas
+      const canvas = document.getElementById('orrery-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawGear(cx, cy, r, teeth, rot, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < teeth; i++) {
+          const a1 = (i / teeth) * Math.PI * 2;
+          const a2 = ((i + 0.45) / teeth) * Math.PI * 2;
+          const a3 = ((i + 0.5) / teeth) * Math.PI * 2;
+          const a4 = ((i + 0.95) / teeth) * Math.PI * 2;
+          ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+          ctx.lineTo(Math.cos(a2) * (r + 5), Math.sin(a2) * (r + 5));
+          ctx.lineTo(Math.cos(a3) * (r + 5), Math.sin(a3) * (r + 5));
+          ctx.lineTo(Math.cos(a4) * r, Math.sin(a4) * r);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawOrrery(ts) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w <= 0 || h <= 0) return;
+
+        const t = reducedMotion ? 1.2 : ts * 0.001;
+        ctx.clearRect(0, 0, w, h);
+
+        const sim = latestSim;
+        // Center aligned with the SVG dial area
+        const dialEl = document.querySelector('.astrolabe-svg');
+        const dialRect = dialEl.getBoundingClientRect();
+        const frameRect = canvas.parentElement.getBoundingClientRect();
+        const cx = (dialRect.left - frameRect.left) + dialRect.width * 0.5;
+        const cy = (dialRect.top - frameRect.top) + dialRect.height * 0.5;
+        const scale = dialRect.width / 420;
+
+        const speedMult = (1 + (state.levels.astral_law_observatory || 0) * 0.14) * (state.tribulationActive ? 2.1 : 1);
+
+        // Background engraved brass gears
+        drawGear(cx, cy, 134 * scale, 36, t * 0.08 * speedMult, 'rgba(217, 170, 88, 0.14)');
+        drawGear(cx, cy, 78 * scale, 24, -t * 0.15 * speedMult, 'rgba(70, 179, 157, 0.18)');
+
+        // Outer Cellular Constellation Ring (50 Trillion Cells)
+        const outerR = 160 * scale;
+        const nodeCount = 36;
+        const litRatio = sim.rank < 13 ? 0 : Math.max(0.18, sim.cells.ratioPct / 100);
+        const litNodes = Math.round(nodeCount * litRatio);
+        for (let i = 0; i < nodeCount; i++) {
+          const ang = (i / nodeCount) * Math.PI * 2 + t * 0.06 * speedMult;
+          const px = cx + Math.cos(ang) * outerR;
+          const py = cy + Math.sin(ang) * outerR;
+          const isLit = i < litNodes;
+          ctx.fillStyle = isLit
+            ? (state.tribulationActive ? '#E66863' : '#46B39D')
+            : 'rgba(217, 170, 88, 0.18)';
+          ctx.beginPath();
+          ctx.arc(px, py, isLit ? (3.2 * scale) : (1.6 * scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Middle Ring: 9 Orbiting Satellite Universes (plot.md §5)
+        const midR = 112 * scale;
+        const litSatellites = sim.rank >= 19 ? 9 : sim.rank >= 9 ? Math.min(9, sim.rank - 8) : 0;
+        for (let k = 0; k < 9; k++) {
+          const ang = (k / 9) * Math.PI * 2 + t * (0.22 + (k % 3) * 0.04) * speedMult;
+          const sx = cx + Math.cos(ang) * midR;
+          const sy = cy + Math.sin(ang) * midR;
+          const isLit = k < litSatellites;
+
+          // Mechanical brass arm from hub to satellite
+          ctx.strokeStyle = isLit ? 'rgba(217, 170, 88, 0.3)' : 'rgba(217, 170, 88, 0.1)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+
+          // Epicycle brass ring around satellite
+          ctx.strokeStyle = isLit ? 'rgba(70, 179, 157, 0.55)' : 'rgba(164, 151, 130, 0.18)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 10 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Satellite sphere
+          ctx.fillStyle = isLit
+            ? (sim.rank >= 23 && k === 0 ? sim.spectrum.hex : (k % 2 === 0 ? '#D9AA58' : '#46B39D'))
+            : '#342B22';
+          ctx.beginPath();
+          ctx.arc(sx, sy, (isLit ? 5.6 : 3.5) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Golden Hub: Primary Inner World
+        const hubR = 46 * scale;
+        const hubGrad = ctx.createRadialGradient(cx, cy, 4 * scale, cx, cy, hubR);
+        hubGrad.addColorStop(0, '#FFF5D6');
+        hubGrad.addColorStop(0.45, state.tribulationActive ? '#D9534F' : (sim.rank >= 23 ? sim.spectrum.hex : '#D9AA58'));
+        hubGrad.addColorStop(0.85, 'rgba(70, 179, 157, 0.35)');
+        hubGrad.addColorStop(1, 'rgba(11, 9, 7, 0)');
+        ctx.fillStyle = hubGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, hubR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating meridian ring inside the hub
+        ctx.strokeStyle = 'rgba(243, 235, 216, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 32 * scale, 12 * scale, t * 0.45 * speedMult, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Tribulation Storm fracture lines
+        if (state.tribulationActive) {
+          ctx.strokeStyle = 'rgba(217, 83, 79, 0.55)';
+          ctx.lineWidth = 1.6;
+          for (let b = 0; b < 4; b++) {
+            const ba = b * 1.57 + Math.sin(t * 4) * 0.3;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ba) * 48 * scale, cy + Math.sin(ba) * 48 * scale);
+            ctx.lineTo(cx + Math.cos(ba + 0.12) * 120 * scale, cy + Math.sin(ba + 0.12) * 120 * scale);
+            ctx.lineTo(cx + Math.cos(ba - 0.08) * 185 * scale, cy + Math.sin(ba - 0.08) * 185 * scale);
+            ctx.stroke();
+          }
+        }
+
+        if (!reducedMotion) requestAnimationFrame(drawOrrery);
+      }
+
+      function render() {
+        const sim = E.computeSimulation(state);
+        latestSim = sim;
+
+        document.getElementById('essence-val').textContent = state.worldEssence.toLocaleString('en-US');
+        document.getElementById('orrery-realm-name').textContent = sim.realm.name;
+        document.getElementById('orrery-realm-sub').textContent = sim.realm.tier + ' · رتبة ' + sim.rank + ' من 39 · ' + sim.realm.phase;
+        document.getElementById('orrery-weather').textContent = sim.weather.label;
+        document.getElementById('orrery-weather').style.color = sim.weather.tone === 'danger' ? '#FF908B' : sim.weather.tone === 'gold' ? 'var(--brass)' : 'var(--verdigris)';
+        document.getElementById('orrery-frame').classList.toggle('is-storm', state.tribulationActive);
+        document.getElementById('btn-storm').setAttribute('aria-pressed', String(state.tribulationActive));
+
+        document.getElementById('rank-readout').textContent = sim.rank + ' · ' + sim.realm.name;
+        document.getElementById('dao-readout').textContent = state.daoHeart.toFixed(2).replace(/\.00$/, '') + '%';
+
+        // Ring highlights & buttons
+        document.querySelectorAll('[data-ring-btn]').forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.ringBtn === selectedRing));
+        });
+        document.getElementById('ring-primary').setAttribute('stroke-opacity', selectedRing === 'primary' ? '1' : '0.45');
+        document.getElementById('ring-satellites').setAttribute('stroke-opacity', selectedRing === 'satellites' ? '0.95' : '0.32');
+        document.getElementById('ring-cells').setAttribute('stroke-opacity', selectedRing === 'cells' ? '0.95' : '0.32');
+
+        // Reading Plate Content per selected ring
+        const pTitle = document.getElementById('plate-title');
+        const pDeg = document.getElementById('plate-deg');
+        const pDesc = document.getElementById('plate-desc');
+        let stats = [];
+
+        if (selectedRing === 'primary') {
+          pTitle.textContent = 'المركز الذهبي — العالم الداخلي الأصلي';
+          pDeg.innerHTML = '<bdi dir="ltr">0° · محور التشي</bdi>';
+          pDesc.textContent = 'نواة الدانتيان التي تستقر فيها قارة العالم الأصلي وتتوسع إلى منظومات ومجرات وأكوان، مستضيفة الكائنات الواعية بتكاثر طبيعي ومحاكاة متزنة للقوانين.';
+          stats = [
+            { k: 'كائنات العالم الأصلي', v: fmtHtml(sim.primary.beings) },
+            { k: 'كواكب العالم الأصلي', v: fmtHtml(sim.primary.planets) },
+            { k: 'مجرات العالم الأصلي', v: fmtHtml(sim.primary.galaxies) },
+            { k: 'أكوان العالم الأصلي', v: fmtHtml(sim.primary.universes) }
+          ];
+        } else if (selectedRing === 'satellites') {
+          pTitle.textContent = 'المدارات التسعة — الأكوان التابعة (1+9)';
+          pDeg.innerHTML = '<bdi dir="ltr">120° · توافق المدارات</bdi>';
+          pDesc.textContent = 'تتشكل بنية الكون المركزي وحوله 9 أكوان تابعة لضبط استقرار القوانين العليا؛ تكتمل هذه الحلقة في الكارثة السادسة (رتبة 19) وتتسع حتى الأومني-فيرس.';
+          stats = [
+            { k: 'إجمالي الأكوان', v: fmtHtml(sim.total.universes) },
+            { k: 'المالتيفيرس', v: fmtHtml(sim.total.multiverses) },
+            { k: 'الهايبر-فيرس', v: fmtHtml(sim.total.hyperverses) },
+            { k: 'الأومني-فيرس', v: fmtHtml(sim.total.omniverses) }
+          ];
+        } else {
+          pTitle.textContent = 'الحلقة الخارجية — كوكبة الـ 50 تريليون خلية';
+          pDeg.innerHTML = '<bdi dir="ltr">360° · مسار الجسد</bdi>';
+          pDesc.textContent = sim.rank < 13
+            ? 'الخلايا الخمسون تريليون في طور الاستعداد؛ يبدأ إيقاظها الفعلي عند مرتبة بناء الأساس (13) لتتحول كل خلية إلى وعاء فضاء متكامل.'
+            : 'أوعية فضاء خلوية مترابطة عبر الجسد؛ كلما ارتقت الشبكة الخلوية تسارع الإيقاظ وازداد عائد جوهر العالم.';
+          stats = [
+            { k: 'الخلايا الموقظة', v: fmtHtml(sim.cells.awakened) + ' / 50 تريليون' },
+            { k: 'نسبة الإيقاظ', v: sim.cells.ratioPct.toFixed(2) + '%' },
+            { k: 'كائنات الخلايا', v: fmtHtml(sim.cells.beings) },
+            { k: 'كواكب الخلايا', v: fmtHtml(sim.cells.planets) }
+          ];
+        }
+
+        document.getElementById('plate-stats').innerHTML = stats.map(function (s) {
+          return '<div class="p-stat"><span class="p-stat-k">' + s.k + '</span><span class="p-stat-v num">' + s.v + '</span></div>';
+        }).join('');
+
+        // Equilibrium Gauge
+        document.getElementById('eq-pct').textContent = sim.paths.equilibriumPct + '%';
+        document.getElementById('eq-bar').style.width = sim.paths.equilibriumPct + '%';
+        document.getElementById('eq-bar').style.background = sim.paths.equilibriumPct >= 75 ? 'var(--verdigris)' : sim.paths.equilibriumPct >= 55 ? 'var(--brass)' : 'var(--crimson)';
+        document.getElementById('p-qi-s').textContent = sim.paths.qi + '%';
+        document.getElementById('p-body-s').textContent = sim.paths.body + '%';
+        document.getElementById('p-soul-s').textContent = sim.paths.soul + '%';
+        document.getElementById('plate-weather-note').textContent = sim.weather.desc;
+
+        // Controls sync
+        presetRail.querySelectorAll('[data-rank]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(Number(b.dataset.rank) === sim.rank));
+        });
+        document.querySelectorAll('[data-scope]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.scope === state.scope));
+        });
+
+        // Passives
+        document.getElementById('p-qi').textContent = '+' + sim.passives.qiBonusPct.toFixed(1).replace(/\.0$/, '') + '%';
+        document.getElementById('p-stones').textContent = '+' + sim.passives.stonesBonusPct.toFixed(1).replace(/\.0$/, '') + '%';
+        document.getElementById('p-trib').textContent = '-' + sim.passives.tribulationReliefPct + '%';
+        document.getElementById('p-sect').textContent = '+' + sim.passives.sectBonusPct + '%';
+        document.getElementById('p-essence').textContent = '+' + sim.passives.essenceBonusPct + '%';
+        document.getElementById('p-daocap').textContent = '+' + sim.passives.daoCapBonusPct + '%';
+
+        // Cosmic Scale Ledger
+        const scopeLabel = state.scope === 'total' ? 'الإجمالي' : state.scope === 'primary' ? 'العالم الأصلي' : 'الـ 50 تريليون خلية';
+        document.getElementById('scope-note').textContent = 'النطاق المعروض: ' + scopeLabel;
+        const m = sim.activeMetrics;
+        const cells = [
+          { k: 'الكائنات الحية الواعية', v: fmtHtml(m.beings), s: 'تكاثر طبيعي', c: 'verdigris' },
+          { k: 'الكواكب المسكونة', v: fmtHtml(m.planets), s: 'استيطان عامر', c: 'brass' },
+          { k: 'المنظومات النجمية', v: fmtHtml(m.starSystems), s: 'مدارات متوازنة', c: '' },
+          { k: 'المجرات', v: fmtHtml(m.galaxies), s: 'عناقيد فلكية', c: 'verdigris' },
+          { k: 'الأكوان', v: fmtHtml(m.universes), s: '1 مركزي + 9 تابعة', c: '' },
+          { k: 'المالتيفيرس', v: fmtHtml(m.multiverses), s: 'حوكمة المدارات', c: '' },
+          { k: 'الهايبر-فيرس', v: fmtHtml(m.hyperverses), s: 'طبقات إدراك', c: '' },
+          { k: 'الأومني-فيرس', v: fmtHtml(m.omniverses), s: 'ثابت قانوني', c: 'brass' },
+          { k: 'الخلايا الموقظة', v: fmtHtml(sim.cells.awakened) + ' / 50 تريليون', s: sim.cells.ratioPct.toFixed(1) + '% موقَظة', c: 'verdigris' }
+        ];
+        document.getElementById('ledger-grid').innerHTML = cells.map(function (c) {
+          return '<div class="ledger-cell"><span class="ledger-k">' + c.k + '</span><span class="ledger-v num ' + c.c + '">' + c.v + '</span><span class="ledger-s">' + c.s + '</span></div>';
+        }).join('');
+
+        // Cultivator Census Table
+        document.getElementById('census-total').innerHTML = fmtHtml(sim.totalCultivators);
+        document.getElementById('census-apex').textContent = sim.apexCultivator ? sim.apexCultivator.name + ' (رتبة ' + sim.apexCultivator.rank + ')' : 'لا يوجد بعد';
+        const cWrap = document.getElementById('census-wrap');
+        if (sim.census.length === 0) {
+          cWrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--ink-muted);">يبدأ استيطان الصاقلين من مرتبة تدمير الحياة (5) ويستقر عند التحول الملكي (7).</div>';
+        } else {
+          const pA = state.scope === 'primary' ? ' active-col' : '';
+          const cA = state.scope === 'cells' ? ' active-col' : '';
+          const tA = state.scope === 'total' ? ' active-col' : '';
+          cWrap.innerHTML = '<table class="census-table"><thead><tr>' +
+            '<th>الرتبة</th><th>المرتبة</th><th>الطبقة</th>' +
+            '<th class="num-col' + pA + '">العالم الأصلي</th>' +
+            '<th class="num-col' + cA + '">الـ 50T خلية</th>' +
+            '<th class="num-col' + tA + '">الإجمالي</th>' +
+            '</tr></thead><tbody>' +
+            sim.census.map(function (row) {
+              return '<tr class="' + (row.isApex ? 'apex-row' : '') + '">' +
+                '<td data-label="الرتبة" class="num">' + row.rank + '</td>' +
+                '<td data-label="المرتبة"><strong>' + row.name + '</strong></td>' +
+                '<td data-label="الطبقة"><span class="tier-pill">' + row.tier + '</span></td>' +
+                '<td data-label="العالم الأصلي" class="num-col' + pA + '">' + fmtCompactHtml(row.primaryCount) + '</td>' +
+                '<td data-label="الـ 50T خلية" class="num-col' + cA + '">' + fmtCompactHtml(row.cellsCount) + '</td>' +
+                '<td data-label="الإجمالي" class="num-col' + tA + '">' + fmtCompactHtml(row.totalCount) + '</td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table>';
+        }
+
+        // 6 Upgradeable Landmarks
+        document.getElementById('landmarks-list').innerHTML = E.STRUCTURES.map(function (st) {
+          const lv = state.levels[st.id] || 0;
+          const check = E.canUpgrade(state, st.id);
+          const pips = Array.from({ length: st.maxLevel }, function (_, idx) {
+            return '<span class="pip' + (idx < lv ? ' on' : '') + '"></span>';
+          }).join('');
+          const btnText = lv >= st.maxLevel ? 'المستوى الأقصى' : (check.ok ? 'ترقية (<bdi dir="ltr">' + check.cost + '</bdi> جوهر)' : check.reason);
+          return '<article class="lm-row">' +
+            '<div class="lm-head">' +
+              '<div><h3 class="lm-name">' + st.name + '</h3><p class="lm-desc">' + st.effectDesc + '</p></div>' +
+              '<span class="num" style="color:var(--verdigris);font-weight:700;white-space:nowrap;"><bdi dir="ltr">Lv ' + lv + '/' + st.maxLevel + '</bdi></span>' +
+            '</div>' +
+            '<div class="lm-foot">' +
+              '<div><div class="pips" aria-hidden="true">' + pips + '</div><div class="lm-bonus">' + st.bonusPerLevel + ' · ' + st.capText + '</div></div>' +
+              '<button type="button" class="btn ' + (check.ok ? 'btn-verdigris' : '') + '" data-upgrade="' + st.id + '"' + (check.ok ? '' : ' disabled') + '>' + btnText + '</button>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+
+        if (reducedMotion) drawOrrery(0);
+      }
+
+      document.getElementById('landmarks-list').addEventListener('click', function (ev) {
+        const btn = ev.target.closest('[data-upgrade]');
+        if (!btn) return;
+        if (E.applyUpgrade(state, btn.dataset.upgrade)) render();
+      });
+
+      window.addEventListener('resize', function () {
+        resizeCanvas();
+        if (reducedMotion) drawOrrery(0);
+      });
+
+      resizeCanvas();
+      render();
+      if (!reducedMotion) requestAnimationFrame(drawOrrery);
+    })();
+  </script>
+</body>
+</html>

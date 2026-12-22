@@ -1,4 +1,12 @@
-import { DEFAULT_MOHASBA_ACTION_RULE, DEFAULT_SECT_CONFIG, DEFAULT_TOGGL_PROJECT_WEIGHT } from './defaults';
+import {
+  DEFAULT_INNER_WORLD_CONFIG,
+  DEFAULT_MOHASBA_ACTION_RULE,
+  DEFAULT_PAVILION_CONFIG,
+  DEFAULT_SECT_CONFIG,
+  DEFAULT_TOGGL_PROJECT_WEIGHT,
+  DEFAULT_TRIBULATION_CONFIG,
+} from './defaults';
+import { PAVILION_CATALOG } from './pavilion';
 import { evaluateBracketIntegral } from './seclusion';
 import type {
   MohasbaActionRule,
@@ -408,6 +416,169 @@ export function classifySettingsDiff(
   } else if (newSect.weekly_stones_reward < oldSect.weekly_stones_reward) {
     appliedImmediately.push('sect.weekly_stones_reward');
     cancelledPendingKeys.push('sect.weekly_stones_reward');
+  }
+
+  // 7b. Sect heavy project weight threshold (lowering makes mission easier -> 24h cooling-off)
+  const oldHeavyWeight = oldSect.heavy_project_min_weight ?? DEFAULT_SECT_CONFIG.heavy_project_min_weight;
+  const newHeavyWeight = newSect.heavy_project_min_weight ?? DEFAULT_SECT_CONFIG.heavy_project_min_weight;
+  if (newHeavyWeight < oldHeavyWeight) {
+    immediateConfig.sect.heavy_project_min_weight = oldHeavyWeight;
+    queueLeaf('sect.heavy_project_min_weight', newHeavyWeight, oldHeavyWeight, 'lower_sect_heavy_project_weight');
+  } else if (newHeavyWeight > oldHeavyWeight) {
+    appliedImmediately.push('sect.heavy_project_min_weight');
+    cancelledPendingKeys.push('sect.heavy_project_min_weight');
+  }
+
+  // 8. Tribulation weakening (disabling, lowering daily_min_minutes, adding any rest_day via set-difference, or lowering penalties)
+  const oldTrib = oldCfg.tribulation ?? DEFAULT_TRIBULATION_CONFIG;
+  const newTrib = proposedCfg.tribulation ?? DEFAULT_TRIBULATION_CONFIG;
+  if (oldTrib.enabled && !newTrib.enabled) {
+    immediateConfig.tribulation.enabled = true;
+    queueLeaf('tribulation.enabled', false, true, 'disable_tribulation');
+  } else if (!oldTrib.enabled && newTrib.enabled) {
+    appliedImmediately.push('tribulation.enabled');
+    cancelledPendingKeys.push('tribulation.enabled');
+  }
+
+  if (newTrib.daily_min_minutes < oldTrib.daily_min_minutes) {
+    immediateConfig.tribulation.daily_min_minutes = oldTrib.daily_min_minutes;
+    queueLeaf('tribulation.daily_min_minutes', newTrib.daily_min_minutes, oldTrib.daily_min_minutes, 'lower_tribulation_min_minutes');
+  } else if (newTrib.daily_min_minutes > oldTrib.daily_min_minutes) {
+    appliedImmediately.push('tribulation.daily_min_minutes');
+    cancelledPendingKeys.push('tribulation.daily_min_minutes');
+  }
+
+  // Set-difference guard prevents [5] -> [6] day-swap bypass
+  const oldRestSet = new Set(oldTrib.rest_days ?? []);
+  const newRestArr = Array.from(new Set(newTrib.rest_days ?? [])).sort((a, b) => a - b);
+  const addsNewRestDay = newRestArr.some((d) => !oldRestSet.has(d));
+  const removesRestDay = (oldTrib.rest_days ?? []).some((d) => !newRestArr.includes(d));
+  if (addsNewRestDay) {
+    immediateConfig.tribulation.rest_days = (oldTrib.rest_days ?? []).filter((d) => newRestArr.includes(d));
+    queueLeaf('tribulation.rest_days', newRestArr, oldTrib.rest_days ?? [], 'add_tribulation_rest_day');
+  } else if (removesRestDay) {
+    appliedImmediately.push('tribulation.rest_days');
+    cancelledPendingKeys.push('tribulation.rest_days');
+  }
+
+  if (newTrib.max_stone_penalty < oldTrib.max_stone_penalty) {
+    immediateConfig.tribulation.max_stone_penalty = oldTrib.max_stone_penalty;
+    queueLeaf('tribulation.max_stone_penalty', newTrib.max_stone_penalty, oldTrib.max_stone_penalty, 'lower_tribulation_stone_penalty');
+  } else if (newTrib.max_stone_penalty > oldTrib.max_stone_penalty) {
+    appliedImmediately.push('tribulation.max_stone_penalty');
+    cancelledPendingKeys.push('tribulation.max_stone_penalty');
+  }
+
+  if (newTrib.max_qi_penalty < oldTrib.max_qi_penalty) {
+    immediateConfig.tribulation.max_qi_penalty = oldTrib.max_qi_penalty;
+    queueLeaf('tribulation.max_qi_penalty', newTrib.max_qi_penalty, oldTrib.max_qi_penalty, 'lower_tribulation_qi_penalty');
+  } else if (newTrib.max_qi_penalty > oldTrib.max_qi_penalty) {
+    appliedImmediately.push('tribulation.max_qi_penalty');
+    cancelledPendingKeys.push('tribulation.max_qi_penalty');
+  }
+
+  if (newTrib.max_dao_heart_debuff < oldTrib.max_dao_heart_debuff) {
+    immediateConfig.tribulation.max_dao_heart_debuff = oldTrib.max_dao_heart_debuff;
+    queueLeaf('tribulation.max_dao_heart_debuff', newTrib.max_dao_heart_debuff, oldTrib.max_dao_heart_debuff, 'lower_tribulation_dao_debuff');
+  } else if (newTrib.max_dao_heart_debuff > oldTrib.max_dao_heart_debuff) {
+    appliedImmediately.push('tribulation.max_dao_heart_debuff');
+    cancelledPendingKeys.push('tribulation.max_dao_heart_debuff');
+  }
+
+  // 9. Pavilion costs & Meridian Elixir Qi cap
+  const oldPav = oldCfg.pavilion ?? DEFAULT_PAVILION_CONFIG;
+  const newPav = proposedCfg.pavilion ?? DEFAULT_PAVILION_CONFIG;
+  const oldCap = oldPav.meridian_elixir_qi_cap ?? DEFAULT_PAVILION_CONFIG.meridian_elixir_qi_cap;
+  const newCap = newPav.meridian_elixir_qi_cap ?? DEFAULT_PAVILION_CONFIG.meridian_elixir_qi_cap;
+  if (newCap > oldCap) {
+    immediateConfig.pavilion.meridian_elixir_qi_cap = oldCap;
+    queueLeaf('pavilion.meridian_elixir_qi_cap', newCap, oldCap, 'raise_meridian_elixir_qi_cap');
+  } else if (newCap < oldCap) {
+    appliedImmediately.push('pavilion.meridian_elixir_qi_cap');
+    cancelledPendingKeys.push('pavilion.meridian_elixir_qi_cap');
+  }
+
+  for (const item of PAVILION_CATALOG) {
+    const oldItem = oldPav.items?.[item.id];
+    const newItem = newPav.items?.[item.id];
+    const oldCost = oldItem?.cost_stones ?? item.defaultCostStones;
+    const newCost = newItem?.cost_stones ?? item.defaultCostStones;
+    const key = `pavilion.items.${item.id}.cost_stones`;
+    if (newCost < oldCost) {
+      immediateConfig.pavilion.items[item.id] = {
+        enabled: newItem?.enabled ?? oldItem?.enabled ?? true,
+        cost_stones: oldCost,
+      };
+      queueLeaf(key, newCost, oldCost, `lower_pavilion_${item.id}_cost`);
+    } else if (newCost > oldCost) {
+      appliedImmediately.push(key);
+      cancelledPendingKeys.push(key);
+    }
+  }
+
+  // 10. Inner World Foundation gates, thresholds & re-refinement costs
+  const oldIw = oldCfg.inner_world ?? DEFAULT_INNER_WORLD_CONFIG;
+  const newIw = proposedCfg.inner_world ?? DEFAULT_INNER_WORLD_CONFIG;
+  if (oldIw.foundation_gates_enabled && !newIw.foundation_gates_enabled) {
+    immediateConfig.inner_world.foundation_gates_enabled = true;
+    queueLeaf('inner_world.foundation_gates_enabled', false, true, 'disable_foundation_gates');
+  } else if (!oldIw.foundation_gates_enabled && newIw.foundation_gates_enabled) {
+    appliedImmediately.push('inner_world.foundation_gates_enabled');
+    cancelledPendingKeys.push('inner_world.foundation_gates_enabled');
+  }
+
+  const guardNumericMin = (
+    path: string,
+    oldVal: number,
+    newVal: number,
+    revertFn: () => void,
+    reason: string
+  ) => {
+    if (newVal < oldVal) {
+      revertFn();
+      queueLeaf(path, newVal, oldVal, reason);
+    } else if (newVal > oldVal) {
+      appliedImmediately.push(path);
+      cancelledPendingKeys.push(path);
+    }
+  };
+
+  guardNumericMin(
+    'inner_world.refine_cost_per_delta_fledgling',
+    oldIw.refine_cost_per_delta_fledgling,
+    newIw.refine_cost_per_delta_fledgling,
+    () => { immediateConfig.inner_world.refine_cost_per_delta_fledgling = oldIw.refine_cost_per_delta_fledgling; },
+    'lower_refine_cost_fledgling'
+  );
+  guardNumericMin(
+    'inner_world.refine_cost_per_delta_immortal',
+    oldIw.refine_cost_per_delta_immortal,
+    newIw.refine_cost_per_delta_immortal,
+    () => { immediateConfig.inner_world.refine_cost_per_delta_immortal = oldIw.refine_cost_per_delta_immortal; },
+    'lower_refine_cost_immortal'
+  );
+
+  const oldF = oldIw.foundation ?? DEFAULT_INNER_WORLD_CONFIG.foundation;
+  const newF = newIw.foundation ?? DEFAULT_INNER_WORLD_CONFIG.foundation;
+  const foundationKeys = [
+    'fledgling_pb_minutes_for_max',
+    'fledgling_two_hour_blocks_for_max',
+    'fledgling_dao_heart_avg_for_max',
+    'fledgling_landmark_levels_for_max',
+    'fledgling_surplus_qi_bonus',
+    'immortal_pb_minutes_for_max',
+    'immortal_dao_heart_avg_for_max',
+    'immortal_landmark_levels_for_max',
+  ] as const;
+
+  for (const fk of foundationKeys) {
+    guardNumericMin(
+      `inner_world.foundation.${fk}`,
+      oldF[fk],
+      newF[fk],
+      () => { immediateConfig.inner_world.foundation[fk] = oldF[fk]; },
+      `lower_inner_world_${fk}`
+    );
   }
 
   return {

@@ -15,5 +15,6 @@ export async function attemptBreakthrough(
   const tz = latest.config_json.account.iana_timezone || 'Africa/Cairo';
   const todayIso = formatIsoDateInTimezone(Date.now(), tz);
 
+  // Foundation eligibility & Rank 23/33 gates are computed atomically inside SQL rpc_breakthrough under advisory lock
   return dbRpc.breakthrough(parsed.data.expectedRank, parsed.data.claimAll, todayIso);
 }

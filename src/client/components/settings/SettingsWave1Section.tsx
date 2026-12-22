@@ -142,6 +142,31 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
               style={inputStyle}
             />
           </div>
+
+          <div>
+            <label htmlFor="sect-heavy-w" className="mb-1 block text-xs font-semibold">
+              وزن المشروع الثقيل لمهمة الطائفة (1.0–3.0)
+            </label>
+            <input
+              id="sect-heavy-w"
+              type="number"
+              step="0.1"
+              min={1}
+              max={3}
+              value={draft.sect.heavy_project_min_weight ?? 2}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  sect: {
+                    ...p.sect,
+                    heavy_project_min_weight: Math.max(1, Math.min(3, Number(e.target.value) || 2)),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
         </div>
       </section>
 
@@ -327,6 +352,32 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
           </label>
         </div>
 
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="pav-elixir-cap" className="mb-1 block text-xs font-semibold">
+              سقف مكافأة إكسير الميريديان (+Qi لكل خلوة: 50–1000)
+            </label>
+            <input
+              id="pav-elixir-cap"
+              type="number"
+              min={50}
+              max={1000}
+              value={draft.pavilion.meridian_elixir_qi_cap ?? 250}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  pavilion: {
+                    ...p.pavilion,
+                    meridian_elixir_qi_cap: Math.max(50, Math.min(1000, Number(e.target.value) || 250)),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {PAVILION_CATALOG.map((item) => {
             const override = draft.pavilion.items?.[item.id];
@@ -401,6 +452,95 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* 4. Inner World & Foundation Gate Settings */}
+      <section
+        className="space-y-4 rounded-2xl border p-5"
+        style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--hairline)' }}>
+          <div>
+            <h3 className="m-0 text-lg font-bold" style={{ color: 'var(--ink)' }}>
+              إعدادات العالم الداخلي وبوابات التأسيس
+            </h3>
+            <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
+              التحكم في بوابة ألوان الناشئ (الرتبة 23) وإمكانية الخالد (الرتبة 33) وتكلفة إعادة صقل الأساس بجوهر العالم
+            </p>
+          </div>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-bold">
+            <input
+              type="checkbox"
+              checked={draft.inner_world.foundation_gates_enabled}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  inner_world: {
+                    ...p.inner_world,
+                    foundation_gates_enabled: e.target.checked,
+                  },
+                }))
+              }
+              className="h-5 w-5 accent-[var(--jade)]"
+            />
+            <span>تفعيل بوابات السقف</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="iw-refine-fledgling" className="mb-1 block text-xs font-semibold">
+              تكلفة إعادة صقل لون الناشئ (جوهر / درجة: 50–1000)
+            </label>
+            <input
+              id="iw-refine-fledgling"
+              type="number"
+              min={50}
+              max={1000}
+              value={draft.inner_world.refine_cost_per_delta_fledgling}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  inner_world: {
+                    ...p.inner_world,
+                    refine_cost_per_delta_fledgling: Math.max(
+                      50,
+                      Math.min(1000, Number(e.target.value) || 150)
+                    ),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label htmlFor="iw-refine-immortal" className="mb-1 block text-xs font-semibold">
+              تكلفة إعادة صقل إمكانية الخالد (جوهر / درجة: 100–2000)
+            </label>
+            <input
+              id="iw-refine-immortal"
+              type="number"
+              min={100}
+              max={2000}
+              value={draft.inner_world.refine_cost_per_delta_immortal}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  inner_world: {
+                    ...p.inner_world,
+                    refine_cost_per_delta_immortal: Math.max(
+                      100,
+                      Math.min(2000, Number(e.target.value) || 250)
+                    ),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
         </div>
       </section>
     </div>

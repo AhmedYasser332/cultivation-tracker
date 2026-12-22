@@ -94,7 +94,10 @@ async function updateBadgeAndNotifications() {
     projectWeight: MATH.resolveProjectWeightByName(timer.projectName, cfg),
     stoneWeightCap: cfg.stone_project_weight_cap,
     daoHeartBonusPct: cfg.dao_heart_bonus_pct,
-    qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 ? 1.25 : 1.0,
+    innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
+    innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
+    qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && elapsedSeconds >= 900 ? 1.25 : 1.0,
+    elixirQiCap: cfg.meridian_elixir_qi_cap,
   });
 
   const mins = Math.floor(elapsedSeconds / 60);
@@ -240,26 +243,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               incomingProj,
               incomingRawStartMs,
               graceMin,
-              contextRule
+              contextRule,
+              incomingRawStartMs
             );
             sessionKey = carryover > 0 ? syntheticStopped.sessionKey : String(nowMs);
           } else {
-            const prevProjNorm = String(state.activeTimer.projectName || '').trim().toLowerCase();
-            const nextProjNorm = incomingProj.toLowerCase();
+            const prevProjNorm = MATH.normalizeProjectName(state.activeTimer.projectName);
+            const nextProjNorm = MATH.normalizeProjectName(incomingProj);
             const projectChanged = contextRule === 'same_project' && prevProjNorm !== nextProjNorm;
             carryover = projectChanged ? 0 : state.activeTimer.carryoverSeconds || 0;
             sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
           }
         } else if (state.lastStopped) {
-          // Only stitch carryover if the incoming timer genuinely started AFTER the previous stop
-          const isNewTimerEntry = incomingRawStartMs >= state.lastStopped.stoppedAtMs - 15_000;
-          if (isNewTimerEntry) {
+          // Strict same-timer reload detection vs genuinely new post-stop entry
+          const isSameTimerReload =
+            (state.lastStopped.rawStartMs &&
+              Math.abs(incomingRawStartMs - state.lastStopped.rawStartMs) < 5_000) ||
+            incomingRawStartMs < state.lastStopped.stoppedAtMs - 2_000;
+          if (!isSameTimerReload) {
             carryover = MATH.computeStitchedCarryover(
               state.lastStopped,
               incomingProj,
               incomingRawStartMs,
               graceMin,
-              contextRule
+              contextRule,
+              incomingRawStartMs
             );
             if (carryover > 0) {
               sessionKey = state.lastStopped.sessionKey || sessionKey;

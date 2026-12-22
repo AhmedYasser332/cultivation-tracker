@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المرآة المزدوجة: العالم الأصلي والـ 50 تريليون خلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="./shared-engine.js"></script>
+  <style>
+    :root {
+      /* Upper Cosmic Mirror Palette */
+      --mirror-bg: #070E1A;
+      --mirror-panel: #0D1728;
+      --mirror-line: rgba(132, 186, 198, 0.2);
+      --mirror-ink: #EEF4F8;
+      --mirror-muted: #9CB4C8;
+
+      /* Lower Starlight Paper Workspace Palette */
+      --paper-bg: #FAF9F6;
+      --paper-surface: #FFFFFF;
+      --paper-inset: #F1EFEA;
+      --paper-line: #DFDCD3;
+      --paper-line-strong: #C6C1B5;
+
+      /* Shared Brand Accents */
+      --teal: #0E6E7D;
+      --teal-light: #35B0C2;
+      --teal-soft: rgba(14, 110, 125, 0.1);
+      --gold: #8A6215;
+      --gold-bright: #DFB55B;
+      --gold-soft: rgba(138, 98, 21, 0.11);
+      --jade: #1F7A5D;
+      --jade-soft: rgba(31, 122, 93, 0.1);
+      --danger: #B83B3B;
+      --danger-soft: rgba(184, 59, 59, 0.12);
+
+      /* Light Deck Ink */
+      --ink-dark: #15202E;
+      --ink-secondary: #485668;
+      --ink-muted: #667385;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+    }
+
+    html {
+      background: var(--paper-bg);
+      color: var(--ink-dark);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper-bg);
+      color: var(--ink-dark);
+      overflow-x: clip;
+    }
+
+    ::selection {
+      background: rgba(14, 110, 125, 0.2);
+      color: var(--ink-dark);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--paper-inset);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #BEB8AA;
+      border-radius: 999px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-style: normal;
+      letter-spacing: 0;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       UPPER COSMIC MIRROR BAND (#070E1A)
+       ============================================================ */
+    .mirror-band {
+      background:
+        radial-gradient(640px 380px at 80% 48%, rgba(14, 110, 125, 0.2), transparent 70%),
+        radial-gradient(640px 380px at 20% 48%, rgba(223, 181, 91, 0.14), transparent 70%),
+        var(--mirror-bg);
+      color: var(--mirror-ink);
+      border-block-end: 3px solid var(--gold-bright);
+    }
+
+    .band-inner {
+      width: 100%;
+      max-width: 1360px;
+      margin-inline: auto;
+      padding-inline: clamp(12px, 2.6vw, 28px);
+    }
+
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-block: 18px 14px;
+      border-block-end: 1px solid var(--mirror-line);
+    }
+
+    .masthead-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .masthead-icon {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(223, 181, 91, 0.42);
+      border-radius: var(--radius-md);
+      background: rgba(223, 181, 91, 0.08);
+      color: var(--gold-bright);
+    }
+
+    .masthead-title {
+      margin: 0;
+      font-size: clamp(1.18rem, 2.2vw, 1.56rem);
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--mirror-ink);
+    }
+
+    .masthead-sub {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--mirror-muted);
+    }
+
+    .masthead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mirror-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--mirror-line);
+      border-radius: var(--radius-md);
+      background: var(--mirror-panel);
+      font-size: 0.875rem;
+      color: var(--mirror-ink);
+    }
+    .mirror-chip.gold {
+      border-color: rgba(223, 181, 91, 0.42);
+      background: rgba(223, 181, 91, 0.1);
+    }
+    .mirror-chip.danger {
+      border-color: rgba(224, 96, 96, 0.55);
+      background: rgba(184, 59, 59, 0.25);
+      color: #FFD7D7;
+    }
+
+    .btn-mirror-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--gold-bright);
+      border-radius: var(--radius-md);
+      background: rgba(223, 181, 91, 0.18);
+      color: #FCE2A6;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease;
+    }
+    .btn-mirror-gold:hover {
+      background: rgba(223, 181, 91, 0.3);
+    }
+
+    /* Dual-Hemisphere Cosmic Mirror Stage */
+    .duality-stage {
+      padding-block: 18px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .hemisphere {
+      position: relative;
+      border: 1px solid var(--mirror-line);
+      border-radius: var(--radius-lg);
+      background: rgba(10, 19, 34, 0.88);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .hemisphere.primary-hemi {
+      border-color: rgba(53, 176, 194, 0.35);
+    }
+
+    .hemisphere.cells-hemi {
+      border-color: rgba(223, 181, 91, 0.35);
+    }
+
+    .hemi-header {
+      padding: 12px 16px;
+      border-block-end: 1px solid var(--mirror-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(7, 14, 26, 0.72);
+    }
+
+    .hemi-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--mirror-ink);
+    }
+
+    .hemi-badge {
+      padding: 8px 12px;
+      line-height: 1.15;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .hemi-badge.teal {
+      background: rgba(53, 176, 194, 0.16);
+      color: #84DCE8;
+      border: 1px solid rgba(53, 176, 194, 0.38);
+    }
+    .hemi-badge.gold {
+      background: rgba(223, 181, 91, 0.16);
+      color: #F4D38B;
+      border: 1px solid rgba(223, 181, 91, 0.38);
+    }
+    .hemi-badge.locked {
+      background: rgba(156, 180, 200, 0.12);
+      color: #B4C6D8;
+      border: 1px solid rgba(156, 180, 200, 0.28);
+    }
+
+    .hemi-canvas-wrap {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+
+    .hemi-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .locked-veil {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      background: rgba(7, 14, 26, 0.62);
+      color: var(--mirror-ink);
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    .locked-veil[hidden] {
+      display: none;
+    }
+
+    .locked-veil-title {
+      margin: 8px 0 4px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #F4D38B;
+    }
+
+    .locked-veil-sub {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--mirror-muted);
+      max-width: 260px;
+      line-height: 1.55;
+    }
+
+    .hemi-footer {
+      padding: 11px 16px;
+      border-block-start: 1px solid var(--mirror-line);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: rgba(7, 14, 26, 0.68);
+    }
+
+    .hemi-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .hemi-stat-label {
+      font-size: 0.76rem;
+      color: var(--mirror-muted);
+    }
+
+    .hemi-stat-val {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--mirror-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Central Soul Anchor & Equilibrium Axis */
+    .soul-axis {
+      border: 1px solid rgba(223, 181, 91, 0.34);
+      border-radius: var(--radius-lg);
+      background:
+        linear-gradient(180deg, rgba(13, 23, 40, 0.94), rgba(8, 15, 28, 0.98));
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .axis-heading {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #F4D38B;
+      line-height: 1.4;
+    }
+
+    .beam-svg {
+      width: 100%;
+      max-width: 210px;
+      height: 126px;
+      overflow: visible;
+    }
+
+    .beam-arm {
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 105px 62px;
+    }
+
+    .axis-eq-readout {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .axis-eq-num {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+
+    .axis-eq-sub {
+      font-size: 0.78rem;
+      color: var(--mirror-muted);
+    }
+
+    .axis-weather-box {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--mirror-line);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--mirror-muted);
+    }
+    .axis-weather-box strong {
+      display: block;
+      color: var(--mirror-ink);
+      margin-block-end: 2px;
+    }
+    .axis-weather-box.danger {
+      border-color: rgba(224, 96, 96, 0.5);
+      background: rgba(184, 59, 59, 0.18);
+      color: #FFD7D7;
+    }
+
+    /* ============================================================
+       LOWER STARLIGHT PAPER WORKSPACE (#FAF9F6)
+       ============================================================ */
+    .paper-deck {
+      width: 100%;
+      max-width: 1360px;
+      margin-inline: auto;
+      padding-inline: clamp(12px, 2.6vw, 28px);
+      padding-block: 22px 56px;
+    }
+
+    /* Editorial Control Bar on Paper */
+    .paper-controls {
+      padding: 16px 18px;
+      border: 1px solid var(--paper-line);
+      border-radius: var(--radius-lg);
+      background: var(--paper-surface);
+      display: grid;
+      gap: 14px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.4fr) minmax(190px, 1fr) auto auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .field-top strong {
+      color: var(--ink-dark);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--paper-inset);
+      border: 1px solid var(--paper-line);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(21, 32, 46, 0.28);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+    input[type="range"].gold-range::-webkit-slider-thumb {
+      background: var(--gold);
+    }
+
+    .scope-tabs {
+      display: inline-flex;
+      padding: 8px;
+      border: 1px solid var(--paper-line);
+      border-radius: var(--radius-md);
+      background: var(--paper-inset);
+      gap: 4px;
+    }
+
+    .scope-tab {
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .scope-tab:hover {
+      color: var(--ink-dark);
+    }
+    .scope-tab[aria-pressed="true"] {
+      background: var(--paper-surface);
+      color: var(--teal);
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(21, 32, 46, 0.08);
+    }
+
+    .storm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--paper-line-strong);
+      border-radius: var(--radius-md);
+      background: var(--paper-surface);
+      color: var(--ink-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .storm-btn:hover {
+      border-color: var(--ink-secondary);
+      color: var(--ink-dark);
+    }
+    .storm-btn[aria-pressed="true"] {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-block: 2px;
+    }
+
+    .preset-btn {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1px solid var(--paper-line);
+      border-radius: 999px;
+      background: var(--paper-inset);
+      color: var(--ink-secondary);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .preset-btn:hover {
+      border-color: var(--teal);
+      color: var(--ink-dark);
+    }
+    .preset-btn.active {
+      border-color: var(--teal);
+      background: var(--teal);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* Active Passives Strip */
+    .passives-ribbon {
+      margin-block-start: 16px;
+      padding: 12px 16px;
+      border: 1px solid var(--paper-line);
+      border-radius: var(--radius-md);
+      background: var(--paper-inset);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .passives-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .passives-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .passive-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      line-height: 1.2;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--paper-line);
+      background: var(--paper-surface);
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+    }
+    .passive-pill strong {
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    /* Section Structure */
+    .editorial-section {
+      margin-block-start: 30px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-block-end: 12px;
+      padding-block-end: 8px;
+      border-block-end: 1px solid var(--paper-line);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.16rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.35;
+    }
+
+    .section-note {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Side-by-Side Comparison Ledger (Primary vs 50T Cells vs Total) */
+    .comparison-box {
+      border: 1px solid var(--paper-line);
+      border-radius: var(--radius-lg);
+      background: var(--paper-surface);
+      overflow: hidden;
+    }
+
+    .awakened-strip {
+      padding: 14px 18px;
+      background: var(--paper-inset);
+      border-block-end: 1px solid var(--paper-line);
+      display: grid;
+      gap: 8px;
+    }
+
+    .awakened-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .awakened-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #E2DED4;
+      overflow: hidden;
+    }
+
+    .awakened-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--gold);
+      transition: width 300ms ease;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.editorial-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+      font-size: 0.875rem;
+    }
+
+    .editorial-table th {
+      text-align: start;
+      padding: 12px 14px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      background: #F6F4EE;
+      border-block-end: 1px solid var(--paper-line);
+      white-space: nowrap;
+    }
+
+    .editorial-table th.num-col,
+    .editorial-table td.num-col {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .editorial-table th.col-active,
+    .editorial-table td.col-active {
+      background: rgba(14, 110, 125, 0.06);
+      color: var(--ink-dark);
+    }
+
+    .editorial-table td {
+      padding: 11px 14px;
+      border-block-end: 1px solid #ECE9E1;
+      color: var(--ink-dark);
+      vertical-align: middle;
+    }
+
+    .editorial-table tbody tr:last-child td {
+      border-block-end: 0;
+    }
+
+    .editorial-table tbody tr:hover td {
+      background: #F9F7F2;
+    }
+
+    .metric-name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .val-muted {
+      color: var(--ink-muted);
+    }
+
+    /* Census Pyramid Table with Dual-Tone Bar Visualization */
+    .census-bar-cell {
+      min-width: 130px;
+    }
+
+    .dual-bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--paper-inset);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .dual-bar-primary {
+      height: 100%;
+      background: var(--teal);
+    }
+
+    .dual-bar-cells {
+      height: 100%;
+      background: var(--gold-bright);
+    }
+
+    .tier-label {
+      display: inline-block;
+      padding: 8px 12px;
+      line-height: 1.15;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--paper-line);
+      background: var(--paper-inset);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .tier-label.mortal { color: var(--jade); border-color: rgba(31, 122, 93, 0.32); background: var(--jade-soft); }
+    .tier-label.foundation { color: var(--teal); border-color: rgba(14, 110, 125, 0.34); background: var(--teal-soft); }
+    .tier-label.calamity { color: var(--gold); border-color: rgba(138, 98, 21, 0.34); background: var(--gold-soft); }
+    .tier-label.pseudo { color: var(--danger); border-color: rgba(184, 59, 59, 0.32); background: var(--danger-soft); }
+    .tier-label.immortal { color: #6E4B0C; border-color: rgba(138, 98, 21, 0.55); background: rgba(223, 181, 91, 0.25); }
+
+    .apex-pill {
+      display: inline-block;
+      margin-inline-start: 6px;
+      padding: 8px 10px;
+      line-height: 1.1;
+      border-radius: 6px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .empty-row {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--ink-secondary);
+    }
+
+    /* 6 Upgradeable Structures Editorial Grid (Hairline Divided, No Card Clutter) */
+    .structures-grid {
+      border: 1px solid var(--paper-line);
+      border-radius: var(--radius-lg);
+      background: var(--paper-surface);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: hidden;
+    }
+
+    .struct-cell {
+      padding: 18px 20px;
+      border-inline-end: 1px solid var(--paper-line);
+      border-block-end: 1px solid var(--paper-line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .struct-cell:nth-child(2n) {
+      border-inline-end: 0;
+    }
+    .struct-cell:nth-last-child(-n+2) {
+      border-block-end: 0;
+    }
+
+    .struct-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .struct-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.4;
+    }
+
+    .path-tag {
+      padding: 8px 12px;
+      line-height: 1.15;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .path-tag.qi { background: var(--teal-soft); color: var(--teal); }
+    .path-tag.body { background: var(--gold-soft); color: var(--gold); }
+    .path-tag.soul { background: var(--jade-soft); color: var(--jade); }
+
+    .struct-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .struct-bars {
+      display: flex;
+      gap: 5px;
+    }
+
+    .struct-seg {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--paper-inset);
+      border: 1px solid var(--paper-line);
+    }
+    .struct-seg.on {
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+    .struct-seg.on.gold {
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .struct-bottom {
+      margin-block-start: auto;
+      padding-block-start: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .struct-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.82rem;
+    }
+    .struct-meta strong {
+      color: var(--jade);
+    }
+    .struct-meta span {
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+    }
+
+    .btn-paper-upgrade {
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--teal);
+      border-radius: var(--radius-md);
+      background: var(--teal);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .btn-paper-upgrade:hover:not(:disabled) {
+      background: #0A5763;
+    }
+    .btn-paper-upgrade:disabled {
+      border-color: var(--paper-line);
+      background: var(--paper-inset);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .duality-stage {
+        grid-template-columns: 1fr;
+      }
+      .soul-axis {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-around;
+        text-align: start;
+      }
+      .axis-weather-box {
+        max-width: 280px;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .structures-grid {
+        grid-template-columns: 1fr;
+      }
+      .struct-cell {
+        border-inline-end: 0;
+        border-block-end: 1px solid var(--paper-line);
+      }
+      .struct-cell:last-child {
+        border-block-end: 0;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .scope-tabs {
+        width: 100%;
+      }
+      .scope-tab {
+        flex: 1;
+        padding: 8px 8px;
+        font-size: 0.8rem;
+      }
+      .storm-btn {
+        width: 100%;
+      }
+      .masthead-actions {
+        width: 100%;
+      }
+      .mirror-chip, .btn-mirror-gold {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+      .hemi-canvas-wrap {
+        height: 225px;
+      }
+      .hemi-footer {
+        grid-template-columns: 1fr 1fr;
+      }
+      .soul-axis {
+        flex-direction: column;
+        text-align: center;
+      }
+      .axis-weather-box {
+        max-width: none;
+      }
+      .btn-paper-upgrade {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- UPPER COSMIC MIRROR STAGE (#070E1A) -->
+  <section class="mirror-band" aria-label="المرآة الكونية المزدوجة">
+    <div class="band-inner">
+      <header class="masthead">
+        <div class="masthead-brand">
+          <div class="masthead-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18" />
+              <path d="M4 8c2.2 0 4 1.8 4 4s-1.8 4-4 4" />
+              <path d="M20 8c-2.2 0-4 1.8-4 4s1.8 4 4 4" />
+              <circle cx="12" cy="12" r="2.2" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="masthead-title">المرآة المزدوجة: العالم الأصلي والـ 50 تريليون خلية</h1>
+            <p class="masthead-sub" id="realmBannerSub">التحول الملكي (رتبة 7) · استقرار العالم الداخلي الأصلي</p>
+          </div>
+        </div>
+
+        <div class="masthead-actions">
+          <div class="mirror-chip" id="topWeatherChip">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+            </svg>
+            <span id="topWeatherText">صفاء فلكي ونسيم يشمي</span>
+          </div>
+
+          <div class="mirror-chip gold">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DFB55B" stroke-width="1.75" aria-hidden="true">
+              <polygon points="12 2 19 9 12 22 5 9 12 2" />
+            </svg>
+            <span>جوهر العالم: <strong class="num" id="essenceBalance">420</strong></span>
+          </div>
+
+          <button type="button" class="btn-mirror-gold" id="addEssenceBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span><bdi dir="ltr">+250</bdi> جوهر (تجربة)</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dual-Hemisphere Mirror -->
+      <div class="duality-stage">
+        <!-- RIGHT HALF (RTL Start): Primary Inner World (Qi Path) -->
+        <article class="hemisphere primary-hemi" aria-label="العالم الداخلي الأصلي — مسار التشي">
+          <div class="hemi-header">
+            <h2 class="hemi-title">العالم الداخلي الأصلي (مسار التشي)</h2>
+            <span class="hemi-badge teal num" id="qiScoreBadge">قوة المسار: 50</span>
+          </div>
+          <div class="hemi-canvas-wrap">
+            <canvas id="primaryCanvas" class="hemi-canvas" aria-label="محاكاة دوامة الدانتيان والعالم الداخلي الأصلي"></canvas>
+          </div>
+          <div class="hemi-footer">
+            <div class="hemi-stat">
+              <span class="hemi-stat-label">الكائنات المستضافة</span>
+              <span class="hemi-stat-val num" id="pBeingsVal">0</span>
+            </div>
+            <div class="hemi-stat">
+              <span class="hemi-stat-label">الكواكب المسكونة</span>
+              <span class="hemi-stat-val num" id="pPlanetsVal">0</span>
+            </div>
+            <div class="hemi-stat">
+              <span class="hemi-stat-label">المجرات / الأكوان</span>
+              <span class="hemi-stat-val num" id="pCosmicVal">0</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- CENTER AXIS: Soul Anchor & Dao Heart Equilibrium Beam -->
+        <aside class="soul-axis" aria-label="محور مرساة الروح واتزان المسارين">
+          <h2 class="axis-heading">مرساة الروح وقلب الداو</h2>
+
+          <svg class="beam-svg" viewBox="0 0 210 126" role="img" aria-label="ميزان التوازن الحي بين مسار التشي ومسار الجسد">
+            <!-- Vertical Soul Pillar -->
+            <line x1="105" y1="14" x2="105" y2="114" stroke="rgba(223,181,91,0.4)" stroke-width="1.5" stroke-dasharray="3 3" />
+            <!-- Pedestal -->
+            <path d="M82 114 L128 114 L118 104 L92 104 Z" fill="rgba(223,181,91,0.18)" stroke="#DFB55B" stroke-width="1.2" />
+            <!-- Rotating Balance Beam -->
+            <g class="beam-arm" id="balanceBeamGroup">
+              <line x1="22" y1="62" x2="188" y2="62" stroke="#DFB55B" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Right Pan (Qi Path in RTL) -->
+              <line x1="184" y1="62" x2="184" y2="86" stroke="#35B0C2" stroke-width="1.3" />
+              <circle cx="184" cy="91" r="10" fill="rgba(53,176,194,0.22)" stroke="#35B0C2" stroke-width="1.5" />
+              <text x="184" y="95" text-anchor="middle" fill="#EEF4F8" font-size="9" font-weight="700">تشي</text>
+              <!-- Left Pan (Body 50T Cells in RTL) -->
+              <line x1="26" y1="62" x2="26" y2="86" stroke="#DFB55B" stroke-width="1.3" />
+              <circle cx="26" cy="91" r="10" fill="rgba(223,181,91,0.22)" stroke="#DFB55B" stroke-width="1.5" />
+              <text x="26" y="95" text-anchor="middle" fill="#EEF4F8" font-size="9" font-weight="700">جسد</text>
+            </g>
+            <!-- Center Fulcrum Jewel -->
+            <circle cx="105" cy="62" r="14" fill="#0D1728" stroke="#DFB55B" stroke-width="2" id="fulcrumRing" />
+            <circle cx="105" cy="62" r="5" fill="#DFB55B" id="fulcrumCore" />
+            <!-- Top Soul Score Label -->
+            <text x="105" y="28" text-anchor="middle" fill="#9CB4C8" font-size="10">مرساة الروح</text>
+            <text x="105" y="42" text-anchor="middle" fill="#EEF4F8" font-size="12" font-weight="700" id="svgSoulScore">75</text>
+          </svg>
+
+          <div class="axis-eq-readout">
+            <span class="axis-eq-num num" id="eqPctText">92%</span>
+            <span class="axis-eq-sub" id="eqStatusText">توازن متناغم بين التشي والجسد</span>
+          </div>
+
+          <div class="axis-weather-box" id="axisWeatherBox">
+            <strong id="axisWeatherTitle">صفاء فلكي ونسيم يشمي</strong>
+            <span id="axisWeatherDesc">قلب الداو مستقر؛ القوانين الداخلية متناغمة.</span>
+          </div>
+        </aside>
+
+        <!-- LEFT HALF (RTL End): 50 Trillion Cellular Worlds (Body Path) -->
+        <article class="hemisphere cells-hemi" aria-label="الـ 50 تريليون خلية — مسار الجسد">
+          <div class="hemi-header">
+            <h2 class="hemi-title">الـ 50 تريليون خلية (مسار الجسد)</h2>
+            <span class="hemi-badge locked num" id="bodyScoreBadge">كامنة قبل رتبة 13</span>
+          </div>
+          <div class="hemi-canvas-wrap">
+            <canvas id="cellsCanvas" class="hemi-canvas" aria-label="محاكاة شبكة النجوم في الـ 50 تريليون خلية"></canvas>
+            <div class="locked-veil" id="cellsLockedVeil">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DFB55B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <p class="locked-veil-title">بذور خلوية كامنة في الجسد</p>
+              <p class="locked-veil-sub">تبدأ شبكة الـ 50 تريليون خلية بالاستيقاظ كأوعية فضاء عند بلوغ <strong>بناء الأساس (رتبة 13)</strong>.</p>
+            </div>
+          </div>
+          <div class="hemi-footer">
+            <div class="hemi-stat">
+              <span class="hemi-stat-label">الخلايا الموقَظة</span>
+              <span class="hemi-stat-val num" id="cAwakenedVal">0 / 50 تريليون</span>
+            </div>
+            <div class="hemi-stat">
+              <span class="hemi-stat-label">الكائنات بالخلايا</span>
+              <span class="hemi-stat-val num" id="cBeingsVal">0</span>
+            </div>
+            <div class="hemi-stat">
+              <span class="hemi-stat-label">أكوان / أومني-فيرس</span>
+              <span class="hemi-stat-val num" id="cCosmicVal">0</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOWER STARLIGHT PAPER WORKSPACE (#FAF9F6) -->
+  <main class="paper-deck">
+    <!-- Interactive Control Bar -->
+    <section class="paper-controls" aria-label="لوحة ضبط المحاكاة">
+      <div class="controls-grid">
+        <div class="field-stack">
+          <div class="field-top">
+            <label for="rankSlider">مرتبة الصقل</label>
+            <strong><span class="num" id="rankVal">7</span> — <span id="rankNameVal">التحول الملكي</span></strong>
+          </div>
+          <input type="range" id="rankSlider" min="1" max="39" step="1" value="7" aria-label="اختيار المرتبة من 1 إلى 39" />
+        </div>
+
+        <div class="field-stack">
+          <div class="field-top">
+            <label for="daoSlider">قلب الداو</label>
+            <strong class="num" id="daoVal">81.68%</strong>
+          </div>
+          <input type="range" id="daoSlider" class="gold-range" min="30" max="100" step="0.5" value="81.68" aria-label="ضبط قلب الداو من 30 إلى 100" />
+        </div>
+
+        <div class="scope-tabs" role="group" aria-label="نطاق المقارنة">
+          <button type="button" class="scope-tab" data-scope="total" aria-pressed="true">الإجمالي</button>
+          <button type="button" class="scope-tab" data-scope="primary" aria-pressed="false">العالم الأصلي</button>
+          <button type="button" class="scope-tab" data-scope="cells" aria-pressed="false">الـ 50 تريليون خلية</button>
+        </div>
+
+        <button type="button" class="storm-btn" id="stormToggle" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>عاصفة المحنة</span>
+        </button>
+      </div>
+
+      <div class="preset-row" id="presetRow" aria-label="اختصارات المراتب المحورية"></div>
+    </section>
+
+    <!-- Active Passive Bonuses Ribbon -->
+    <section class="passives-ribbon" aria-label="ملخص المكافآت النشطة">
+      <span class="passives-label">المكافآت النشطة من معالم العالم:</span>
+      <div class="passives-list" id="passivesList"></div>
+    </section>
+
+    <!-- Side-by-Side Comparison Ledger -->
+    <section class="editorial-section" aria-label="مقارنة النطاق الكوني بين العالم الأصلي والخلايا">
+      <div class="section-head">
+        <h2 class="section-title">سجل المقارنة الكونية: العالم الأصلي مقابل الـ 50 تريليون خلية</h2>
+        <span class="section-note" id="activeScopeNote">العمود المظلّل يعكس النطاق المحدد: الإجمالي</span>
+      </div>
+
+      <div class="comparison-box">
+        <div class="awakened-strip">
+          <div class="awakened-top">
+            <span>تقدّم إيقاظ شبكة الـ 50 تريليون خلية (أوعية الفضاء الجسدية)</span>
+            <strong class="num" id="awakenedSummary" style="color:var(--gold)">0 / 50 تريليون خلية (0%)</strong>
+          </div>
+          <div class="awakened-track">
+            <div class="awakened-fill" id="awakenedBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th>المقياس الكوني</th>
+                <th class="num-col" id="thPrimary">العالم الأصلي (مسار التشي)</th>
+                <th class="num-col" id="thCells">الـ 50 تريليون خلية (مسار الجسد)</th>
+                <th class="num-col" id="thTotal">الإجمالي الموحّد</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unified Cultivator Census Pyramid Table -->
+    <section class="editorial-section" aria-label="تعداد الصاقلين في عوالمك">
+      <div class="section-head">
+        <h2 class="section-title">تعداد الصاقلين في عوالمك</h2>
+        <span class="section-note" id="censusHeaderMeta">إجمالي الصاقلين: 0 · توزيع نسبي بين العالم الأصلي والخلايا</span>
+      </div>
+
+      <div class="comparison-box">
+        <div class="table-wrap">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th>الرتبة</th>
+                <th>المرتبة</th>
+                <th>النطاق</th>
+                <th class="num-col">العالم الأصلي</th>
+                <th class="num-col">الـ 50T خلية</th>
+                <th class="num-col">الإجمالي</th>
+                <th>التوزيع النسبي</th>
+              </tr>
+            </thead>
+            <tbody id="censusBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Upgradeable Structures Editorial Hall -->
+    <section class="editorial-section" aria-label="ترقية معالم العالم الداخلي">
+      <div class="section-head">
+        <h2 class="section-title">معالم العالم الستة القابلة للترقية</h2>
+        <span class="section-note">ترقية المعالم تُحدث أثراً فورياً على توازن المسارين والمرآة المزدوجة</span>
+      </div>
+
+      <div class="structures-grid" id="structuresGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const E = window.InnerWorldEngine;
+      const state = E.createDefaultState();
+      let sim = E.computeSimulation(state);
+      let animTime = 0;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Deterministic star/cell particles
+      function makeSeeded(seedInit) {
+        let s = seedInit;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      const rPrimary = makeSeeded(10913);
+      const primaryParticles = Array.from({ length: 76 }, function () {
+        return {
+          angle: rPrimary() * Math.PI * 2,
+          radius: 0.14 + rPrimary() * 0.82,
+          speed: 0.15 + rPrimary() * 0.45,
+          size: 1 + rPrimary() * 1.9,
+          gold: rPrimary() > 0.65
+        };
+      });
+
+      const rCells = makeSeeded(73121);
+      const cellNodes = Array.from({ length: 54 }, function () {
+        return {
+          x: 0.08 + rCells() * 0.84,
+          y: 0.1 + rCells() * 0.8,
+          r: 2.2 + rCells() * 3.6,
+          phase: rCells() * Math.PI * 2
+        };
+      });
+
+      function fmtScaleHTML(n) {
+        const s = E.formatArabicScale(n);
+        return s.includes('× 10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      function fmtCompactHTML(n) {
+        const s = E.formatCompact(n);
+        return s.includes('× 10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      function signedHTML(txt) {
+        return '<bdi dir="ltr">' + txt + '</bdi>';
+      }
+
+      const els = {
+        realmBannerSub: document.getElementById('realmBannerSub'),
+        topWeatherChip: document.getElementById('topWeatherChip'),
+        topWeatherText: document.getElementById('topWeatherText'),
+        essenceBalance: document.getElementById('essenceBalance'),
+        addEssenceBtn: document.getElementById('addEssenceBtn'),
+        qiScoreBadge: document.getElementById('qiScoreBadge'),
+        bodyScoreBadge: document.getElementById('bodyScoreBadge'),
+        pBeingsVal: document.getElementById('pBeingsVal'),
+        pPlanetsVal: document.getElementById('pPlanetsVal'),
+        pCosmicVal: document.getElementById('pCosmicVal'),
+        cAwakenedVal: document.getElementById('cAwakenedVal'),
+        cBeingsVal: document.getElementById('cBeingsVal'),
+        cCosmicVal: document.getElementById('cCosmicVal'),
+        cellsLockedVeil: document.getElementById('cellsLockedVeil'),
+        balanceBeamGroup: document.getElementById('balanceBeamGroup'),
+        fulcrumRing: document.getElementById('fulcrumRing'),
+        fulcrumCore: document.getElementById('fulcrumCore'),
+        svgSoulScore: document.getElementById('svgSoulScore'),
+        eqPctText: document.getElementById('eqPctText'),
+        eqStatusText: document.getElementById('eqStatusText'),
+        axisWeatherBox: document.getElementById('axisWeatherBox'),
+        axisWeatherTitle: document.getElementById('axisWeatherTitle'),
+        axisWeatherDesc: document.getElementById('axisWeatherDesc'),
+        rankSlider: document.getElementById('rankSlider'),
+        rankVal: document.getElementById('rankVal'),
+        rankNameVal: document.getElementById('rankNameVal'),
+        daoSlider: document.getElementById('daoSlider'),
+        daoVal: document.getElementById('daoVal'),
+        stormToggle: document.getElementById('stormToggle'),
+        presetRow: document.getElementById('presetRow'),
+        passivesList: document.getElementById('passivesList'),
+        activeScopeNote: document.getElementById('activeScopeNote'),
+        awakenedSummary: document.getElementById('awakenedSummary'),
+        awakenedBar: document.getElementById('awakenedBar'),
+        thPrimary: document.getElementById('thPrimary'),
+        thCells: document.getElementById('thCells'),
+        thTotal: document.getElementById('thTotal'),
+        comparisonBody: document.getElementById('comparisonBody'),
+        censusHeaderMeta: document.getElementById('censusHeaderMeta'),
+        censusBody: document.getElementById('censusBody'),
+        structuresGrid: document.getElementById('structuresGrid'),
+        primaryCanvas: document.getElementById('primaryCanvas'),
+        cellsCanvas: document.getElementById('cellsCanvas')
+      };
+
+      const pCtx = els.primaryCanvas.getContext('2d');
+      const cCtx = els.cellsCanvas.getContext('2d');
+
+      function buildPresets() {
+        els.presetRow.innerHTML = E.PRESET_RANKS.map(function (p) {
+          return '<button type="button" class="preset-btn" data-rank="' + p.rank + '">' + p.label + '</button>';
+        }).join('');
+        els.presetRow.addEventListener('click', function (ev) {
+          const btn = ev.target.closest('.preset-btn');
+          if (!btn) return;
+          state.rank = Number(btn.dataset.rank);
+          els.rankSlider.value = String(state.rank);
+          updateAll();
+        });
+      }
+
+      function renderHeaderAndMirrorMeta() {
+        els.realmBannerSub.textContent = sim.realm.name + ' (رتبة ' + sim.rank + ') · ' + sim.realm.phase;
+        els.topWeatherText.textContent = sim.weather.label;
+        els.topWeatherChip.className = 'mirror-chip' + (sim.weather.tone === 'danger' ? ' danger' : '');
+        els.essenceBalance.textContent = state.worldEssence.toLocaleString('en-US');
+
+        els.rankVal.textContent = String(sim.rank);
+        els.rankNameVal.textContent = sim.realm.name;
+        els.daoVal.textContent = Number(state.daoHeart).toFixed(2) + '%';
+        els.stormToggle.setAttribute('aria-pressed', state.tribulationActive ? 'true' : 'false');
+
+        document.querySelectorAll('.scope-tab').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.dataset.scope === state.scope ? 'true' : 'false');
+        });
+        els.presetRow.querySelectorAll('.preset-btn').forEach(function (b) {
+          b.classList.toggle('active', Number(b.dataset.rank) === sim.rank);
+        });
+
+        // Primary hemisphere footer
+        els.qiScoreBadge.textContent = 'قوة التشي: ' + sim.paths.qi;
+        els.pBeingsVal.innerHTML = fmtCompactHTML(sim.primary.beings);
+        els.pPlanetsVal.innerHTML = fmtCompactHTML(sim.primary.planets);
+        const pCosmic = sim.primary.universes > 0
+          ? fmtCompactHTML(sim.primary.universes) + ' كون'
+          : sim.primary.galaxies > 0
+            ? fmtCompactHTML(sim.primary.galaxies) + ' مجرة'
+            : fmtCompactHTML(sim.primary.starSystems) + ' منظومة';
+        els.pCosmicVal.innerHTML = pCosmic;
+
+        // Cells hemisphere footer & lock veil
+        const cellsUnlocked = sim.rank >= 13;
+        els.cellsLockedVeil.hidden = cellsUnlocked;
+        if (cellsUnlocked) {
+          els.bodyScoreBadge.className = 'hemi-badge gold num';
+          els.bodyScoreBadge.textContent = 'قوة الجسد: ' + sim.paths.body;
+        } else {
+          els.bodyScoreBadge.className = 'hemi-badge locked';
+          els.bodyScoreBadge.textContent = 'كامنة قبل رتبة 13';
+        }
+        els.cAwakenedVal.innerHTML = fmtCompactHTML(sim.cells.awakened) + ' / 50 تريليون';
+        els.cBeingsVal.innerHTML = fmtCompactHTML(sim.cells.beings);
+        const cCosmic = sim.cells.omniverses > 0
+          ? fmtCompactHTML(sim.cells.omniverses) + ' أومني'
+          : sim.cells.universes > 0
+            ? fmtCompactHTML(sim.cells.universes) + ' كون'
+            : fmtCompactHTML(sim.cells.galaxies) + ' مجرة';
+        els.cCosmicVal.innerHTML = cCosmic;
+
+        // Center Equilibrium Beam (Tilt reflects Qi vs Body difference)
+        // Positive diff (Qi > Body) tilts right pan slightly down (clockwise = positive deg)
+        const diff = sim.paths.qi - sim.paths.body;
+        const tiltDeg = Math.max(-16, Math.min(16, diff * 0.35));
+        els.balanceBeamGroup.style.transform = 'rotate(' + tiltDeg.toFixed(1) + 'deg)';
+        els.svgSoulScore.textContent = String(sim.paths.soul);
+        els.eqPctText.textContent = sim.paths.equilibriumPct + '%';
+
+        if (state.tribulationActive) {
+          els.eqStatusText.textContent = 'ضغط المحنة يهز اتزان القوانين';
+          els.fulcrumRing.setAttribute('stroke', '#E06060');
+          els.fulcrumCore.setAttribute('fill', '#E06060');
+        } else if (Math.abs(diff) <= 10) {
+          els.eqStatusText.textContent = 'اتزان مثالي بين التشي والجسد';
+          els.fulcrumRing.setAttribute('stroke', '#36C191');
+          els.fulcrumCore.setAttribute('fill', '#36C191');
+        } else if (diff > 10) {
+          els.eqStatusText.textContent = 'مسار التشي متقدّم عن الجسد';
+          els.fulcrumRing.setAttribute('stroke', '#35B0C2');
+          els.fulcrumCore.setAttribute('fill', '#35B0C2');
+        } else {
+          els.eqStatusText.textContent = 'مسار الـ 50T خلية متقدّم عن التشي';
+          els.fulcrumRing.setAttribute('stroke', '#DFB55B');
+          els.fulcrumCore.setAttribute('fill', '#DFB55B');
+        }
+
+        els.axisWeatherTitle.textContent = sim.weather.label;
+        els.axisWeatherDesc.textContent = sim.weather.desc;
+        els.axisWeatherBox.className = 'axis-weather-box' + (sim.weather.tone === 'danger' ? ' danger' : '');
+      }
+
+      function renderPassives() {
+        const p = sim.passives;
+        const items = [
+          ['تشي الخلوات', '+' + p.qiBonusPct.toFixed(1) + '%'],
+          ['أحجار روحية', '+' + p.stonesBonusPct.toFixed(1) + '%'],
+          ['تخفيف المحنة', '-' + p.tribulationReliefPct + '%'],
+          ['مساهمة الطائفة', '+' + p.sectBonusPct + '%'],
+          ['جوهر العالم', '+' + p.essenceBonusPct + '%'],
+          ['سقف قلب الداو', '+' + p.daoCapBonusPct + '%']
+        ];
+        els.passivesList.innerHTML = items.map(function (it) {
+          return '<span class="passive-pill"><span>' + it[0] + '</span><strong class="num">' + signedHTML(it[1]) + '</strong></span>';
+        }).join('');
+      }
+
+      function renderComparisonLedger() {
+        const scopeMap = {
+          total: 'الإجمالي الموحّد',
+          primary: 'العالم الأصلي (مسار التشي)',
+          cells: 'الـ 50 تريليون خلية (مسار الجسد)'
+        };
+        els.activeScopeNote.textContent = 'العمود المظلّل يعكس النطاق المحدد: ' + scopeMap[state.scope];
+
+        const ratio = sim.cells.ratioPct;
+        els.awakenedSummary.innerHTML = fmtScaleHTML(sim.cells.awakened) + ' / 50 تريليون خلية (' + ratio.toFixed(ratio > 0 && ratio < 1 ? 2 : 1) + '%)';
+        els.awakenedBar.style.width = Math.min(100, ratio) + '%';
+
+        els.thPrimary.classList.toggle('col-active', state.scope === 'primary');
+        els.thCells.classList.toggle('col-active', state.scope === 'cells');
+        els.thTotal.classList.toggle('col-active', state.scope === 'total');
+
+        const rows = [
+          { key: 'beings', label: 'الكائنات الحية الواعية' },
+          { key: 'planets', label: 'الكواكب المسكونة' },
+          { key: 'starSystems', label: 'المنظومات النجمية' },
+          { key: 'galaxies', label: 'المجرات' },
+          { key: 'universes', label: 'الأكوان' },
+          { key: 'multiverses', label: 'المالتيفيرس' },
+          { key: 'hyperverses', label: 'الهايبر-فيرس' },
+          { key: 'omniverses', label: 'الأومني-فيرس' }
+        ];
+
+        els.comparisonBody.innerHTML = rows.map(function (r) {
+          const pv = sim.primary[r.key] || 0;
+          const cv = sim.cells[r.key] || 0;
+          const tv = sim.total[r.key] || 0;
+          return (
+            '<tr>' +
+              '<td><span class="metric-name-cell">' + r.label + '</span></td>' +
+              '<td class="num-col' + (state.scope === 'primary' ? ' col-active' : '') + (pv <= 0 ? ' val-muted' : '') + '">' + fmtScaleHTML(pv) + '</td>' +
+              '<td class="num-col' + (state.scope === 'cells' ? ' col-active' : '') + (cv <= 0 ? ' val-muted' : '') + '">' + fmtScaleHTML(cv) + '</td>' +
+              '<td class="num-col' + (state.scope === 'total' ? ' col-active' : '') + (tv <= 0 ? ' val-muted' : '') + '"><strong>' + fmtScaleHTML(tv) + '</strong></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderCensus() {
+        const apexTxt = sim.apexCultivator ? (' · الأعلى: ' + sim.apexCultivator.name) : '';
+        els.censusHeaderMeta.innerHTML = 'إجمالي الصاقلين: <strong class="num">' + fmtScaleHTML(sim.totalCultivators) + '</strong>' + apexTxt;
+
+        if (!sim.census.length) {
+          els.censusBody.innerHTML = '<tr><td colspan="7" class="empty-row">لم يبدأ استيطان الصاقلين بعد؛ تستقر أولى الأراضي المستضافة بوضوح منذ التحول الملكي (رتبة 7).</td></tr>';
+          return;
+        }
+
+        els.censusBody.innerHTML = sim.census.map(function (row) {
+          const pShare = row.totalCount > 0 ? (row.primaryCount / row.totalCount) * 100 : 100;
+          const cShare = 100 - pShare;
+          return (
+            '<tr>' +
+              '<td class="num">' + row.rank + '</td>' +
+              '<td><strong>' + row.name + '</strong>' + (row.isApex ? '<span class="apex-pill">ذروة الهرم</span>' : '') + '</td>' +
+              '<td><span class="tier-label ' + row.tierKey + '">' + row.tier + '</span></td>' +
+              '<td class="num-col">' + fmtCompactHTML(row.primaryCount) + '</td>' +
+              '<td class="num-col">' + fmtCompactHTML(row.cellsCount) + '</td>' +
+              '<td class="num-col"><strong>' + fmtCompactHTML(row.totalCount) + '</strong></td>' +
+              '<td class="census-bar-cell">' +
+                '<div class="dual-bar-track" title="العالم الأصلي ' + Math.round(pShare) + '% · الخلايا ' + Math.round(cShare) + '%">' +
+                  '<div class="dual-bar-primary" style="width:' + pShare.toFixed(1) + '%"></div>' +
+                  '<div class="dual-bar-cells" style="width:' + cShare.toFixed(1) + '%"></div>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderStructures() {
+        const pathLabel = { qi: 'مسار التشي', body: 'مسار الجسد', soul: 'مرساة الروح' };
+        els.structuresGrid.innerHTML = E.STRUCTURES.map(function (s) {
+          const lv = state.levels[s.id] || 0;
+          const check = E.canUpgrade(state, s.id);
+          const sign = s.metricKey === 'tribulationReliefPct' ? '-' : '+';
+          const cur = (lv * s.perLevelVal).toFixed(s.perLevelVal % 1 === 0 ? 0 : 1);
+          const segs = Array.from({ length: s.maxLevel }, function (_, i) {
+            return '<span class="struct-seg' + (i < lv ? (' on' + (s.path === 'body' ? ' gold' : '')) : '') + '"></span>';
+          }).join('');
+
+          return (
+            '<article class="struct-cell">' +
+              '<div class="struct-top">' +
+                '<h3 class="struct-title">' + s.name + '</h3>' +
+                '<span class="path-tag ' + s.path + '">' + pathLabel[s.path] + '</span>' +
+              '</div>' +
+              '<p class="struct-desc">' + s.effectDesc + '</p>' +
+              '<div class="struct-bars" aria-label="المستوى ' + lv + ' من ' + s.maxLevel + '">' + segs + '</div>' +
+              '<div class="struct-bottom">' +
+                '<div class="struct-meta">' +
+                  '<strong>المستوى ' + lv + ' / ' + s.maxLevel + ' · الأثر: ' + signedHTML(sign + cur + '%') + '</strong>' +
+                  '<span>' + s.bonusPerLevel + ' (' + s.capText + ')</span>' +
+                '</div>' +
+                '<button type="button" class="btn-paper-upgrade" data-upgrade="' + s.id + '"' + (check.ok ? '' : ' disabled') + '>' +
+                  (check.ok ? ('ترقية · ' + check.cost + ' جوهر') : check.reason) +
+                '</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      // Draw Right Hemisphere: Primary Inner World (Dantian Vortex + Meditating Silhouette + Expansion Rings)
+      function drawPrimaryCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = els.primaryCanvas.getBoundingClientRect();
+        const w = Math.max(240, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        if (els.primaryCanvas.width !== w * dpr || els.primaryCanvas.height !== h * dpr) {
+          els.primaryCanvas.width = w * dpr;
+          els.primaryCanvas.height = h * dpr;
+        }
+        pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        pCtx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const maxR = Math.min(w, h) * 0.43;
+        const isStorm = state.tribulationActive;
+        const rankRatio = sim.rank / 39;
+
+        // Luminous jade-gold radial cosmos backdrop
+        const bg = pCtx.createRadialGradient(cx, cy, 8, cx, cy, maxR * 1.35);
+        bg.addColorStop(0, isStorm ? 'rgba(184, 59, 59, 0.34)' : 'rgba(53, 176, 194, 0.32)');
+        bg.addColorStop(0.45, 'rgba(14, 110, 125, 0.16)');
+        bg.addColorStop(1, 'rgba(7, 14, 26, 0)');
+        pCtx.fillStyle = bg;
+        pCtx.fillRect(0, 0, w, h);
+
+        // Orbiting Dantian Vortex Rings
+        const ringCount = 3 + Math.min(4, Math.floor(sim.rank / 8));
+        for (let r = 1; r <= ringCount; r++) {
+          const rad = (maxR / ringCount) * r;
+          pCtx.save();
+          pCtx.translate(cx, cy);
+          pCtx.rotate((prefersReducedMotion ? 0 : animTime * (r % 2 === 0 ? 0.22 : -0.18)) + r);
+          pCtx.strokeStyle = r === ringCount
+            ? 'rgba(223, 181, 91, 0.34)'
+            : 'rgba(53, 176, 194, ' + (0.16 + rankRatio * 0.2) + ')';
+          pCtx.lineWidth = 1.2;
+          pCtx.setLineDash([8, 6]);
+          pCtx.beginPath();
+          pCtx.ellipse(0, 0, rad, rad * 0.72, 0, 0, Math.PI * 2);
+          pCtx.stroke();
+          pCtx.restore();
+        }
+
+        // Orbiting Qi & Star Particles
+        const t = prefersReducedMotion ? 0 : animTime;
+        const activeCount = Math.min(primaryParticles.length, 24 + sim.rank * 2);
+        for (let i = 0; i < activeCount; i++) {
+          const pt = primaryParticles[i];
+          const a = pt.angle + t * pt.speed;
+          const rx = cx + Math.cos(a) * maxR * pt.radius;
+          const ry = cy + Math.sin(a) * maxR * pt.radius * 0.74;
+          pCtx.fillStyle = isStorm ? '#E87B7B' : (pt.gold ? '#DFB55B' : '#7EE0EC');
+          pCtx.globalAlpha = 0.45 + 0.4 * Math.sin(t * 2 + i);
+          pCtx.beginPath();
+          pCtx.arc(rx, ry, pt.size, 0, Math.PI * 2);
+          pCtx.fill();
+        }
+        pCtx.globalAlpha = 1;
+
+        // Meditating Silhouette with Glowing Dantian Core
+        const sScale = Math.min(1.05, Math.min(w, h) / 260);
+        pCtx.save();
+        pCtx.translate(cx, cy + 6);
+        pCtx.scale(sScale, sScale);
+        pCtx.fillStyle = 'rgba(7, 14, 26, 0.76)';
+        pCtx.strokeStyle = isStorm ? 'rgba(224, 96, 96, 0.7)' : 'rgba(223, 181, 91, 0.72)';
+        pCtx.lineWidth = 1.5;
+
+        // Head
+        pCtx.beginPath();
+        pCtx.arc(0, -46, 12, 0, Math.PI * 2);
+        pCtx.fill();
+        pCtx.stroke();
+
+        // Torso & Lotus Posture
+        pCtx.beginPath();
+        pCtx.moveTo(0, -32);
+        pCtx.bezierCurveTo(20, -30, 28, -14, 23, 8);
+        pCtx.bezierCurveTo(44, 16, 56, 28, 48, 36);
+        pCtx.bezierCurveTo(32, 44, -32, 44, -48, 36);
+        pCtx.bezierCurveTo(-56, 28, -44, 16, -23, 8);
+        pCtx.bezierCurveTo(-28, -14, -20, -30, 0, -32);
+        pCtx.closePath();
+        pCtx.fill();
+        pCtx.stroke();
+
+        // Dantian Core Glow inside abdomen
+        const coreR = 11 + (state.levels.spirit_vein_nexus || 0) * 1.8;
+        const dGlow = pCtx.createRadialGradient(0, 12, 1, 0, 12, coreR * 1.9);
+        dGlow.addColorStop(0, '#FFF1C2');
+        dGlow.addColorStop(0.45, isStorm ? '#E06060' : '#35B0C2');
+        dGlow.addColorStop(1, 'rgba(53, 176, 194, 0)');
+        pCtx.fillStyle = dGlow;
+        pCtx.beginPath();
+        pCtx.arc(0, 12, coreR * 1.9, 0, Math.PI * 2);
+        pCtx.fill();
+        pCtx.restore();
+      }
+
+      // Draw Left Hemisphere: 50 Trillion Cellular Star-Net
+      function drawCellsCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = els.cellsCanvas.getBoundingClientRect();
+        const w = Math.max(240, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        if (els.cellsCanvas.width !== w * dpr || els.cellsCanvas.height !== h * dpr) {
+          els.cellsCanvas.width = w * dpr;
+          els.cellsCanvas.height = h * dpr;
+        }
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cCtx.clearRect(0, 0, w, h);
+
+        const unlocked = sim.rank >= 13;
+        const progress = unlocked ? Math.max(0.15, sim.cells.ratioPct / 100) : 0;
+        const isStorm = state.tribulationActive;
+        const t = prefersReducedMotion ? 0 : animTime;
+
+        // Warm cellular cosmos glow when awakened
+        const bg = cCtx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.min(w, h) * 0.65);
+        if (unlocked) {
+          bg.addColorStop(0, isStorm ? 'rgba(184, 59, 59, 0.28)' : 'rgba(223, 181, 91, 0.24)');
+          bg.addColorStop(0.6, 'rgba(14, 110, 125, 0.12)');
+          bg.addColorStop(1, 'rgba(7, 14, 26, 0)');
+        } else {
+          bg.addColorStop(0, 'rgba(76, 105, 138, 0.14)');
+          bg.addColorStop(1, 'rgba(7, 14, 26, 0)');
+        }
+        cCtx.fillStyle = bg;
+        cCtx.fillRect(0, 0, w, h);
+
+        // Compute animated cellular positions
+        const pts = cellNodes.map(function (n, idx) {
+          const driftX = Math.cos(t * 0.6 + n.phase) * (unlocked ? 4.5 : 1.5);
+          const driftY = Math.sin(t * 0.55 + n.phase) * (unlocked ? 4.5 : 1.5);
+          return {
+            x: n.x * w + driftX,
+            y: n.y * h + driftY,
+            r: n.r * (unlocked ? (0.9 + progress * 0.55) : 0.75),
+            awake: unlocked && (idx / cellNodes.length) <= Math.max(0.22, progress)
+          };
+        });
+
+        // Draw cellular star-net filaments between nearby nodes
+        const maxDist = Math.min(w, h) * 0.28;
+        cCtx.lineWidth = 1;
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            const dx = pts[i].x - pts[j].x;
+            const dy = pts[i].y - pts[j].y;
+            const d = Math.hypot(dx, dy);
+            if (d < maxDist) {
+              const bothAwake = pts[i].awake && pts[j].awake;
+              const alpha = (1 - d / maxDist) * (bothAwake ? 0.36 : 0.1);
+              cCtx.strokeStyle = bothAwake
+                ? (isStorm ? 'rgba(224,96,96,' + alpha.toFixed(2) + ')' : 'rgba(223,181,91,' + alpha.toFixed(2) + ')')
+                : 'rgba(140,175,204,' + alpha.toFixed(2) + ')';
+              cCtx.beginPath();
+              cCtx.moveTo(pts[i].x, pts[i].y);
+              cCtx.lineTo(pts[j].x, pts[j].y);
+              cCtx.stroke();
+            }
+          }
+        }
+
+        // Draw individual cellular world clusters
+        const specHex = sim.rank >= 23 ? sim.spectrum.hex : '#DFB55B';
+        pts.forEach(function (pt, idx) {
+          if (pt.awake) {
+            const g = cCtx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, pt.r * 3);
+            g.addColorStop(0, isStorm ? 'rgba(224,96,96,0.75)' : (idx % 3 === 0 ? specHex + 'AA' : 'rgba(223,181,91,0.72)'));
+            g.addColorStop(1, 'rgba(7,14,26,0)');
+            cCtx.fillStyle = g;
+            cCtx.beginPath();
+            cCtx.arc(pt.x, pt.y, pt.r * 3, 0, Math.PI * 2);
+            cCtx.fill();
+
+            cCtx.fillStyle = '#FFF5DC';
+            cCtx.beginPath();
+            cCtx.arc(pt.x, pt.y, pt.r * 0.65, 0, Math.PI * 2);
+            cCtx.fill();
+          } else {
+            // Dormant cell seed
+            cCtx.fillStyle = 'rgba(130, 162, 192, 0.26)';
+            cCtx.beginPath();
+            cCtx.arc(pt.x, pt.y, pt.r * 0.6, 0, Math.PI * 2);
+            cCtx.fill();
+          }
+        });
+      }
+
+      // Wire Controls
+      els.rankSlider.addEventListener('input', function () {
+        state.rank = Number(this.value);
+        updateAll();
+      });
+
+      els.daoSlider.addEventListener('input', function () {
+        state.daoHeart = Number(this.value);
+        updateAll();
+      });
+
+      els.stormToggle.addEventListener('click', function () {
+        state.tribulationActive = !state.tribulationActive;
+        updateAll();
+      });
+
+      els.addEssenceBtn.addEventListener('click', function () {
+        state.worldEssence += 250;
+        updateAll();
+      });
+
+      document.querySelectorAll('.scope-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.scope = btn.dataset.scope;
+          updateAll();
+        });
+      });
+
+      els.structuresGrid.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('[data-upgrade]');
+        if (!btn) return;
+        const ok = E.applyUpgrade(state, btn.dataset.upgrade);
+        if (ok) updateAll();
+      });
+
+      function updateAll() {
+        sim = E.computeSimulation(state);
+        renderHeaderAndMirrorMeta();
+        renderPassives();
+        renderComparisonLedger();
+        renderCensus();
+        renderStructures();
+        drawPrimaryCanvas();
+        drawCellsCanvas();
+      }
+
+      function loop() {
+        animTime += 0.016;
+        drawPrimaryCanvas();
+        drawCellsCanvas();
+        if (!prefersReducedMotion) requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', function () {
+        drawPrimaryCanvas();
+        drawCellsCanvas();
+      });
+
+      buildPresets();
+      updateAll();
+      if (!prefersReducedMotion) requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -298,3 +298,13 @@ export function IconExternalLink(props: IconProps) {
     </svg>
   );
 }
+
+export function IconGlobe(props: IconProps) {
+  return (
+    <svg {...base(props.size, props)}>
+      <circle cx="12" cy="12" r="10" />
+      <ellipse cx="12" cy="12" rx="4.2" ry="10" />
+      <path d="M2 12h20" />
+    </svg>
+  );
+}

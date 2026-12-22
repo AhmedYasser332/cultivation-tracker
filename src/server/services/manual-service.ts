@@ -4,6 +4,7 @@ import { evaluateManualDatePolicy, ManualEntryRequestSchema } from '@/domain/val
 import { dbRpc } from '@/server/db/rpc';
 import { getSupabaseAdmin } from '@/server/db/supabase';
 import { sha256Hex } from '@/server/security/crypto';
+import { loadInnerWorldStateRow, resolveEffectiveMaxDaoHeartBonus } from '@/server/services/inner-world-service';
 import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 export async function recordManualEntry(params: {
@@ -19,7 +20,7 @@ export async function recordManualEntry(params: {
   await promoteDuePendingIfNeeded();
 
   const db = getSupabaseAdmin();
-  const [acctRes, latestSettings] = await Promise.all([
+  const [acctRes, latestSettings, iwRow] = await Promise.all([
     db
       .from('account_state')
       .select(
@@ -28,6 +29,7 @@ export async function recordManualEntry(params: {
       .eq('id', 1)
       .single(),
     getLatestSettingsVersion(),
+    loadInnerWorldStateRow(),
   ]);
   if (acctRes.error || !acctRes.data) {
     throw new Error(`Failed to load account_state: ${acctRes.error?.message}`);
@@ -51,7 +53,7 @@ export async function recordManualEntry(params: {
     incenseBonus: Number(acctRes.data.dao_heart_incense_bonus ?? 0),
     incenseDate: acctRes.data.dao_heart_incense_date ?? null,
     floorPct: cfg.mohasba.dao_heart_floor,
-    maxBonusPct: cfg.mohasba.max_dao_heart_bonus_pct,
+    maxBonusPct: resolveEffectiveMaxDaoHeartBonus(cfg.mohasba.max_dao_heart_bonus_pct, iwRow.landmarks_json),
   });
   const daoHeartBonusPct = effDh.effectiveBonusPct;
   const paramsHash = sha256Hex(JSON.stringify(parsed.data));

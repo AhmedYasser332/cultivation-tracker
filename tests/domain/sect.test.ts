@@ -8,9 +8,9 @@ describe('Sect ranks and missions', () => {
     expect(resolveSectRank(249).current.rank).toBe(1);
     expect(resolveSectRank(250).current.rank).toBe(2);
     expect(resolveSectRank(750).current.rank).toBe(3);
-    expect(resolveSectRank(1800).current.rank).toBe(4);
-    expect(resolveSectRank(3600).current.rank).toBe(5);
-    const apex = resolveSectRank(6500);
+    expect(resolveSectRank(2400).current.rank).toBe(4);
+    expect(resolveSectRank(5500).current.rank).toBe(5);
+    const apex = resolveSectRank(10000);
     expect(apex.current.rank).toBe(6);
     expect(apex.next).toBeNull();
     expect(apex.progressPct).toBe(100);

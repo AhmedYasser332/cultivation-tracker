@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بانوراما الارتقاء عبر العصور — العالم الداخلي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="./shared-engine.js"></script>
+  <style>
+    :root {
+      /* Upper Celadon Twilight Horizon */
+      --pine-night: #0A1512;
+      --pine-deep: #10241D;
+      --pine-line: rgba(163, 211, 191, 0.22);
+      --dawn-gold: #DFB66A;
+      --dawn-soft: rgba(223, 182, 106, 0.16);
+      --horizon-ink: #EFF6F2;
+      --horizon-muted: #A9C2B6;
+
+      /* Lower Celadon Sanctuary Deck */
+      --celadon-bg: #EEF3EF;
+      --celadon-surface: #F8FBF9;
+      --celadon-sunken: #E1EAE3;
+      --celadon-line: #CBD9CF;
+      --celadon-line-strong: #AEC3B5;
+
+      /* Accents & Ink */
+      --jade: #16684F;
+      --jade-bright: #24886A;
+      --jade-soft: rgba(22, 104, 79, 0.11);
+      --gold-ink: #8C631E;
+      --gold-tint: rgba(140, 99, 30, 0.12);
+      --danger: #B8423E;
+      --danger-soft: rgba(184, 66, 62, 0.13);
+
+      --ink-main: #10241D;
+      --ink-secondary: #3C574D;
+      --ink-muted: #5C776C;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', sans-serif;
+      --font-body: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+    }
+
+    html {
+      background: var(--celadon-bg);
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--celadon-bg);
+      color: var(--ink-main);
+      overflow-x: clip;
+    }
+
+    ::selection {
+      background: rgba(22, 104, 79, 0.22);
+      color: var(--ink-main);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--celadon-sunken);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #A3BCAE;
+      border-radius: 999px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--jade);
+      outline-offset: 2px;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-style: normal;
+      letter-spacing: 0;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       PANORAMIC HORIZON STAGE (#0A1512 -> Celadon Mist)
+       ============================================================ */
+    .panorama-hero {
+      position: relative;
+      background: var(--pine-night);
+      color: var(--horizon-ink);
+      overflow: hidden;
+    }
+
+    .hero-topbar {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      max-width: 1380px;
+      margin-inline: auto;
+      padding-inline: clamp(12px, 2.6vw, 28px);
+      padding-block: 16px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-block-end: 1px solid var(--pine-line);
+    }
+
+    .hero-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .hero-emblem {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(223, 182, 106, 0.45);
+      background: rgba(223, 182, 106, 0.1);
+      color: var(--dawn-gold);
+    }
+
+    .hero-h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.18rem, 2.3vw, 1.56rem);
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--horizon-ink);
+    }
+
+    .hero-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--horizon-muted);
+    }
+
+    .hero-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--pine-line);
+      border-radius: var(--radius-md);
+      background: rgba(16, 36, 29, 0.78);
+      font-size: 0.875rem;
+      color: var(--horizon-ink);
+    }
+    .hero-pill.gold {
+      border-color: rgba(223, 182, 106, 0.44);
+      background: rgba(223, 182, 106, 0.12);
+    }
+    .hero-pill.danger {
+      border-color: rgba(224, 96, 96, 0.6);
+      background: rgba(184, 66, 62, 0.28);
+      color: #FFDADA;
+    }
+
+    .btn-dawn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--dawn-gold);
+      border-radius: var(--radius-md);
+      background: rgba(223, 182, 106, 0.2);
+      color: #FCE6B6;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease;
+    }
+    .btn-dawn:hover {
+      background: rgba(223, 182, 106, 0.32);
+    }
+
+    /* Cinematic Panoramic Canvas + Foreground SVG Silhouette */
+    .diorama-viewport {
+      position: relative;
+      width: 100%;
+      height: clamp(300px, 46vh, 430px);
+      overflow: hidden;
+    }
+
+    #dioramaCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Foreground Meditating Cultivator Silhouette perched on pine promontory */
+    .cultivator-foreground {
+      position: absolute;
+      inset-inline-start: 0;
+      inset-inline-end: 0;
+      bottom: -2px;
+      height: 148px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .diorama-overlay-info {
+      position: absolute;
+      inset-inline-start: clamp(12px, 2.6vw, 32px);
+      top: 14px;
+      z-index: 3;
+      max-width: 390px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--pine-line);
+      background: rgba(10, 21, 18, 0.72);
+      backdrop-filter: blur(6px);
+    }
+
+    .overlay-era-name {
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--dawn-gold);
+      line-height: 1.4;
+    }
+
+    .overlay-era-desc {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--horizon-muted);
+      line-height: 1.5;
+    }
+
+    .diorama-ridge-legend {
+      position: absolute;
+      inset-inline-end: clamp(12px, 2.6vw, 32px);
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      max-width: 440px;
+    }
+
+    .ridge-tag {
+      padding: 8px 12px;
+      line-height: 1.15;
+      border-radius: 999px;
+      border: 1px solid rgba(163, 211, 191, 0.25);
+      background: rgba(10, 21, 18, 0.72);
+      color: var(--horizon-muted);
+      font-size: 0.76rem;
+      font-weight: 500;
+    }
+    .ridge-tag.built {
+      border-color: rgba(223, 182, 106, 0.55);
+      color: #FCE6B6;
+      background: rgba(22, 104, 79, 0.35);
+    }
+
+    /* ============================================================
+       ERA TIMELINE SPINE (Bridges Horizon & Celadon Deck)
+       ============================================================ */
+    .era-spine-band {
+      background: var(--celadon-surface);
+      border-block-start: 2px solid var(--dawn-gold);
+      border-block-end: 1px solid var(--celadon-line);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1380px;
+      margin-inline: auto;
+      padding-inline: clamp(12px, 2.6vw, 28px);
+    }
+
+    .era-spine {
+      position: relative;
+      padding-block: 16px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .era-step {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-height: 68px;
+      padding: 12px 14px;
+      border: 1px solid var(--celadon-line);
+      border-radius: var(--radius-md);
+      background: var(--celadon-bg);
+      color: var(--ink-secondary);
+      text-align: start;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+    .era-step:hover {
+      border-color: var(--jade);
+      background: var(--celadon-surface);
+    }
+    .era-step.passed {
+      border-color: rgba(22, 104, 79, 0.42);
+      background: rgba(22, 104, 79, 0.06);
+    }
+    .era-step.active {
+      border-color: var(--jade);
+      background: var(--jade);
+      color: #FFFFFF;
+    }
+
+    .era-step-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .era-step-title {
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .era-step.active .era-step-top {
+      color: #F4DAA4;
+    }
+
+    /* ============================================================
+       CELADON SANCTUARY DECK (#EEF3EF)
+       ============================================================ */
+    .sanctuary-deck {
+      padding-block: 22px 56px;
+    }
+
+    /* Control Strip */
+    .sanctuary-controls {
+      padding: 16px 18px;
+      border: 1px solid var(--celadon-line);
+      border-radius: var(--radius-lg);
+      background: var(--celadon-surface);
+      display: grid;
+      gap: 14px;
+    }
+
+    .controls-top {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.4fr) minmax(190px, 1fr) auto auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .slider-head strong {
+      color: var(--ink-main);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--celadon-sunken);
+      border: 1px solid var(--celadon-line);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--jade);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(16, 36, 29, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--jade);
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+    input[type="range"].dawn-slider::-webkit-slider-thumb {
+      background: var(--gold-ink);
+    }
+
+    .scope-bar {
+      display: inline-flex;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--celadon-line);
+      background: var(--celadon-sunken);
+      gap: 4px;
+    }
+
+    .scope-btn {
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .scope-btn[aria-pressed="true"] {
+      background: var(--celadon-surface);
+      color: var(--jade);
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(16, 36, 29, 0.08);
+    }
+
+    .storm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--celadon-line-strong);
+      border-radius: var(--radius-md);
+      background: var(--celadon-surface);
+      color: var(--ink-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .storm-btn[aria-pressed="true"] {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .preset-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-block: 2px;
+    }
+
+    .preset-chip {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1px solid var(--celadon-line);
+      border-radius: 999px;
+      background: var(--celadon-bg);
+      color: var(--ink-secondary);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 130ms ease;
+    }
+    .preset-chip:hover {
+      border-color: var(--jade);
+      color: var(--ink-main);
+    }
+    .preset-chip.active {
+      border-color: var(--jade);
+      background: var(--jade);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* Passive Bonuses & Three-Path Harmony Strip */
+    .harmony-strip {
+      margin-block-start: 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--celadon-line);
+      border-radius: var(--radius-md);
+      background: var(--celadon-sunken);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .harmony-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bonus-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      line-height: 1.2;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--celadon-line);
+      background: var(--celadon-surface);
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+    }
+    .bonus-tag strong {
+      color: var(--jade);
+      font-weight: 700;
+    }
+
+    .eq-summary-inline {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Section Headings */
+    .deck-section {
+      margin-block-start: 30px;
+    }
+
+    .deck-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-block-end: 12px;
+    }
+
+    .deck-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--ink-main);
+      line-height: 1.35;
+    }
+
+    .deck-meta {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Cosmic Scale Ledger */
+    .cosmic-ledger {
+      border: 1px solid var(--celadon-line);
+      border-radius: var(--radius-lg);
+      background: var(--celadon-surface);
+      overflow: hidden;
+    }
+
+    .cells-gauge-bar {
+      padding: 14px 18px;
+      background: rgba(22, 104, 79, 0.05);
+      border-block-end: 1px solid var(--celadon-line);
+      display: grid;
+      gap: 8px;
+    }
+
+    .cells-gauge-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .gauge-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--celadon-sunken);
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--jade);
+      transition: width 300ms ease;
+    }
+
+    .counters-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .counter-cell {
+      padding: 16px 18px;
+      border-inline-end: 1px solid var(--celadon-line);
+      border-block-end: 1px solid var(--celadon-line);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .counter-cell:nth-child(4n) {
+      border-inline-end: 0;
+    }
+    .counter-cell:nth-last-child(-n+4) {
+      border-block-end: 0;
+    }
+
+    .counter-label {
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+    }
+
+    .counter-val {
+      font-family: var(--font-display);
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--ink-main);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .counter-val.muted {
+      color: var(--ink-muted);
+    }
+    .counter-val.gold {
+      color: var(--gold-ink);
+    }
+
+    /* Cultivator Census Table */
+    .census-card {
+      border: 1px solid var(--celadon-line);
+      border-radius: var(--radius-lg);
+      background: var(--celadon-surface);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.sanctuary-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+      font-size: 0.875rem;
+    }
+
+    .sanctuary-table th {
+      text-align: start;
+      padding: 12px 14px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      background: var(--celadon-sunken);
+      border-block-end: 1px solid var(--celadon-line);
+      white-space: nowrap;
+    }
+
+    .sanctuary-table td {
+      padding: 11px 14px;
+      border-block-end: 1px solid #DFEAE2;
+      color: var(--ink-main);
+      vertical-align: middle;
+    }
+
+    .sanctuary-table tbody tr:last-child td {
+      border-block-end: 0;
+    }
+
+    .sanctuary-table tbody tr:hover td {
+      background: #F1F7F3;
+    }
+
+    .sanctuary-table .num-col {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      padding: 8px 12px;
+      line-height: 1.15;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--celadon-line);
+      background: var(--celadon-bg);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .tier-badge.mortal { color: var(--jade); border-color: rgba(22, 104, 79, 0.34); background: var(--jade-soft); }
+    .tier-badge.foundation { color: #196978; border-color: rgba(25, 105, 120, 0.34); background: rgba(25, 105, 120, 0.1); }
+    .tier-badge.calamity { color: var(--gold-ink); border-color: rgba(140, 99, 30, 0.35); background: var(--gold-tint); }
+    .tier-badge.pseudo { color: var(--danger); border-color: rgba(184, 66, 62, 0.34); background: var(--danger-soft); }
+    .tier-badge.immortal { color: #6E4A10; border-color: rgba(140, 99, 30, 0.55); background: rgba(223, 182, 106, 0.28); }
+
+    .apex-mark {
+      display: inline-block;
+      margin-inline-start: 6px;
+      padding: 8px 10px;
+      line-height: 1.1;
+      border-radius: 6px;
+      background: var(--gold-tint);
+      color: var(--gold-ink);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .empty-state-td {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--ink-secondary);
+    }
+
+    /* Upgrade Hall (3-Column Architectural Pavilion Ledger) */
+    .upgrade-hall {
+      border: 1px solid var(--celadon-line);
+      border-radius: var(--radius-lg);
+      background: var(--celadon-surface);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      overflow: hidden;
+    }
+
+    .pavilion-item {
+      padding: 18px;
+      border-inline-end: 1px solid var(--celadon-line);
+      border-block-end: 1px solid var(--celadon-line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .pavilion-item:nth-child(3n) {
+      border-inline-end: 0;
+    }
+    .pavilion-item:nth-last-child(-n+3) {
+      border-block-end: 0;
+    }
+
+    .pavilion-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pavilion-name {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink-main);
+      line-height: 1.4;
+    }
+
+    .pavilion-lv {
+      padding: 8px 12px;
+      line-height: 1.15;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--celadon-sunken);
+      color: var(--jade);
+      white-space: nowrap;
+    }
+
+    .pavilion-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .elevation-steps {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 22px;
+    }
+
+    .elev-pillar {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      background: var(--celadon-sunken);
+      border: 1px solid var(--celadon-line);
+      transition: background-color 200ms ease;
+    }
+    .elev-pillar.active {
+      background: var(--jade);
+      border-color: var(--jade);
+    }
+
+    .pavilion-bonus {
+      font-size: 0.82rem;
+      color: var(--gold-ink);
+      font-weight: 600;
+    }
+
+    .btn-pavilion {
+      margin-block-start: auto;
+      min-height: 44px;
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--jade);
+      border-radius: var(--radius-md);
+      background: var(--jade);
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .btn-pavilion:hover:not(:disabled) {
+      background: #10503C;
+    }
+    .btn-pavilion:disabled {
+      border-color: var(--celadon-line);
+      background: var(--celadon-sunken);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1100px) {
+      .controls-top {
+        grid-template-columns: 1fr 1fr;
+      }
+      .upgrade-hall {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pavilion-item:nth-child(3n) {
+        border-inline-end: 1px solid var(--celadon-line);
+      }
+      .pavilion-item:nth-child(2n) {
+        border-inline-end: 0;
+      }
+      .pavilion-item:nth-last-child(-n+3) {
+        border-block-end: 1px solid var(--celadon-line);
+      }
+      .pavilion-item:nth-last-child(-n+2) {
+        border-block-end: 0;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .era-spine {
+        grid-template-columns: repeat(5, minmax(175px, 1fr));
+        overflow-x: auto;
+        padding-block-end: 18px;
+      }
+      .counters-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .counter-cell:nth-child(4n) {
+        border-inline-end: 1px solid var(--celadon-line);
+      }
+      .counter-cell:nth-child(2n) {
+        border-inline-end: 0;
+      }
+      .counter-cell:nth-last-child(-n+4) {
+        border-block-end: 1px solid var(--celadon-line);
+      }
+      .counter-cell:nth-last-child(-n+2) {
+        border-block-end: 0;
+      }
+      .diorama-ridge-legend {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .controls-top {
+        grid-template-columns: 1fr;
+      }
+      .scope-bar {
+        width: 100%;
+      }
+      .scope-btn {
+        flex: 1;
+        padding: 8px 8px;
+        font-size: 0.8rem;
+      }
+      .storm-btn {
+        width: 100%;
+      }
+      .hero-right {
+        width: 100%;
+      }
+      .hero-pill, .btn-dawn {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+      .upgrade-hall {
+        grid-template-columns: 1fr;
+      }
+      .pavilion-item {
+        border-inline-end: 0 !important;
+        border-block-end: 1px solid var(--celadon-line) !important;
+      }
+      .pavilion-item:last-child {
+        border-block-end: 0 !important;
+      }
+      .diorama-viewport {
+        height: 290px;
+      }
+      .diorama-overlay-info {
+        inset-inline-end: 12px;
+        max-width: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- PANORAMIC HORIZON HERO -->
+  <section class="panorama-hero" aria-label="بانوراما العالم الداخلي عبر العصور الخمسة">
+    <header class="hero-topbar">
+      <div class="hero-title-group">
+        <div class="hero-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18l5-7 4 4 4-6 5 9H3z" />
+            <circle cx="17.5" cy="6.5" r="2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="hero-h1">بانوراما الارتقاء عبر العصور</h1>
+          <p class="hero-subtitle" id="heroRealmSub">التحول الملكي (رتبة 7) · قارة التحول الملكي وجبال اليشم</p>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-pill" id="weatherPill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+          <span id="weatherText">صفاء فلكي ونسيم يشمي</span>
+        </div>
+
+        <div class="hero-pill gold">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DFB66A" stroke-width="1.75" aria-hidden="true">
+            <polygon points="12 2 19 9 12 22 5 9 12 2" />
+          </svg>
+          <span>جوهر العالم: <strong class="num" id="essenceVal">420</strong></span>
+        </div>
+
+        <button type="button" class="btn-dawn" id="addEssenceBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span><bdi dir="ltr">+250</bdi> جوهر (تجربة)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Panoramic Canvas + Meditating Foreground SVG -->
+    <div class="diorama-viewport">
+      <canvas id="dioramaCanvas" aria-label="بانوراما حية لأفق العالم الداخلي تتطور عبر العصور الخمسة وترتفع على قممها المعالم الستة"></canvas>
+
+      <div class="diorama-overlay-info">
+        <div class="overlay-era-name" id="overlayEraName">العصر الثاني · قارة التحول الملكي وجبال اليشم</div>
+        <p class="overlay-era-desc" id="overlayEraDesc">تستقر قارة العالم الداخلي وتزدهر جبال اليشم لاستضافة الكائنات الواعية في سكينة.</p>
+      </div>
+
+      <div class="diorama-ridge-legend" id="ridgeLegend" aria-label="حالة المعالم الظاهرة على الأفق"></div>
+
+      <!-- Foreground Meditating Cultivator Silhouette on Pine Promontory -->
+      <svg class="cultivator-foreground" viewBox="0 0 1200 148" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="auraGrad" cx="50%" cy="52%" r="50%">
+            <stop offset="0%" stop-color="#DFB66A" stop-opacity="0.34" id="auraStopInner" />
+            <stop offset="65%" stop-color="#24886A" stop-opacity="0.12" id="auraStopMid" />
+            <stop offset="100%" stop-color="#0A1512" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <!-- Soft aura behind foreground meditator -->
+        <circle cx="600" cy="74" r="70" fill="url(#auraGrad)" />
+        <!-- Foreground Pine Cliffs Framing Bottom Edge -->
+        <path d="M0 148 L0 112 Q160 88 340 122 Q480 142 535 120 Q600 94 665 120 Q720 142 860 122 Q1040 88 1200 112 L1200 148 Z" fill="#07110E" />
+        <!-- Center Meditation Rock Plateau -->
+        <path d="M510 148 Q545 104 600 100 Q655 104 690 148 Z" fill="#0C1C16" stroke="rgba(223,182,106,0.28)" stroke-width="1" />
+        <!-- Meditating Cultivator Silhouette (Back-facing gazing at the horizon) -->
+        <g transform="translate(600, 96)">
+          <!-- Head -->
+          <circle cx="0" cy="-42" r="9.5" fill="#050C0A" stroke="rgba(223,182,106,0.52)" stroke-width="1" />
+          <!-- Topknot -->
+          <circle cx="0" cy="-53" r="3.2" fill="#050C0A" stroke="rgba(223,182,106,0.52)" stroke-width="0.9" />
+          <!-- Robed shoulders & seated lotus silhouette -->
+          <path d="M0 -31 C15 -29 22 -18 18 -1 C34 4 44 12 39 20 C24 25 -24 25 -39 20 C-44 12 -34 4 -18 -1 C-22 -18 -15 -29 0 -31 Z" fill="#050C0A" stroke="rgba(223,182,106,0.46)" stroke-width="1" />
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE ERA TIMELINE SPINE -->
+  <nav class="era-spine-band" aria-label="الخط الزمني لعصور الارتقاء الخمسة">
+    <div class="container">
+      <div class="era-spine" id="eraSpine"></div>
+    </div>
+  </nav>
+
+  <!-- CALM CELADON SANCTUARY DECK (#EEF3EF) -->
+  <main class="sanctuary-deck">
+    <div class="container">
+      <!-- Compact Control Bar -->
+      <section class="sanctuary-controls" aria-label="أدوات التحكم في المحاكاة">
+        <div class="controls-top">
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="rankSlider">مرتبة الصقل</label>
+              <strong><span class="num" id="rankVal">7</span> — <span id="rankNameVal">التحول الملكي</span></strong>
+            </div>
+            <input type="range" id="rankSlider" min="1" max="39" step="1" value="7" aria-label="مرتبة الصقل من 1 إلى 39" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-head">
+              <label for="daoSlider">صفاء قلب الداو</label>
+              <strong class="num" id="daoVal">81.68%</strong>
+            </div>
+            <input type="range" id="daoSlider" class="dawn-slider" min="30" max="100" step="0.5" value="81.68" aria-label="صفاء قلب الداو من 30 إلى 100" />
+          </div>
+
+          <div class="scope-bar" role="group" aria-label="نطاق العرض">
+            <button type="button" class="scope-btn" data-scope="total" aria-pressed="true">الإجمالي</button>
+            <button type="button" class="scope-btn" data-scope="primary" aria-pressed="false">العالم الأصلي</button>
+            <button type="button" class="scope-btn" data-scope="cells" aria-pressed="false">الـ 50 تريليون خلية</button>
+          </div>
+
+          <button type="button" class="storm-btn" id="stormToggle" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span>عاصفة المحنة</span>
+          </button>
+        </div>
+
+        <div class="preset-strip" id="presetStrip" aria-label="قفزات سريعة للمراتب"></div>
+      </section>
+
+      <!-- Active Passive Bonuses & Three-Path Harmony -->
+      <section class="harmony-strip" aria-label="المكافآت النشطة واتزان المسارات">
+        <div class="harmony-badges" id="passivesBadges"></div>
+        <div class="eq-summary-inline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16684F" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 12h8M12 8v8" />
+          </svg>
+          <span>اتزان التشي والجسد والروح: <strong class="num" id="eqInlineVal" style="color:var(--jade)">92%</strong></span>
+        </div>
+      </section>
+
+      <!-- Cosmic Scale Counters -->
+      <section class="deck-section" aria-label="مقاييس النطاق الكوني">
+        <div class="deck-head">
+          <h2 class="deck-title">مقاييس الاستضافة والنطاق الكوني</h2>
+          <span class="deck-meta" id="scopeMetaText">النطاق المعروض: الإجمالي (العالم الأصلي + الـ 50 تريليون خلية)</span>
+        </div>
+
+        <div class="cosmic-ledger">
+          <div class="cells-gauge-bar">
+            <div class="cells-gauge-top">
+              <span>الخلايا الموقَظة في مسار الجسد (أوعية الفضاء المترابطة)</span>
+              <strong class="num" id="cellsGaugeText" style="color:var(--jade)">0 / 50 تريليون خلية (0%)</strong>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" id="cellsGaugeFill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="counters-grid" id="countersGrid"></div>
+        </div>
+      </section>
+
+      <!-- Cultivator Census Pyramid Table -->
+      <section class="deck-section" aria-label="تعداد الصاقلين في عوالمك">
+        <div class="deck-head">
+          <h2 class="deck-title">تعداد الصاقلين في عوالمك</h2>
+          <span class="deck-meta" id="censusMeta">إجمالي الصاقلين: 0</span>
+        </div>
+
+        <div class="census-card">
+          <div class="table-scroll">
+            <table class="sanctuary-table">
+              <thead>
+                <tr>
+                  <th>الرتبة</th>
+                  <th>المرتبة</th>
+                  <th>النطاق</th>
+                  <th class="num-col">العالم الأصلي</th>
+                  <th class="num-col">الـ 50T خلية</th>
+                  <th class="num-col">الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody id="censusBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upgrade Hall -->
+      <section class="deck-section" aria-label="قاعة ترقية معالم العالم">
+        <div class="deck-head">
+          <h2 class="deck-title">قاعة ترقية المعالم الستة على الأفق</h2>
+          <span class="deck-meta">كل ترقية ترفع صرح المعلم فوراً على خط الجبال في البانوراما أعلاه</span>
+        </div>
+
+        <div class="upgrade-hall" id="upgradeHall"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const E = window.InnerWorldEngine;
+      const state = E.createDefaultState();
+      let sim = E.computeSimulation(state);
+      let animTime = 0;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 5 Distinct Eras across Ranks 1..39
+      const ERAS = [
+        {
+          id: 1,
+          minRank: 1,
+          maxRank: 6,
+          jumpRank: 3,
+          rangeLabel: 'رتبة 1–6',
+          title: 'بذرة الدانتيان والضباب',
+          desc: 'تشكل نواة التشي وسط ضباب الدانتيان الساكن وبدايات بحر الطاقة الأول.'
+        },
+        {
+          id: 2,
+          minRank: 7,
+          maxRank: 12,
+          jumpRank: 7,
+          rangeLabel: 'رتبة 7–12',
+          title: 'قارة التحول الملكي وجبال اليشم',
+          desc: 'استقرار قارة العالم الداخلي وجبال اليشم لاستضافة الكائنات الواعية بتكاثر طبيعي.'
+        },
+        {
+          id: 3,
+          minRank: 13,
+          maxRank: 22,
+          jumpRank: 15,
+          rangeLabel: 'رتبة 13–22',
+          title: 'شبكة الـ 50 تريليون نجمة ومدارات الكوارث',
+          desc: 'إيقاظ الخلايا الخمسين تريليون كأوعية فضاء تتسع من بذرة عالم إلى الأومني-فيرس.'
+        },
+        {
+          id: 4,
+          minRank: 23,
+          maxRank: 32,
+          jumpRank: 23,
+          rangeLabel: 'رتبة 23–32',
+          title: 'سدم المجرات والأكوان المتعددة',
+          desc: 'تبلور طيف الألوان الثماني حتى الأحمر الدموي واتساع السدم المجرية عبر القبة العليا.'
+        },
+        {
+          id: 5,
+          minRank: 33,
+          maxRank: 39,
+          jumpRank: 33,
+          rangeLabel: 'رتبة 33–39',
+          title: 'سماء التشي الخالد وOPM',
+          desc: 'إعادة تشكيل العوالم بالنمط الخالد تحت سماء فجرية مهيبة وذروة السيادة الكاملة.'
+        }
+      ];
+
+      function getCurrentEra(rank) {
+        return ERAS.find(function (er) { return rank >= er.minRank && rank <= er.maxRank; }) || ERAS[0];
+      }
+
+      // Deterministic star & mist particles
+      let seed = 91827;
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+      const skyStars = Array.from({ length: 130 }, function () {
+        return { x: rand(), y: rand() * 0.65, r: 0.6 + rand() * 1.4, phase: rand() * Math.PI * 2 };
+      });
+      const mistMotes = Array.from({ length: 34 }, function () {
+        return { x: rand(), y: 0.48 + rand() * 0.36, speed: 0.008 + rand() * 0.015, r: 1.2 + rand() * 2.1 };
+      });
+
+      function fmtScaleHTML(n) {
+        const s = E.formatArabicScale(n);
+        return s.includes('× 10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      function fmtCompactHTML(n) {
+        const s = E.formatCompact(n);
+        return s.includes('× 10^') ? '<bdi dir="ltr">' + s + '</bdi>' : s;
+      }
+
+      function signedHTML(txt) {
+        return '<bdi dir="ltr">' + txt + '</bdi>';
+      }
+
+      const els = {
+        heroRealmSub: document.getElementById('heroRealmSub'),
+        weatherPill: document.getElementById('weatherPill'),
+        weatherText: document.getElementById('weatherText'),
+        essenceVal: document.getElementById('essenceVal'),
+        addEssenceBtn: document.getElementById('addEssenceBtn'),
+        dioramaCanvas: document.getElementById('dioramaCanvas'),
+        overlayEraName: document.getElementById('overlayEraName'),
+        overlayEraDesc: document.getElementById('overlayEraDesc'),
+        ridgeLegend: document.getElementById('ridgeLegend'),
+        auraStopInner: document.getElementById('auraStopInner'),
+        eraSpine: document.getElementById('eraSpine'),
+        rankSlider: document.getElementById('rankSlider'),
+        rankVal: document.getElementById('rankVal'),
+        rankNameVal: document.getElementById('rankNameVal'),
+        daoSlider: document.getElementById('daoSlider'),
+        daoVal: document.getElementById('daoVal'),
+        stormToggle: document.getElementById('stormToggle'),
+        presetStrip: document.getElementById('presetStrip'),
+        passivesBadges: document.getElementById('passivesBadges'),
+        eqInlineVal: document.getElementById('eqInlineVal'),
+        scopeMetaText: document.getElementById('scopeMetaText'),
+        cellsGaugeText: document.getElementById('cellsGaugeText'),
+        cellsGaugeFill: document.getElementById('cellsGaugeFill'),
+        countersGrid: document.getElementById('countersGrid'),
+        censusMeta: document.getElementById('censusMeta'),
+        censusBody: document.getElementById('censusBody'),
+        upgradeHall: document.getElementById('upgradeHall')
+      };
+
+      const ctx = els.dioramaCanvas.getContext('2d');
+
+      function buildEraSpine() {
+        els.eraSpine.innerHTML = ERAS.map(function (er) {
+          return (
+            '<button type="button" class="era-step" data-era-jump="' + er.jumpRank + '" data-era-id="' + er.id + '">' +
+              '<span class="era-step-top"><span>العصر ' + er.id + '</span><span class="num">' + er.rangeLabel + '</span></span>' +
+              '<span class="era-step-title">' + er.title + '</span>' +
+            '</button>'
+          );
+        }).join('');
+        els.eraSpine.addEventListener('click', function (ev) {
+          const btn = ev.target.closest('.era-step');
+          if (!btn) return;
+          state.rank = Number(btn.dataset.eraJump);
+          els.rankSlider.value = String(state.rank);
+          updateAll();
+        });
+      }
+
+      function buildPresets() {
+        els.presetStrip.innerHTML = E.PRESET_RANKS.map(function (p) {
+          return '<button type="button" class="preset-chip" data-rank="' + p.rank + '">' + p.label + '</button>';
+        }).join('');
+        els.presetStrip.addEventListener('click', function (ev) {
+          const btn = ev.target.closest('.preset-chip');
+          if (!btn) return;
+          state.rank = Number(btn.dataset.rank);
+          els.rankSlider.value = String(state.rank);
+          updateAll();
+        });
+      }
+
+      function renderUIState() {
+        const era = getCurrentEra(sim.rank);
+        els.heroRealmSub.textContent = sim.realm.name + ' (رتبة ' + sim.rank + ') · ' + era.title;
+        els.overlayEraName.textContent = 'العصر ' + era.id + ' · ' + era.title;
+        els.overlayEraDesc.textContent = era.desc;
+
+        els.weatherText.textContent = sim.weather.label;
+        els.weatherPill.className = 'hero-pill' + (sim.weather.tone === 'danger' ? ' danger' : '');
+        els.essenceVal.textContent = state.worldEssence.toLocaleString('en-US');
+
+        els.rankVal.textContent = String(sim.rank);
+        els.rankNameVal.textContent = sim.realm.name;
+        els.daoVal.textContent = Number(state.daoHeart).toFixed(2) + '%';
+        els.stormToggle.setAttribute('aria-pressed', state.tribulationActive ? 'true' : 'false');
+
+        // Aura tint on meditating silhouette
+        els.auraStopInner.setAttribute('stop-color', state.tribulationActive ? '#D95A5A' : (sim.rank >= 23 ? sim.spectrum.hex : '#DFB66A'));
+
+        // Era spine active & passed state
+        els.eraSpine.querySelectorAll('.era-step').forEach(function (step) {
+          const id = Number(step.dataset.eraId);
+          step.classList.toggle('active', id === era.id);
+          step.classList.toggle('passed', id < era.id);
+        });
+
+        // Scope & Presets
+        document.querySelectorAll('.scope-btn').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.dataset.scope === state.scope ? 'true' : 'false');
+        });
+        els.presetStrip.querySelectorAll('.preset-chip').forEach(function (c) {
+          c.classList.toggle('active', Number(c.dataset.rank) === sim.rank);
+        });
+
+        // Ridge landmark legend tags
+        els.ridgeLegend.innerHTML = E.STRUCTURES.map(function (s) {
+          const lv = state.levels[s.id] || 0;
+          return '<span class="ridge-tag' + (lv > 0 ? ' built' : '') + '">' + s.short + ' · <span class="num">' + lv + '/5</span></span>';
+        }).join('');
+      }
+
+      function renderPassives() {
+        const p = sim.passives;
+        const list = [
+          ['تشي الخلوات', '+' + p.qiBonusPct.toFixed(1) + '%'],
+          ['أحجار روحية', '+' + p.stonesBonusPct.toFixed(1) + '%'],
+          ['تخفيف المحنة', '-' + p.tribulationReliefPct + '%'],
+          ['مساهمة الطائفة', '+' + p.sectBonusPct + '%'],
+          ['جوهر العالم', '+' + p.essenceBonusPct + '%'],
+          ['سقف الداو', '+' + p.daoCapBonusPct + '%']
+        ];
+        els.passivesBadges.innerHTML = list.map(function (it) {
+          return '<span class="bonus-tag"><span>' + it[0] + '</span><strong class="num">' + signedHTML(it[1]) + '</strong></span>';
+        }).join('');
+        els.eqInlineVal.textContent = sim.paths.equilibriumPct + '%';
+      }
+
+      function renderScaleCounters() {
+        const scopeLabel = {
+          total: 'الإجمالي (العالم الأصلي + الـ 50 تريليون خلية)',
+          primary: 'العالم الأصلي (مسار التشي)',
+          cells: 'الـ 50 تريليون خلية (مسار الجسد)'
+        };
+        els.scopeMetaText.textContent = 'النطاق المعروض: ' + scopeLabel[state.scope];
+
+        const ratio = sim.cells.ratioPct;
+        els.cellsGaugeText.innerHTML = fmtScaleHTML(sim.cells.awakened) + ' / 50 تريليون خلية (' + ratio.toFixed(ratio > 0 && ratio < 1 ? 2 : 1) + '%)';
+        els.cellsGaugeFill.style.width = Math.min(100, ratio) + '%';
+
+        const m = sim.activeMetrics;
+        const fields = [
+          { key: 'beings', label: 'الكائنات الحية الواعية', accent: true },
+          { key: 'planets', label: 'الكواكب المسكونة' },
+          { key: 'starSystems', label: 'المنظومات النجمية' },
+          { key: 'galaxies', label: 'المجرات' },
+          { key: 'universes', label: 'الأكوان' },
+          { key: 'multiverses', label: 'المالتيفيرس' },
+          { key: 'hyperverses', label: 'الهايبر-فيرس' },
+          { key: 'omniverses', label: 'الأومني-فيرس', accent: true }
+        ];
+
+        els.countersGrid.innerHTML = fields.map(function (f) {
+          const v = m[f.key] || 0;
+          const cls = v <= 0 ? 'counter-val num muted' : (f.accent ? 'counter-val num gold' : 'counter-val num');
+          return (
+            '<div class="counter-cell">' +
+              '<span class="counter-label">' + f.label + '</span>' +
+              '<span class="' + cls + '">' + fmtScaleHTML(v) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderCensus() {
+        const apexNote = sim.apexCultivator ? (' · أعلى مرتبة: ' + sim.apexCultivator.name) : '';
+        els.censusMeta.innerHTML = 'إجمالي الصاقلين المستضافين: <strong class="num">' + fmtScaleHTML(sim.totalCultivators) + '</strong>' + apexNote;
+
+        if (!sim.census.length) {
+          els.censusBody.innerHTML = '<tr><td colspan="6" class="empty-state-td">لا يوجد صاقلون مستوطنون في هذا العصر المبكر؛ يبدأ التعداد الواضح منذ التحول الملكي (رتبة 7).</td></tr>';
+          return;
+        }
+
+        els.censusBody.innerHTML = sim.census.map(function (row) {
+          return (
+            '<tr>' +
+              '<td class="num">' + row.rank + '</td>' +
+              '<td><strong>' + row.name + '</strong>' + (row.isApex ? '<span class="apex-mark">الأعلى</span>' : '') + '</td>' +
+              '<td><span class="tier-badge ' + row.tierKey + '">' + row.tier + '</span></td>' +
+              '<td class="num-col">' + fmtCompactHTML(row.primaryCount) + '</td>' +
+              '<td class="num-col">' + fmtCompactHTML(row.cellsCount) + '</td>' +
+              '<td class="num-col"><strong>' + fmtCompactHTML(row.totalCount) + '</strong></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderUpgradeHall() {
+        els.upgradeHall.innerHTML = E.STRUCTURES.map(function (s) {
+          const lv = state.levels[s.id] || 0;
+          const check = E.canUpgrade(state, s.id);
+          const sign = s.metricKey === 'tribulationReliefPct' ? '-' : '+';
+          const cur = (lv * s.perLevelVal).toFixed(s.perLevelVal % 1 === 0 ? 0 : 1);
+
+          const pillars = Array.from({ length: s.maxLevel }, function (_, i) {
+            const hPct = 36 + i * 16;
+            return '<span class="elev-pillar' + (i < lv ? ' active' : '') + '" style="height:' + hPct + '%"></span>';
+          }).join('');
+
+          return (
+            '<article class="pavilion-item">' +
+              '<div class="pavilion-head">' +
+                '<h3 class="pavilion-name">' + s.name + '</h3>' +
+                '<span class="pavilion-lv num">المستوى ' + lv + ' / ' + s.maxLevel + '</span>' +
+              '</div>' +
+              '<p class="pavilion-desc">' + s.effectDesc + '</p>' +
+              '<div class="elevation-steps" aria-hidden="true">' + pillars + '</div>' +
+              '<div class="pavilion-bonus">الأثر النشط: ' + signedHTML(sign + cur + '%') + ' · ' + s.capText + '</div>' +
+              '<button type="button" class="btn-pavilion" data-upgrade="' + s.id + '"' + (check.ok ? '' : ' disabled') + '>' +
+                (check.ok ? ('ترقية الصرح (' + check.cost + ' جوهر)') : check.reason) +
+              '</button>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      // Draw Panoramic Horizon Diorama (5 Eras + 6 Rising Landmarks along the Ridge)
+      function drawPanorama() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = els.dioramaCanvas.getBoundingClientRect();
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = Math.max(260, Math.floor(rect.height));
+
+        if (els.dioramaCanvas.width !== w * dpr || els.dioramaCanvas.height !== h * dpr) {
+          els.dioramaCanvas.width = w * dpr;
+          els.dioramaCanvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const era = getCurrentEra(sim.rank);
+        const isStorm = state.tribulationActive;
+        const t = prefersReducedMotion ? 0 : animTime;
+        const cx = w * 0.5;
+        const horizonY = h * 0.66;
+
+        // 1. Era-Specific Sky Gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        if (isStorm) {
+          sky.addColorStop(0, '#140B0E');
+          sky.addColorStop(0.5, '#2A1418');
+          sky.addColorStop(1, '#1A1113');
+        } else if (era.id === 1) {
+          sky.addColorStop(0, '#07120F');
+          sky.addColorStop(0.55, '#0F251E');
+          sky.addColorStop(1, '#18382E');
+        } else if (era.id === 2) {
+          sky.addColorStop(0, '#091915');
+          sky.addColorStop(0.52, '#14382D');
+          sky.addColorStop(0.86, '#2A5949');
+          sky.addColorStop(1, '#1A342B');
+        } else if (era.id === 3) {
+          sky.addColorStop(0, '#061117');
+          sky.addColorStop(0.48, '#0D2630');
+          sky.addColorStop(0.85, '#19423B');
+          sky.addColorStop(1, '#10241D');
+        } else if (era.id === 4) {
+          sky.addColorStop(0, '#080E16');
+          sky.addColorStop(0.48, '#17232E');
+          sky.addColorStop(0.85, '#263830');
+          sky.addColorStop(1, '#0F201B');
+        } else {
+          // Era 5: Immortal Dawn Gold & Celestial Pine
+          sky.addColorStop(0, '#0D1C17');
+          sky.addColorStop(0.45, '#1B3C31');
+          sky.addColorStop(0.78, '#4F5534');
+          sky.addColorStop(1, '#172A22');
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Stars (denser from Era 3 onward)
+        const starCount = era.id >= 3 ? skyStars.length : 46;
+        for (let i = 0; i < starCount; i++) {
+          const st = skyStars[i];
+          const tw = 0.45 + 0.55 * Math.sin(t * 1.4 + st.phase);
+          ctx.globalAlpha = tw * (era.id >= 3 ? 0.85 : 0.48);
+          ctx.fillStyle = i % 5 === 0 ? '#DFB66A' : '#D9F0E6';
+          ctx.beginPath();
+          ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 3. Era Celestial Centerpiece in the Sky
+        if (era.id === 1) {
+          // Floating Luminous Dantian Seed Orb over Misty Sea
+          const orbY = horizonY - h * 0.22 + Math.sin(t * 1.1) * 4;
+          const og = ctx.createRadialGradient(cx, orbY, 4, cx, orbY, 54);
+          og.addColorStop(0, '#FFF1C7');
+          og.addColorStop(0.4, 'rgba(36, 136, 106, 0.55)');
+          og.addColorStop(1, 'rgba(10, 21, 18, 0)');
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(cx, orbY, 54, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (era.id === 2) {
+          // Rising Dawn Sun over Stabilized Jade Continent
+          const sunY = horizonY - h * 0.17;
+          const sg = ctx.createRadialGradient(cx, sunY, 10, cx, sunY, 110);
+          sg.addColorStop(0, 'rgba(255, 241, 199, 0.92)');
+          sg.addColorStop(0.35, 'rgba(223, 182, 106, 0.44)');
+          sg.addColorStop(1, 'rgba(10, 21, 18, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(cx, sunY, 110, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FCE6B6';
+          ctx.beginPath();
+          ctx.arc(cx, sunY, 24, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (era.id === 3) {
+          // 50T Cellular Star-Dome + Interlocking Calamity Orbits
+          const domeY = horizonY - h * 0.24;
+          ctx.save();
+          ctx.translate(cx, domeY);
+          for (let r = 1; r <= 4; r++) {
+            ctx.strokeStyle = r % 2 === 0 ? 'rgba(223, 182, 106, 0.38)' : 'rgba(116, 218, 196, 0.34)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 42 * r, 15 * r, (r % 2 === 0 ? 0.14 : -0.14), 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Orbiting star node
+            const a = t * (0.45 / r) + r * 1.4;
+            const ox = Math.cos(a) * 42 * r;
+            const oy = Math.sin(a) * 15 * r;
+            ctx.fillStyle = '#FCE6B6';
+            ctx.beginPath();
+            ctx.arc(ox, oy, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (era.id === 4) {
+          // Spiral Galaxy Nebula tinted by Fledgling Spectrum (up to Blood-Red!)
+          const gy = horizonY - h * 0.27;
+          const specHex = sim.spectrum.hex;
+          const neb = ctx.createRadialGradient(cx, gy, 10, cx, gy, 165);
+          neb.addColorStop(0, specHex + '66');
+          neb.addColorStop(0.55, specHex + '22');
+          neb.addColorStop(1, 'rgba(10, 21, 18, 0)');
+          ctx.fillStyle = neb;
+          ctx.beginPath();
+          ctx.ellipse(cx, gy, 180, 74, -0.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Spiral arms
+          ctx.save();
+          ctx.translate(cx, gy);
+          ctx.rotate(-0.18);
+          ctx.strokeStyle = specHex + '99';
+          ctx.lineWidth = 1.6;
+          for (let arm = 0; arm < 2; arm++) {
+            ctx.beginPath();
+            for (let s = 0; s < 42; s++) {
+              const ang = s * 0.24 + arm * Math.PI + t * 0.15;
+              const rad = s * 3.1;
+              const px = Math.cos(ang) * rad;
+              const py = Math.sin(ang) * rad * 0.4;
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else {
+          // Era 5: Immortal Dawn Zenith + 10-Universe Sovereign Halo
+          const zy = horizonY - h * 0.29;
+          const zg = ctx.createRadialGradient(cx, zy, 8, cx, zy, 180);
+          zg.addColorStop(0, 'rgba(255, 245, 209, 0.92)');
+          zg.addColorStop(0.32, 'rgba(223, 182, 106, 0.5)');
+          zg.addColorStop(0.7, 'rgba(36, 136, 106, 0.24)');
+          zg.addColorStop(1, 'rgba(10, 21, 18, 0)');
+          ctx.fillStyle = zg;
+          ctx.beginPath();
+          ctx.arc(cx, zy, 180, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 9 Satellite Universe stars crowning the golden zenith ring
+          ctx.strokeStyle = 'rgba(223, 182, 106, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, zy, 72, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let i = 0; i < 9; i++) {
+            const a = (i * (Math.PI * 2 / 9)) + t * 0.18;
+            const sx = cx + Math.cos(a) * 72;
+            const sy = zy + Math.sin(a) * 72;
+            ctx.fillStyle = '#FFF5D1';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 4. Distant Layered Jade Mountain Ridges
+        function drawMountainRange(baseY, amp, freq, phase, color) {
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let x = 0; x <= w; x += 12) {
+            const nx = x / w;
+            const peak =
+              Math.sin(nx * Math.PI * freq + phase) * amp +
+              Math.sin(nx * Math.PI * freq * 2.1 + phase * 1.4) * (amp * 0.35);
+            ctx.lineTo(x, baseY - Math.abs(peak));
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+
+        drawMountainRange(horizonY + 8, era.id === 1 ? 18 : 52, 2.6, 0.5, isStorm ? '#26171A' : '#132E25');
+        drawMountainRange(horizonY + 26, era.id === 1 ? 12 : 36, 3.4, 2.1, isStorm ? '#1B1113' : '#0E231C');
+
+        // 5. All 6 Upgradeable Structures Rising Visibly Along the Horizon Ridge!
+        const ridgeSites = [
+          { id: 'spirit_vein_nexus', xPct: 0.14, style: 'tree' },
+          { id: 'astral_law_observatory', xPct: 0.27, style: 'spire' },
+          { id: 'sanctuary_gardens', xPct: 0.39, style: 'terrace' },
+          { id: 'soul_anchor_pavilion', xPct: 0.61, style: 'pavilion' },
+          { id: 'cellular_star_net', xPct: 0.74, style: 'pillars' },
+          { id: 'law_equilibrium_dome', xPct: 0.87, style: 'dome' }
+        ];
+
+        ridgeSites.forEach(function (site) {
+          const lv = state.levels[site.id] || 0;
+          const sx = w * site.xPct;
+          const sy = horizonY + 14;
+          const height = 12 + lv * 10;
+          const glowAlpha = lv > 0 ? (0.28 + lv * 0.12) : 0.1;
+
+          ctx.save();
+          ctx.translate(sx, sy);
+
+          // Soft beacon glow behind built structures
+          if (lv > 0) {
+            const lg = ctx.createRadialGradient(0, -height * 0.6, 2, 0, -height * 0.6, 24 + lv * 5);
+            lg.addColorStop(0, 'rgba(223, 182, 106, ' + glowAlpha.toFixed(2) + ')');
+            lg.addColorStop(1, 'rgba(10, 21, 18, 0)');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.arc(0, -height * 0.6, 24 + lv * 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.strokeStyle = lv > 0 ? '#DFB66A' : 'rgba(169, 194, 182, 0.34)';
+          ctx.fillStyle = lv > 0 ? '#184A3A' : 'rgba(18, 39, 32, 0.55)';
+          ctx.lineWidth = lv > 0 ? 1.5 : 1;
+
+          if (site.style === 'tree') {
+            // Spirit Vein Tree
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, -height, 6 + lv * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (site.style === 'spire') {
+            // Astral Observatory Spire
+            ctx.beginPath();
+            ctx.moveTo(-7, 0);
+            ctx.lineTo(0, -height - 8);
+            ctx.lineTo(7, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            if (lv > 0) {
+              ctx.beginPath();
+              ctx.arc(0, -height - 10, 3.5, 0, Math.PI * 2);
+              ctx.fillStyle = '#FCE6B6';
+              ctx.fill();
+            }
+          } else if (site.style === 'terrace') {
+            // Sanctuary Terraced Gardens
+            const tiers = Math.max(1, lv);
+            for (let k = 0; k < tiers; k++) {
+              const tw = 26 - k * 3.5;
+              ctx.fillRect(-tw / 2, -(k + 1) * 7, tw, 5.5);
+              ctx.strokeRect(-tw / 2, -(k + 1) * 7, tw, 5.5);
+            }
+          } else if (site.style === 'pavilion') {
+            // Soul Anchor Pavilion (Pagoda Roof)
+            ctx.fillRect(-10, -height * 0.65, 20, height * 0.65);
+            ctx.strokeRect(-10, -height * 0.65, 20, height * 0.65);
+            ctx.beginPath();
+            ctx.moveTo(-16, -height * 0.65);
+            ctx.lineTo(0, -height - 4);
+            ctx.lineTo(16, -height * 0.65);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (site.style === 'pillars') {
+            // Cellular Star-Net Pillar Array
+            [-10, 0, 10].forEach(function (px, idx) {
+              const ph = height * (idx === 1 ? 1.05 : 0.72);
+              ctx.fillRect(px - 2.5, -ph, 5, ph);
+              ctx.strokeRect(px - 2.5, -ph, 5, ph);
+            });
+            if (lv > 0) {
+              ctx.beginPath();
+              ctx.moveTo(-10, -height * 0.72);
+              ctx.lineTo(0, -height * 1.05);
+              ctx.lineTo(10, -height * 0.72);
+              ctx.stroke();
+            }
+          } else {
+            // Law Equilibrium Dome
+            ctx.beginPath();
+            ctx.arc(0, 0, 10 + lv * 2.6, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        });
+
+        // 6. Soft Horizon Mist & Drifting Spirit Motes
+        const mistGrad = ctx.createLinearGradient(0, horizonY - 22, 0, h);
+        mistGrad.addColorStop(0, 'rgba(16, 36, 29, 0)');
+        mistGrad.addColorStop(0.55, isStorm ? 'rgba(42, 18, 22, 0.35)' : 'rgba(34, 88, 70, 0.25)');
+        mistGrad.addColorStop(1, 'rgba(7, 17, 14, 0.88)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, horizonY - 22, w, h - (horizonY - 22));
+
+        mistMotes.forEach(function (m) {
+          const mx = ((m.x + t * m.speed) % 1) * w;
+          const my = m.y * h + Math.sin(t * 1.6 + m.x * 10) * 5;
+          ctx.fillStyle = isStorm ? 'rgba(235, 110, 110, 0.55)' : 'rgba(223, 182, 106, 0.52)';
+          ctx.beginPath();
+          ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 7. Tribulation Storm Rain / Lightning Overlay
+        if (isStorm) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(235, 110, 110, 0.62)';
+          ctx.lineWidth = 1.6;
+          const lx = w * 0.34 + Math.sin(t * 2) * 30;
+          ctx.beginPath();
+          ctx.moveTo(lx, 0);
+          ctx.lineTo(lx - 14, h * 0.26);
+          ctx.lineTo(lx + 10, h * 0.44);
+          ctx.lineTo(lx - 8, horizonY);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Wire Controls
+      els.rankSlider.addEventListener('input', function () {
+        state.rank = Number(this.value);
+        updateAll();
+      });
+
+      els.daoSlider.addEventListener('input', function () {
+        state.daoHeart = Number(this.value);
+        updateAll();
+      });
+
+      els.stormToggle.addEventListener('click', function () {
+        state.tribulationActive = !state.tribulationActive;
+        updateAll();
+      });
+
+      els.addEssenceBtn.addEventListener('click', function () {
+        state.worldEssence += 250;
+        updateAll();
+      });
+
+      document.querySelectorAll('.scope-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.scope = btn.dataset.scope;
+          updateAll();
+        });
+      });
+
+      els.upgradeHall.addEventListener('click', function (ev) {
+        const btn = ev.target.closest('[data-upgrade]');
+        if (!btn) return;
+        const ok = E.applyUpgrade(state, btn.dataset.upgrade);
+        if (ok) updateAll();
+      });
+
+      function updateAll() {
+        sim = E.computeSimulation(state);
+        renderUIState();
+        renderPassives();
+        renderScaleCounters();
+        renderCensus();
+        renderUpgradeHall();
+        drawPanorama();
+      }
+
+      function tick() {
+        animTime += 0.016;
+        drawPanorama();
+        if (!prefersReducedMotion) requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', drawPanorama);
+
+      buildEraSpine();
+      buildPresets();
+      updateAll();
+      if (!prefersReducedMotion) requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -12,9 +12,9 @@ export const SECT_RANKS: readonly SectRankDefinition[] = [
   { rank: 1, name_ar: 'تلميذ خارجي', name_en: 'Outer Disciple', min_contribution: 0 },
   { rank: 2, name_ar: 'تلميذ داخلي', name_en: 'Inner Disciple', min_contribution: 250 },
   { rank: 3, name_ar: 'تلميذ أساسي', name_en: 'Core Disciple', min_contribution: 750 },
-  { rank: 4, name_ar: 'حارس الجناح', name_en: 'Pavilion Guardian', min_contribution: 1800 },
-  { rank: 5, name_ar: 'شيخ الطائفة', name_en: 'Sect Elder', min_contribution: 3600 },
-  { rank: 6, name_ar: 'الشيخ الأعظم', name_en: 'Grand Elder', min_contribution: 6500 },
+  { rank: 4, name_ar: 'حارس الجناح', name_en: 'Pavilion Guardian', min_contribution: 2400 },
+  { rank: 5, name_ar: 'شيخ الطائفة', name_en: 'Sect Elder', min_contribution: 5500 },
+  { rank: 6, name_ar: 'الشيخ الأعظم', name_en: 'Grand Elder', min_contribution: 10000 },
 ] as const;
 
 export interface SectRankProgress {
@@ -193,7 +193,7 @@ export function evaluateSectMissions(params: {
         ? 'تكليف المشاريع ذات الأولوية (45د)'
         : 'مواظبة التركيز اليومي (45د)',
       descriptionAr: params.hasPriorityProjectsConfigured
-        ? 'سجّل 45 دقيقة على الأقل اليوم في مشاريعك ذات الوزن العالي (≥ 1.5).'
+        ? `سجّل 45 دقيقة على الأقل اليوم في مشاريعك ذات الوزن العالي (≥ ${(cfg.heavy_project_min_weight ?? 2.0).toFixed(1)}).`
         : 'سجّل 45 دقيقة تركيز موثق اليوم في أي مشروع.',
       currentValue: Math.min(heavyFocusMin, 45),
       targetValue: 45,

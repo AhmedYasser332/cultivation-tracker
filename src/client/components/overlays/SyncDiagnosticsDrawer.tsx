@@ -90,7 +90,11 @@ export function SyncDiagnosticsDrawer() {
           {SOURCE_META.map((src) => {
             const conn = connMap.get(src.id);
             const lastTs = syncStatus.bySource[src.id];
-            const needsReconnect = conn?.status === 'needs_reconnect';
+            const enabledWithoutKey =
+              src.id === 'timestripe' &&
+              data.settings.timestripe.enabled &&
+              conn?.status !== 'connected';
+            const needsReconnect = conn?.status === 'needs_reconnect' || enabledWithoutKey;
             return (
               <div
                 key={src.id}

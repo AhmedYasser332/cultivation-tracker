@@ -1,7 +1,21 @@
 import { z } from 'zod';
 import { addDaysIso, formatIsoDateInTimezone } from './dao-heart';
-import { DEFAULT_PAVILION_CONFIG, DEFAULT_SECT_CONFIG, DEFAULT_TRIBULATION_CONFIG } from './defaults';
+import {
+  DEFAULT_INNER_WORLD_CONFIG,
+  DEFAULT_PAVILION_CONFIG,
+  DEFAULT_SECT_CONFIG,
+  DEFAULT_TRIBULATION_CONFIG,
+} from './defaults';
 import type { SeclusionBracket } from './types';
+
+export const INNER_WORLD_LANDMARK_IDS = [
+  'sanctuary_gardens',
+  'spirit_vein_nexus',
+  'astral_law_observatory',
+  'soul_anchor_pavilion',
+  'cellular_star_net',
+  'law_equilibrium_dome',
+] as const;
 
 export const PAVILION_ITEM_IDS = [
   'qi_gathering_pill',
@@ -113,6 +127,11 @@ const MohasbaActionRuleSchema = z.object({
 const SectConfigSchema = z
   .object({
     name: z.string().trim().min(1).max(80).default(DEFAULT_SECT_CONFIG.name),
+    heavy_project_min_weight: z
+      .number()
+      .min(0.5)
+      .max(5)
+      .default(DEFAULT_SECT_CONFIG.heavy_project_min_weight),
     daily_qi_bonus: z.number().int().min(0).max(500).default(DEFAULT_SECT_CONFIG.daily_qi_bonus),
     daily_stones_reward: z.number().int().min(0).max(50).default(DEFAULT_SECT_CONFIG.daily_stones_reward),
     daily_essence_reward: z.number().int().min(0).max(500).default(DEFAULT_SECT_CONFIG.daily_essence_reward),
@@ -143,8 +162,8 @@ const TribulationConfigSchema = z
       .max(6)
       .transform((arr) => Array.from(new Set(arr)).sort((a, b) => a - b))
       .default(DEFAULT_TRIBULATION_CONFIG.rest_days),
-    max_stone_penalty: z.number().int().min(0).max(100).default(DEFAULT_TRIBULATION_CONFIG.max_stone_penalty),
-    max_qi_penalty: z.number().int().min(0).max(500).default(DEFAULT_TRIBULATION_CONFIG.max_qi_penalty),
+    max_stone_penalty: z.number().int().min(0).max(200).default(DEFAULT_TRIBULATION_CONFIG.max_stone_penalty),
+    max_qi_penalty: z.number().int().min(0).max(1500).default(DEFAULT_TRIBULATION_CONFIG.max_qi_penalty),
     max_dao_heart_debuff: z.number().int().min(0).max(30).default(DEFAULT_TRIBULATION_CONFIG.max_dao_heart_debuff),
   })
   .default(DEFAULT_TRIBULATION_CONFIG);
@@ -159,6 +178,12 @@ const PAVILION_ITEM_ID_SET = new Set<string>(PAVILION_ITEM_IDS);
 const PavilionConfigSchema = z
   .object({
     enabled: z.boolean().default(DEFAULT_PAVILION_CONFIG.enabled),
+    meridian_elixir_qi_cap: z
+      .number()
+      .int()
+      .min(50)
+      .max(2000)
+      .default(DEFAULT_PAVILION_CONFIG.meridian_elixir_qi_cap),
     items: z
       .record(
         z.string().refine((k) => PAVILION_ITEM_ID_SET.has(k), 'Unknown pavilion item id'),
@@ -167,6 +192,76 @@ const PavilionConfigSchema = z
       .default({}),
   })
   .default(DEFAULT_PAVILION_CONFIG);
+
+const InnerWorldFoundationThresholdsSchema = z
+  .object({
+    fledgling_pb_minutes_for_max: z
+      .number()
+      .int()
+      .min(60)
+      .max(480)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.fledgling_pb_minutes_for_max),
+    fledgling_two_hour_blocks_for_max: z
+      .number()
+      .int()
+      .min(2)
+      .max(100)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.fledgling_two_hour_blocks_for_max),
+    fledgling_dao_heart_avg_for_max: z
+      .number()
+      .min(50)
+      .max(100)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.fledgling_dao_heart_avg_for_max),
+    fledgling_landmark_levels_for_max: z
+      .number()
+      .int()
+      .min(1)
+      .max(30)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.fledgling_landmark_levels_for_max),
+    fledgling_surplus_qi_bonus: z
+      .number()
+      .int()
+      .min(0)
+      .max(50_000)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.fledgling_surplus_qi_bonus),
+    immortal_pb_minutes_for_max: z
+      .number()
+      .int()
+      .min(60)
+      .max(480)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.immortal_pb_minutes_for_max),
+    immortal_dao_heart_avg_for_max: z
+      .number()
+      .min(50)
+      .max(100)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.immortal_dao_heart_avg_for_max),
+    immortal_landmark_levels_for_max: z
+      .number()
+      .int()
+      .min(1)
+      .max(30)
+      .default(DEFAULT_INNER_WORLD_CONFIG.foundation.immortal_landmark_levels_for_max),
+  })
+  .default(DEFAULT_INNER_WORLD_CONFIG.foundation);
+
+const InnerWorldConfigSchema = z
+  .object({
+    foundation_gates_enabled: z.boolean().default(DEFAULT_INNER_WORLD_CONFIG.foundation_gates_enabled),
+    refine_cost_per_delta_fledgling: z
+      .number()
+      .int()
+      .min(10)
+      .max(5000)
+      .default(DEFAULT_INNER_WORLD_CONFIG.refine_cost_per_delta_fledgling),
+    refine_cost_per_delta_immortal: z
+      .number()
+      .int()
+      .min(10)
+      .max(10_000)
+      .default(DEFAULT_INNER_WORLD_CONFIG.refine_cost_per_delta_immortal),
+    foundation: InnerWorldFoundationThresholdsSchema,
+  })
+  .default(DEFAULT_INNER_WORLD_CONFIG);
 
 export const SettingsConfigSchema = z.object({
   account: z.object({
@@ -217,7 +312,7 @@ export const SettingsConfigSchema = z.object({
     enabled: z.boolean(),
     base_url: z.string().url().refine(isHttpsUrl, 'mohasba.base_url must use https:'),
     dao_heart_floor: z.number().min(0).max(99),
-    max_dao_heart_bonus_pct: z.number().min(0).max(50),
+    max_dao_heart_bonus_pct: z.number().min(0).max(20),
     action_rules: z
       .record(
         z.string().min(1).refine((k) => !FORBIDDEN_MAP_KEYS.has(k), 'Forbidden action key'),
@@ -242,6 +337,7 @@ export const SettingsConfigSchema = z.object({
   sect: SectConfigSchema,
   tribulation: TribulationConfigSchema,
   pavilion: PavilionConfigSchema,
+  inner_world: InnerWorldConfigSchema,
 });
 
 export const SaveSettingsRequestSchema = z.object({
@@ -332,6 +428,19 @@ export const DaoTitleUpdateSchema = z.object({
   title: z.string().trim().max(40).nullable(),
 });
 
+export const InnerWorldUpgradeRequestSchema = z.object({
+  landmarkId: z.enum(INNER_WORLD_LANDMARK_IDS),
+});
+
+export const InnerWorldRefineFoundationRequestSchema = z.object({
+  gate: z.enum(['fledgling', 'immortal']),
+  targetLevel: z.number().int().min(2).max(9),
+});
+
+export const InnerWorldPreferencesRequestSchema = z.object({
+  preferredUnitMode: z.enum(['cosmic', 'scientific']),
+});
+
 export const RealmDefinitionSchema = z.object({
   rank: z.number().int().min(1).max(39),
   tier: z.string().trim().min(1).max(60),
@@ -372,4 +481,6 @@ export const BackupDocumentSchema = z.object({
   breakthrough_chronicle: z.array(z.record(z.string(), z.unknown())).optional().default([]),
   tribulation_evaluations: z.array(z.record(z.string(), z.unknown())).optional().default([]),
   pavilion_purchases: z.array(z.record(z.string(), z.unknown())).optional().default([]),
+  inner_world_state: z.record(z.string(), z.unknown()).nullable().optional().default(null),
+  inner_world_upgrades: z.array(z.record(z.string(), z.unknown())).optional().default([]),
 });

@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لفافة الحبر واليشم الحيّة — العالم الداخلي والـ 50 تريليون خلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="./shared-engine.js"></script>
+  <style>
+    :root {
+      --paper: #F5F0E6;
+      --paper-raised: #FAF7F0;
+      --paper-recess: #ECE4D4;
+      --paper-deep: #E2D7C3;
+      --ink: #151B19;
+      --ink-soft: #3B4642;
+      --ink-muted: #5B6661;
+      --jade: #0F766E;
+      --jade-deep: #0B5852;
+      --jade-tint: rgba(15, 118, 110, 0.10);
+      --vermilion: #B41E24;
+      --vermilion-deep: #8E161B;
+      --vermilion-tint: rgba(180, 30, 36, 0.09);
+      --gold: #9A6E1C;
+      --gold-bright: #C69535;
+      --gold-tint: rgba(154, 110, 28, 0.11);
+      --rule: rgba(21, 27, 25, 0.15);
+      --rule-strong: rgba(21, 27, 25, 0.30);
+      --shadow-paper: 0 12px 32px rgba(21, 27, 25, 0.08);
+      --font-display: 'Amiri', Georgia, serif;
+      --font-ui: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      letter-spacing: 0;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.65;
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(ellipse 90% 45% at 85% 0%, rgba(15, 118, 110, 0.06), transparent 65%),
+        radial-gradient(ellipse 75% 40% at 15% 18%, rgba(154, 110, 28, 0.06), transparent 60%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(21, 27, 25, 0.012) 0px,
+          rgba(21, 27, 25, 0.012) 1px,
+          transparent 1px,
+          transparent 36px
+        );
+      color: var(--ink);
+      overflow-x: clip;
+    }
+
+    ::selection {
+      background: rgba(15, 118, 110, 0.22);
+      color: var(--ink);
+    }
+
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--paper-recess);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(21, 27, 25, 0.26);
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--jade);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--jade);
+      outline-offset: 2px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      letter-spacing: 0;
+    }
+
+    .page-shell {
+      max-width: 1220px;
+      margin-inline: auto;
+      padding-block: 1.5rem 4rem;
+      padding-inline: clamp(0.875rem, 2.5vw, 2rem);
+    }
+
+    /* Header */
+    .scroll-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem 1.5rem;
+      padding-block-end: 1.25rem;
+      border-block-end: 2px solid var(--ink);
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      line-height: 1.28;
+      color: var(--ink);
+    }
+
+    .title-block .subtitle {
+      margin: 0.35rem 0 0;
+      font-size: 0.95rem;
+      color: var(--ink-soft);
+      max-width: 60ch;
+    }
+
+    .essence-ledger {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .essence-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.9rem;
+      min-height: 44px;
+      background: var(--paper-raised);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .essence-pill .essence-val {
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .btn-ink {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper-raised);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms ease;
+    }
+
+    .btn-ink:hover {
+      background: var(--jade-deep);
+      border-color: var(--jade-deep);
+    }
+
+    .btn-ink:active {
+      transform: translateY(1px);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid var(--rule-strong);
+      background: var(--paper-raised);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--ink);
+      background: var(--paper-recess);
+    }
+
+    .btn-ghost[aria-pressed="true"] {
+      background: var(--vermilion);
+      border-color: var(--vermilion);
+      color: #FAF7F0;
+    }
+
+    /* Compact Control Ribbon */
+    .control-ribbon {
+      margin-block-start: 1rem;
+      padding: 1rem 1.15rem;
+      background: var(--paper-raised);
+      border: 1px solid var(--rule);
+      box-shadow: var(--shadow-paper);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr auto;
+      gap: 1rem 1.4rem;
+      align-items: end;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+
+    .ctrl-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .ctrl-head strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      background: var(--paper-deep);
+      border: 1px solid var(--rule);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 22px;
+      margin-top: -9px;
+      background: var(--jade);
+      border: 2px solid var(--paper-raised);
+      box-shadow: 0 2px 6px rgba(21, 27, 25, 0.28);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      background: var(--paper-deep);
+      border: 1px solid var(--rule);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 22px;
+      background: var(--jade);
+      border: 2px solid var(--paper-raised);
+      border-radius: 0;
+    }
+
+    .scope-tabs {
+      display: inline-flex;
+      border: 1px solid var(--rule-strong);
+      background: var(--paper-recess);
+      min-height: 44px;
+    }
+
+    .scope-tab {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: 0.4rem 0.75rem;
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .scope-tab + .scope-tab {
+      border-inline-start: 1px solid var(--rule);
+    }
+
+    .scope-tab[aria-pressed="true"] {
+      background: var(--jade);
+      color: #FAF7F0;
+    }
+
+    .presets-strip {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding-block-start: 0.75rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .preset-btn {
+      min-height: 44px;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--jade);
+      color: var(--ink);
+    }
+
+    .preset-btn.active {
+      border-color: var(--vermilion);
+      background: var(--vermilion-tint);
+      color: var(--vermilion-deep);
+      font-weight: 700;
+    }
+
+    /* Living Sumi-e Scroll Painting */
+    .scroll-stage-wrap {
+      margin-block-start: 1.5rem;
+      position: relative;
+      display: grid;
+      grid-template-columns: 18px 1fr 18px;
+      align-items: stretch;
+      box-shadow: var(--shadow-paper);
+    }
+
+    .scroll-roller {
+      background: linear-gradient(90deg, #3D2B1F 0%, #6B4E37 45%, #2E1F15 100%);
+      border-block: 4px solid #9A6E1C;
+      position: relative;
+    }
+
+    .scroll-roller::before,
+    .scroll-roller::after {
+      content: '';
+      position: absolute;
+      inset-inline: -2px;
+      height: 14px;
+      background: #9A6E1C;
+    }
+    .scroll-roller::before { top: -8px; }
+    .scroll-roller::after { bottom: -8px; }
+
+    .scroll-canvas-frame {
+      position: relative;
+      background: linear-gradient(180deg, #F8F3E8 0%, #EFE6D5 58%, #E6DBC6 100%);
+      border-block: 2px solid var(--rule-strong);
+      overflow: hidden;
+    }
+
+    .scroll-canvas-frame.storm-mode {
+      background: linear-gradient(180deg, #DDD9CF 0%, #CFC8BA 55%, #C7BEAE 100%);
+    }
+
+    .painting-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 7.2;
+      min-height: 290px;
+      max-height: 490px;
+      overflow: hidden;
+    }
+
+    #inkCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .scroll-svg {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scroll-inscription {
+      position: absolute;
+      inset-block-start: 1rem;
+      inset-inline-start: 1.25rem;
+      z-index: 3;
+      max-width: 310px;
+      padding: 0.65rem 0.9rem;
+      background: rgba(250, 247, 240, 0.86);
+      border: 1px solid var(--rule);
+    }
+
+    .scroll-inscription .realm-calligraphy {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .scroll-inscription .realm-phase {
+      margin: 0.2rem 0 0;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+    }
+
+    .weather-tag {
+      position: absolute;
+      inset-block-start: 1rem;
+      inset-inline-end: 1.25rem;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.8rem;
+      background: rgba(250, 247, 240, 0.9);
+      border: 1px solid var(--rule);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--jade-deep);
+    }
+
+    .weather-tag.tone-gold { color: var(--gold); }
+    .weather-tag.tone-danger { color: var(--vermilion); border-color: rgba(180, 30, 36, 0.4); }
+
+    /* Vermilion Seals Colophon Bar */
+    .seals-colophon {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding: 0.8rem 1.25rem;
+      background: var(--paper-raised);
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .colophon-note {
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    .seals-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .vermilion-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.3rem 0.65rem;
+      border: 1.5px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .vermilion-seal.stamped {
+      border-color: var(--vermilion);
+      background: var(--vermilion-tint);
+      color: var(--vermilion-deep);
+    }
+
+    .vermilion-seal .chop-box {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid currentColor;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      line-height: 1;
+    }
+
+    .vermilion-seal.stamped .chop-box {
+      background: var(--vermilion);
+      color: #FAF7F0;
+      border-color: var(--vermilion);
+    }
+
+    @keyframes stampPress {
+      0% { transform: scale(1.18); }
+      60% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    .vermilion-seal.fresh-stamp {
+      animation: stampPress 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Active Passives Strip */
+    .passives-bar {
+      margin-block-start: 1.5rem;
+      padding-block: 0.85rem;
+      border-block: 1px solid var(--rule-strong);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem 1.25rem;
+    }
+
+    .passives-label {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .passives-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+
+    .passive-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+    }
+
+    .passive-item strong {
+      color: var(--jade-deep);
+      font-weight: 700;
+    }
+
+    .passive-item.inactive strong {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    /* Section Headings */
+    .ledger-section {
+      margin-block-start: 2.25rem;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding-block-end: 0.6rem;
+      border-block-end: 1.5px solid var(--ink);
+      margin-block-end: 1.15rem;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .section-head .section-meta {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+    }
+
+    /* Cosmic Scale Ledger (Editorial Grid, no nested cages) */
+    .cosmic-ledger {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-block-start: 1px solid var(--rule);
+      border-inline-start: 1px solid var(--rule);
+      background: var(--paper-raised);
+    }
+
+    .ledger-cell {
+      padding: 1rem 1.05rem;
+      border-block-end: 1px solid var(--rule);
+      border-inline-end: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    .ledger-cell.cells-span {
+      grid-column: 1 / -1;
+      background: linear-gradient(90deg, rgba(15, 118, 110, 0.06), rgba(154, 110, 28, 0.06));
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.5rem;
+    }
+
+    .ledger-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .ledger-value {
+      font-size: clamp(1.25rem, 2vw, 1.55rem);
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .ledger-value.zero-val {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .cells-meter-wrap {
+      flex: 1 1 240px;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .cells-track {
+      height: 9px;
+      background: var(--paper-deep);
+      border: 1px solid var(--rule);
+      overflow: hidden;
+    }
+
+    .cells-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--jade), var(--gold-bright));
+      transition: width 300ms ease;
+    }
+
+    /* 6 Upgradeable Landmarks */
+    .landmarks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    .landmark-entry {
+      background: var(--paper-raised);
+      border: 1px solid var(--rule);
+      padding: 1.1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      transition: border-color 180ms ease;
+    }
+
+    .landmark-entry.highlighted {
+      border-color: var(--vermilion);
+      box-shadow: 0 0 0 1px var(--vermilion);
+    }
+
+    .landmark-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .landmark-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+
+    .landmark-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--rule-strong);
+      background: var(--paper);
+      color: var(--jade-deep);
+    }
+
+    .landmark-entry h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .lv-seal {
+      flex-shrink: 0;
+      padding: 0.15rem 0.5rem;
+      border: 1.5px solid var(--vermilion);
+      color: var(--vermilion-deep);
+      background: var(--vermilion-tint);
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .lv-seal.lv-zero {
+      border-color: var(--rule-strong);
+      color: var(--ink-muted);
+      background: var(--paper);
+    }
+
+    .landmark-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+
+    .landmark-bonus {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--jade-deep);
+      padding-block: 0.4rem;
+      border-block: 1px dashed var(--rule);
+    }
+
+    .pips-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .pip {
+      flex: 1;
+      height: 6px;
+      background: var(--paper-deep);
+      border: 1px solid var(--rule);
+    }
+
+    .pip.filled {
+      background: var(--vermilion);
+      border-color: var(--vermilion);
+    }
+
+    .landmark-foot {
+      margin-block-start: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-block-start: 0.35rem;
+    }
+
+    .cap-text {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .btn-upgrade {
+      min-height: 44px;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid var(--vermilion);
+      background: var(--vermilion);
+      color: #FAF7F0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, opacity 150ms ease;
+    }
+
+    .btn-upgrade:hover:not(:disabled) {
+      background: var(--vermilion-deep);
+    }
+
+    .btn-upgrade:disabled {
+      background: var(--paper-recess);
+      border-color: var(--rule);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    /* Census Pyramid Table */
+    .apex-note {
+      margin-block-end: 0.9rem;
+      padding: 0.75rem 1rem;
+      background: var(--gold-tint);
+      border: 1px solid rgba(154, 110, 28, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      background: var(--paper-raised);
+    }
+
+    .census-table {
+      width: 100%;
+      min-width: 600px;
+      border-collapse: collapse;
+      text-align: start;
+      font-size: 0.9rem;
+    }
+
+    .census-table th {
+      padding: 0.8rem 0.9rem;
+      background: var(--paper-recess);
+      border-block-end: 1.5px solid var(--ink);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .census-table td {
+      padding: 0.72rem 0.9rem;
+      border-block-end: 1px solid var(--rule);
+      color: var(--ink);
+      vertical-align: middle;
+    }
+
+    .census-table tbody tr:hover {
+      background: rgba(15, 118, 110, 0.05);
+    }
+
+    .census-table tbody tr.apex-row {
+      background: rgba(154, 110, 28, 0.09);
+      font-weight: 600;
+    }
+
+    .num-col {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .tier-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    .tier-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .empty-census {
+      padding: 1.75rem 1rem;
+      text-align: center;
+      color: var(--ink-soft);
+      background: var(--paper-raised);
+      border: 1px solid var(--rule);
+    }
+
+    /* Portal SVG animation */
+    @keyframes slowOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes slowOrbitRev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .portal-spin {
+      transform-origin: 480px 188px;
+      animation: slowOrbit 46s linear infinite;
+    }
+
+    .portal-spin-rev {
+      transform-origin: 480px 188px;
+      animation: slowOrbitRev 64s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .portal-spin, .portal-spin-rev, .vermilion-seal.fresh-stamp {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .control-ribbon {
+        grid-template-columns: 1fr 1fr;
+      }
+      .cosmic-ledger {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .landmarks-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .control-ribbon {
+        grid-template-columns: 1fr;
+      }
+      .scroll-stage-wrap {
+        grid-template-columns: 10px 1fr 10px;
+      }
+      .painting-viewport {
+        aspect-ratio: 4 / 3.4;
+        min-height: 270px;
+      }
+      .scroll-inscription {
+        position: static;
+        max-width: none;
+        border: 0;
+        border-block-end: 1px solid var(--rule);
+        background: var(--paper-raised);
+      }
+      .weather-tag {
+        inset-block-start: 0.65rem;
+        inset-inline-end: 0.65rem;
+        font-size: 0.78rem;
+        padding: 0.35rem 0.6rem;
+      }
+      .landmarks-grid {
+        grid-template-columns: 1fr;
+      }
+      .scope-tabs {
+        width: 100%;
+      }
+      .scope-tab {
+        padding-inline: 0.45rem;
+        font-size: 0.8rem;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .cosmic-ledger {
+        grid-template-columns: 1fr;
+      }
+      .essence-ledger {
+        width: 100%;
+      }
+      .essence-pill, .btn-ink {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="scroll-header">
+      <div class="title-block">
+        <h1>لفافة الحبر واليشم الحيّة</h1>
+        <p class="subtitle">مرآة العالم الداخلي الأصلي وشبكة الـ 50 تريليون خلية — يستضيف الحياة ويحاكي القوانين في سكينة متزنة.</p>
+      </div>
+      <div class="essence-ledger">
+        <div class="essence-pill" aria-live="polite">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3L19 9.5L12 21L5 9.5L12 3Z" />
+            <path d="M5 9.5H19" />
+          </svg>
+          <span>جوهر العالم:</span>
+          <span class="essence-val num" id="essenceVal">420</span>
+        </div>
+        <button type="button" class="btn-ink" id="btnAddEssence">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 5V19M5 12H19" />
+          </svg>
+          <span><bdi dir="ltr">+250</bdi> جوهر (تجربة)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Control Ribbon -->
+    <section class="control-ribbon" aria-label="أدوات معاينة العالم الداخلي">
+      <div class="ctrl-group">
+        <div class="ctrl-head">
+          <label for="rankSlider">رتبة الصاقل</label>
+          <strong id="rankReadout" class="num">7 — التحول الملكي</strong>
+        </div>
+        <input type="range" id="rankSlider" min="1" max="39" step="1" value="7" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-head">
+          <label for="daoSlider">صفاء قلب الداو</label>
+          <strong id="daoReadout" class="num">81.68%</strong>
+        </div>
+        <input type="range" id="daoSlider" min="30" max="100" step="0.5" value="81.68" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-head">
+          <span>نطاق الرصد والطقس</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+          <div class="scope-tabs" role="group" aria-label="نطاق المقياس">
+            <button type="button" class="scope-tab" data-scope="total" aria-pressed="true">الإجمالي</button>
+            <button type="button" class="scope-tab" data-scope="primary" aria-pressed="false">العالم الأصلي</button>
+            <button type="button" class="scope-tab" data-scope="cells" aria-pressed="false">الـ 50 تريليون خلية</button>
+          </div>
+          <button type="button" class="btn-ghost" id="btnStorm" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M13 2L4 14H12L11 22L20 10H12L13 2Z" />
+            </svg>
+            <span>عاصفة المحنة</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="presets-strip" id="presetsStrip" aria-label="محطات سريعة"></div>
+    </section>
+
+    <!-- Living Ink-Wash Scroll Centerpiece -->
+    <section class="scroll-stage-wrap" aria-label="لوحة لفافة العالم الداخلي الحيّة">
+      <div class="scroll-roller" aria-hidden="true"></div>
+      <div class="scroll-canvas-frame" id="scrollFrame">
+        <div class="scroll-inscription">
+          <p class="realm-calligraphy" id="scrollRealmTitle">التحول الملكي</p>
+          <p class="realm-phase" id="scrollRealmPhase">استقرار العالم الداخلي الأصلي</p>
+        </div>
+
+        <div class="painting-viewport">
+          <canvas id="inkCanvas"></canvas>
+
+          <div class="weather-tag" id="weatherTag">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <path d="M12 2V4M12 20V22M4.9 4.9L6.3 6.3M17.7 17.7L19.1 19.1M2 12H4M20 12H22" />
+            </svg>
+            <span id="weatherLabel">صفاء فلكي ونسيم يشمي</span>
+          </div>
+
+          <svg class="scroll-svg" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="لوحة حبر صيني لجبال ضبابية ومتأمل أمام بوابة العالم الداخلي الذهبية">
+            <defs>
+              <linearGradient id="mtnFar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0F766E" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#F5F0E6" stop-opacity="0.02" />
+              </linearGradient>
+              <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#151B19" stop-opacity="0.48" />
+                <stop offset="100%" stop-color="#151B19" stop-opacity="0.06" />
+              </linearGradient>
+              <linearGradient id="mtnNear" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#151B19" stop-opacity="0.90" />
+                <stop offset="100%" stop-color="#151B19" stop-opacity="0.68" />
+              </linearGradient>
+              <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FAF7F0" stop-opacity="0.96" />
+                <stop offset="58%" stop-color="#E7D8B7" stop-opacity="0.65" />
+                <stop offset="85%" stop-color="#0F766E" stop-opacity="0.20" />
+                <stop offset="100%" stop-color="#9A6E1C" stop-opacity="0" />
+              </radialGradient>
+              <clipPath id="portalClip">
+                <circle cx="480" cy="188" r="118" />
+              </clipPath>
+            </defs>
+
+            <!-- Distant Jade Mist Mountains -->
+            <path d="M0 320 Q120 205 245 255 T490 220 T755 248 T960 195 L960 420 L0 420 Z" fill="url(#mtnFar)" />
+            <path d="M-10 355 Q135 235 280 285 T575 268 T820 218 L970 295 L970 420 L-10 420 Z" fill="url(#mtnMid)" />
+
+            <!-- Cellular Stardust Halo (Visible Rank >= 13) -->
+            <g id="svgCellularHalo" opacity="0" class="portal-spin-rev">
+              <circle cx="480" cy="188" r="144" fill="none" stroke="#9A6E1C" stroke-width="1.2" stroke-dasharray="2 7" opacity="0.7" />
+              <circle cx="480" cy="188" r="158" fill="none" stroke="#0F766E" stroke-width="1" stroke-dasharray="1 10" opacity="0.55" />
+            </g>
+
+            <!-- Golden Ink Celestial Portal behind Cultivator -->
+            <circle cx="480" cy="188" r="132" fill="url(#portalGlow)" />
+            <circle cx="480" cy="188" r="118" fill="#FAF6EC" fill-opacity="0.72" stroke="#9A6E1C" stroke-width="3.2" stroke-dasharray="680 18" />
+            <circle cx="480" cy="188" r="124" fill="none" stroke="#151B19" stroke-width="1" stroke-opacity="0.28" stroke-dasharray="140 16 280 12" />
+
+            <!-- Dynamic World Inside Portal -->
+            <g clip-path="url(#portalClip)">
+              <!-- Stage 1: Dantian Seed Ripples (Rank 1..6) -->
+              <g id="portalSeed">
+                <circle cx="480" cy="188" r="24" fill="#0F766E" fill-opacity="0.16" stroke="#0F766E" stroke-width="1.4" />
+                <circle cx="480" cy="188" r="48" fill="none" stroke="#9A6E1C" stroke-width="1.1" stroke-dasharray="5 5" />
+                <circle cx="480" cy="188" r="76" fill="none" stroke="#151B19" stroke-width="0.9" stroke-opacity="0.25" />
+              </g>
+
+              <!-- Stage 2: Continent & Jade Rivers (Rank 7+) -->
+              <g id="portalContinent" opacity="0">
+                <path d="M365 235 Q420 175 475 202 T595 215 L605 310 L355 310 Z" fill="#0F766E" fill-opacity="0.22" />
+                <path d="M385 250 Q445 190 495 218 T585 230" fill="none" stroke="#151B19" stroke-width="2" stroke-opacity="0.55" />
+                <path d="M430 232 Q465 245 480 282" fill="none" stroke="#0F766E" stroke-width="2.4" stroke-opacity="0.55" />
+                <circle cx="525" cy="144" r="16" fill="#9A6E1C" fill-opacity="0.24" stroke="#9A6E1C" stroke-width="1.3" />
+              </g>
+
+              <!-- Stage 3: Orbiting Planets (Rank 9+) -->
+              <g id="portalOrbits" opacity="0" class="portal-spin">
+                <ellipse cx="480" cy="188" rx="88" ry="44" fill="none" stroke="#9A6E1C" stroke-width="1.15" opacity="0.65" />
+                <ellipse cx="480" cy="188" rx="64" ry="86" fill="none" stroke="#0F766E" stroke-width="1" opacity="0.48" transform="rotate(28 480 188)" />
+                <circle cx="568" cy="188" r="6" fill="#0F766E" />
+                <circle cx="408" cy="162" r="4.5" fill="#9A6E1C" />
+                <circle cx="512" cy="112" r="5" fill="#151B19" fill-opacity="0.7" />
+              </g>
+
+              <!-- Stage 4: Spiral Ink Galaxy (Rank 11+) -->
+              <g id="portalGalaxy" opacity="0" class="portal-spin-rev">
+                <path d="M480 188 C515 162, 558 178, 554 214 C548 256, 488 272, 444 252" fill="none" stroke="#151B19" stroke-width="2.2" stroke-opacity="0.38" />
+                <path d="M480 188 C445 214, 402 198, 406 162 C412 120, 472 104, 516 124" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-opacity="0.46" />
+                <path d="M480 188 C504 146, 540 132, 566 154" fill="none" stroke="#9A6E1C" stroke-width="1.5" stroke-opacity="0.65" />
+                <circle cx="480" cy="188" r="9" fill="#9A6E1C" fill-opacity="0.72" />
+              </g>
+
+              <!-- Stage 5: Cosmic Multi-Universe Web (Rank 19+) -->
+              <g id="portalUniverses" opacity="0">
+                <circle cx="480" cy="188" r="28" fill="none" stroke="#9A6E1C" stroke-width="1.5" />
+                <circle cx="432" cy="152" r="14" fill="none" stroke="#0F766E" stroke-width="1.2" />
+                <circle cx="528" cy="152" r="14" fill="none" stroke="#0F766E" stroke-width="1.2" />
+                <circle cx="426" cy="220" r="15" fill="none" stroke="#151B19" stroke-width="1.1" stroke-opacity="0.45" />
+                <circle cx="534" cy="220" r="15" fill="none" stroke="#151B19" stroke-width="1.1" stroke-opacity="0.45" />
+                <line x1="480" y1="188" x2="432" y2="152" stroke="#9A6E1C" stroke-width="0.9" opacity="0.6" />
+                <line x1="480" y1="188" x2="528" y2="152" stroke="#9A6E1C" stroke-width="0.9" opacity="0.6" />
+                <line x1="480" y1="188" x2="426" y2="220" stroke="#9A6E1C" stroke-width="0.9" opacity="0.6" />
+                <line x1="480" y1="188" x2="534" y2="220" stroke="#9A6E1C" stroke-width="0.9" opacity="0.6" />
+              </g>
+            </g>
+
+            <!-- Structure 6: Law Equilibrium Dome (Arch above Portal) -->
+            <g id="inkStruct_law_equilibrium_dome" opacity="0">
+              <path d="M352 146 A138 118 0 0 1 608 146" fill="none" stroke="#9A6E1C" stroke-width="2" stroke-dasharray="10 6" />
+              <circle cx="480" cy="46" r="5" fill="#B41E24" />
+            </g>
+
+            <!-- Structure 5: Cellular Star-Net Constellation Arch -->
+            <g id="inkStruct_cellular_star_net" opacity="0" stroke="#0F766E" fill="#9A6E1C">
+              <path d="M150 96 L225 78 L305 112 M655 112 L735 78 L810 96" fill="none" stroke-width="1.2" opacity="0.7" />
+              <circle cx="150" cy="96" r="3" />
+              <circle cx="225" cy="78" r="3.5" />
+              <circle cx="305" cy="112" r="3" />
+              <circle cx="655" cy="112" r="3" />
+              <circle cx="735" cy="78" r="3.5" />
+              <circle cx="810" cy="96" r="3" />
+            </g>
+
+            <!-- Structure 2: Astral Law Observatory Tower (Left Peak) -->
+            <g id="inkStruct_astral_law_observatory" opacity="0">
+              <path d="M168 258 L194 258 L188 214 L174 214 Z" fill="#151B19" opacity="0.82" />
+              <path d="M160 214 L181 196 L202 214 Z" fill="#151B19" />
+              <path d="M164 234 L198 234" stroke="#9A6E1C" stroke-width="1.5" />
+              <circle cx="181" cy="186" r="7" fill="none" stroke="#9A6E1C" stroke-width="1.4" />
+            </g>
+
+            <!-- Structure 3: Soul Anchor Pavilion (Right Ridge) -->
+            <g id="inkStruct_soul_anchor_pavilion" opacity="0">
+              <path d="M760 250 L806 250 L802 222 L764 222 Z" fill="#151B19" opacity="0.78" />
+              <path d="M748 222 Q783 200 818 222 Z" fill="#151B19" />
+              <line x1="783" y1="202" x2="783" y2="188" stroke="#B41E24" stroke-width="1.8" />
+              <rect x="777" y="230" width="12" height="14" fill="#FAF7F0" opacity="0.72" />
+            </g>
+
+            <!-- Structure 4: Sanctuary Gardens (Terraces below left) -->
+            <g id="inkStruct_sanctuary_gardens" opacity="0">
+              <path d="M235 338 Q290 322 348 336" fill="none" stroke="#0F766E" stroke-width="2.4" opacity="0.72" />
+              <path d="M248 352 Q302 336 355 349" fill="none" stroke="#0F766E" stroke-width="2" opacity="0.58" />
+              <circle cx="272" cy="326" r="8" fill="#0F766E" opacity="0.34" />
+              <circle cx="315" cy="329" r="6" fill="#0F766E" opacity="0.40" />
+            </g>
+
+            <!-- Foreground Ink Cliff & Meditating Cultivator -->
+            <path d="M350 420 L388 345 Q436 320 482 328 Q536 334 576 358 L615 420 Z" fill="url(#mtnNear)" />
+
+            <!-- Structure 1: Spirit Vein Nexus Tree on Cliff -->
+            <g id="inkStruct_spirit_vein_nexus" opacity="0">
+              <path d="M548 348 Q560 302 586 286 Q604 275 628 278" fill="none" stroke="#151B19" stroke-width="4.2" stroke-linecap="round" />
+              <path d="M572 308 Q592 292 612 295" fill="none" stroke="#151B19" stroke-width="2.2" stroke-linecap="round" />
+              <ellipse cx="608" cy="272" rx="34" ry="13" fill="#0F766E" fill-opacity="0.42" />
+              <ellipse cx="634" cy="285" rx="22" ry="9" fill="#0F766E" fill-opacity="0.34" />
+              <ellipse cx="578" cy="278" rx="22" ry="8" fill="#9A6E1C" fill-opacity="0.28" />
+            </g>
+
+            <!-- Meditating Cultivator Silhouette (Lotus Posture) -->
+            <g id="cultivatorFigure">
+              <!-- Soft aura halo behind head -->
+              <circle cx="480" cy="252" r="19" fill="none" stroke="#9A6E1C" stroke-width="1.3" stroke-opacity="0.65" />
+              <!-- Head & topknot -->
+              <circle cx="480" cy="249" r="9.5" fill="#151B19" />
+              <circle cx="480" cy="238" r="3.6" fill="#151B19" />
+              <!-- Shoulders & Robes -->
+              <path d="M466 263 Q480 258 494 263 L504 308 Q480 315 456 308 Z" fill="#151B19" />
+              <!-- Crossed lotus legs -->
+              <path d="M446 318 Q452 303 480 305 Q508 303 514 318 Q502 329 480 329 Q458 329 446 318 Z" fill="#151B19" />
+              <!-- Golden Dantian Spark -->
+              <circle cx="480" cy="296" r="4.5" fill="#C69535" />
+              <circle cx="480" cy="296" r="9" fill="#C69535" fill-opacity="0.26" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Vermilion Seals Colophon Strip -->
+        <div class="seals-colophon">
+          <p class="colophon-note" id="colophonDesc">الأختام القرمزية للمعالم المرقّاة — انقر على أي ختم للانتقال لمعلمه.</p>
+          <div class="seals-row" id="sealsRow" role="group" aria-label="أختام المعالم القرمزية"></div>
+        </div>
+      </div>
+      <div class="scroll-roller" aria-hidden="true"></div>
+    </section>
+
+    <!-- Live Active Passive Bonuses Bar -->
+    <section class="passives-bar" aria-label="المزايا السلبية النشطة">
+      <span class="passives-label">بركة المعالم النشطة</span>
+      <div class="passives-list" id="passivesList"></div>
+    </section>
+
+    <!-- Cosmic Scale Ledger -->
+    <section class="ledger-section" aria-label="سجل المقياس الكوني">
+      <div class="section-head">
+        <h2>سجل المقياس الكوني</h2>
+        <span class="section-meta" id="scopeMetaText">النطاق المعروض: الإجمالي (العالم الأصلي + الـ 50 تريليون خلية)</span>
+      </div>
+      <div class="cosmic-ledger" id="cosmicLedger"></div>
+    </section>
+
+    <!-- 6 Upgradeable Landmarks -->
+    <section class="ledger-section" aria-label="المعالم الستة القابلة للترقية">
+      <div class="section-head">
+        <h2>المعالم الستة القابلة للترقية</h2>
+        <span class="section-meta">كل ترقية تثبت ختماً قرمزياً جديداً وتضيف نقشاً حياً على اللفافة</span>
+      </div>
+      <div class="landmarks-grid" id="landmarksGrid"></div>
+    </section>
+
+    <!-- Cultivator Census Pyramid Table -->
+    <section class="ledger-section" aria-label="تعداد الصاقلين في عوالمك">
+      <div class="section-head">
+        <h2>تعداد الصاقلين في عوالمك</h2>
+        <span class="section-meta" id="censusTotalMeta">الإجمالي: 0 صاقل</span>
+      </div>
+      <div id="apexCalloutWrap"></div>
+      <div id="censusWrap"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const Engine = window.InnerWorldEngine;
+      const state = Engine.createDefaultState();
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let latestStampedId = null;
+
+      // SVG icons per structure (authored, consistent 1.8 stroke, zero emoji)
+      const STRUCTURE_ICONS = {
+        spirit_vein_nexus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13C8 13 6 10 6 7C9 7 11 8.5 12 11"/><path d="M12 10C16 10 18 7.5 18 4.5C15 4.5 13 6 12 8.5"/></svg>',
+        astral_law_observatory: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="19" cy="8.5" r="1.5" fill="currentColor"/></svg>',
+        soul_anchor_pavilion: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 10L12 4L20 10"/><path d="M6 10V19H18V10"/><path d="M12 13V19"/></svg>',
+        sanctuary_gardens: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 18C7 14 11 14 15 18"/><path d="M11 16C14 13 18 13 21 16"/><circle cx="16.5" cy="7.5" r="2.5"/></svg>',
+        cellular_star_net: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7.8 7.8L11 16.2M16.2 7.8L13 16.2M8 7H16"/></svg>',
+        law_equilibrium_dome: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17A8 8 0 0 1 20 17"/><path d="M2 17H22"/><path d="M12 9V5"/></svg>'
+      };
+
+      const TIER_COLORS = {
+        mortal: '#0F766E',
+        foundation: '#9A6E1C',
+        calamity: '#B45309',
+        pseudo: '#B41E24',
+        immortal: '#151B19'
+      };
+
+      const SCOPE_LABELS = {
+        total: 'الإجمالي (العالم الأصلي + الـ 50 تريليون خلية)',
+        primary: 'العالم الداخلي الأصلي (مسار التشي)',
+        cells: 'الـ 50 تريليون خلية-عالم (مسار الجسد)'
+      };
+
+      function formatScaleHTML(n) {
+        const s = Engine.formatArabicScale(n);
+        if (s.includes('× 10^')) {
+          return '<bdi dir="ltr">' + s + '</bdi>';
+        }
+        return s;
+      }
+
+      // DOM References
+      const els = {
+        essenceVal: document.getElementById('essenceVal'),
+        btnAddEssence: document.getElementById('btnAddEssence'),
+        rankSlider: document.getElementById('rankSlider'),
+        rankReadout: document.getElementById('rankReadout'),
+        daoSlider: document.getElementById('daoSlider'),
+        daoReadout: document.getElementById('daoReadout'),
+        btnStorm: document.getElementById('btnStorm'),
+        presetsStrip: document.getElementById('presetsStrip'),
+        scrollFrame: document.getElementById('scrollFrame'),
+        scrollRealmTitle: document.getElementById('scrollRealmTitle'),
+        scrollRealmPhase: document.getElementById('scrollRealmPhase'),
+        weatherTag: document.getElementById('weatherTag'),
+        weatherLabel: document.getElementById('weatherLabel'),
+        sealsRow: document.getElementById('sealsRow'),
+        passivesList: document.getElementById('passivesList'),
+        scopeMetaText: document.getElementById('scopeMetaText'),
+        cosmicLedger: document.getElementById('cosmicLedger'),
+        landmarksGrid: document.getElementById('landmarksGrid'),
+        censusTotalMeta: document.getElementById('censusTotalMeta'),
+        apexCalloutWrap: document.getElementById('apexCalloutWrap'),
+        censusWrap: document.getElementById('censusWrap')
+      };
+
+      // Build Presets
+      Engine.PRESET_RANKS.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-btn';
+        btn.dataset.rank = String(p.rank);
+        btn.textContent = p.label;
+        btn.addEventListener('click', () => {
+          state.rank = p.rank;
+          els.rankSlider.value = String(p.rank);
+          renderAll();
+        });
+        els.presetsStrip.appendChild(btn);
+      });
+
+      // Control Listeners
+      els.rankSlider.addEventListener('input', (e) => {
+        state.rank = Number(e.target.value);
+        renderAll();
+      });
+
+      els.daoSlider.addEventListener('input', (e) => {
+        state.daoHeart = Number(e.target.value);
+        renderAll();
+      });
+
+      document.querySelectorAll('.scope-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.scope = btn.dataset.scope;
+          document.querySelectorAll('.scope-tab').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          renderAll();
+        });
+      });
+
+      els.btnStorm.addEventListener('click', () => {
+        state.tribulationActive = !state.tribulationActive;
+        els.btnStorm.setAttribute('aria-pressed', String(state.tribulationActive));
+        renderAll();
+      });
+
+      els.btnAddEssence.addEventListener('click', () => {
+        state.worldEssence += 250;
+        renderAll();
+      });
+
+      function renderScrollVisuals(sim) {
+        els.scrollFrame.classList.toggle('storm-mode', state.tribulationActive);
+        els.scrollRealmTitle.textContent = sim.realm.name + ' (الرتبة ' + sim.rank + ')';
+        els.scrollRealmPhase.textContent = sim.realm.tier + ' — ' + sim.realm.phase;
+
+        els.weatherLabel.textContent = sim.weather.label;
+        els.weatherTag.className = 'weather-tag tone-' + sim.weather.tone;
+
+        // Progressive portal layers
+        document.getElementById('portalContinent').setAttribute('opacity', sim.rank >= 7 ? '1' : '0');
+        document.getElementById('portalOrbits').setAttribute('opacity', sim.rank >= 9 ? '1' : '0');
+        document.getElementById('portalGalaxy').setAttribute('opacity', sim.rank >= 11 ? '1' : '0');
+        document.getElementById('portalUniverses').setAttribute('opacity', sim.rank >= 19 ? '1' : '0');
+        document.getElementById('svgCellularHalo').setAttribute('opacity', sim.rank >= 13 ? '1' : '0');
+
+        // Ink structures stamped onto mountains
+        Engine.STRUCTURES.forEach((s) => {
+          const lv = state.levels[s.id] || 0;
+          const node = document.getElementById('inkStruct_' + s.id);
+          if (node) {
+            node.setAttribute('opacity', lv > 0 ? String(0.55 + lv * 0.09) : '0');
+          }
+        });
+
+        // Vermilion seals colophon
+        els.sealsRow.innerHTML = Engine.STRUCTURES.map((s) => {
+          const lv = state.levels[s.id] || 0;
+          const stamped = lv > 0;
+          const fresh = latestStampedId === s.id ? ' fresh-stamp' : '';
+          return `
+            <button type="button" class="vermilion-seal${stamped ? ' stamped' : ''}${fresh}" data-seal-id="${s.id}" title="${s.name}">
+              <span class="chop-box num">${lv}</span>
+              <span>${s.short}</span>
+            </button>
+          `;
+        }).join('');
+
+        els.sealsRow.querySelectorAll('.vermilion-seal').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = document.getElementById('card_' + btn.dataset.sealId);
+            if (target) {
+              target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+              target.classList.add('highlighted');
+              setTimeout(() => target.classList.remove('highlighted'), 1400);
+            }
+          });
+        });
+      }
+
+      function renderPassives(sim) {
+        const p = sim.passives;
+        const items = [
+          { label: 'تشي الخلوات', val: '+' + p.qiBonusPct.toFixed(1) + '%', active: p.qiBonusPct > 0 },
+          { label: 'الأحجار الروحية', val: '+' + p.stonesBonusPct.toFixed(1) + '%', active: p.stonesBonusPct > 0 },
+          { label: 'تخفيف المحنة', val: '-' + p.tribulationReliefPct + '%', active: p.tribulationReliefPct > 0 },
+          { label: 'مساهمة الطائفة', val: '+' + p.sectBonusPct + '%', active: p.sectBonusPct > 0 },
+          { label: 'جوهر العالم', val: '+' + p.essenceBonusPct + '%', active: p.essenceBonusPct > 0 },
+          { label: 'سقف قلب الداو', val: '+' + p.daoCapBonusPct + '%', active: p.daoCapBonusPct > 0 }
+        ];
+        els.passivesList.innerHTML = items.map((it) => `
+          <span class="passive-item${it.active ? '' : ' inactive'}">
+            <span>${it.label}:</span>
+            <strong class="num"><bdi dir="ltr">${it.val}</bdi></strong>
+          </span>
+        `).join('');
+      }
+
+      function renderCosmicLedger(sim) {
+        els.scopeMetaText.textContent = 'النطاق المعروض: ' + SCOPE_LABELS[state.scope];
+        const m = sim.activeMetrics;
+        const metrics = [
+          { label: 'الكائنات الحية الواعية', val: m.beings },
+          { label: 'الكواكب المسكونة', val: m.planets },
+          { label: 'المنظومات النجمية', val: m.starSystems },
+          { label: 'المجرات', val: m.galaxies },
+          { label: 'الأكوان', val: m.universes },
+          { label: 'المالتيفيرس', val: m.multiverses },
+          { label: 'الهايبر-فيرس', val: m.hyperverses },
+          { label: 'الأومني-فيرس', val: m.omniverses }
+        ];
+
+        const cellsHTML = `
+          <div class="ledger-cell cells-span">
+            <div>
+              <div class="ledger-label">الخلايا الموقَظة في مسار الجسد (تفتح عند بناء الأساس — رتبة 13)</div>
+              <div class="ledger-value num">
+                ${formatScaleHTML(sim.cells.awakened)} / 50 تريليون خلية
+              </div>
+            </div>
+            <div class="cells-meter-wrap">
+              <div style="display:flex; justify-content:space-between; font-size:0.84rem; color:var(--ink-soft);">
+                <span>نسبة الإيقاظ الخلوي</span>
+                <strong class="num">${sim.cells.ratioPct.toFixed(1)}%</strong>
+              </div>
+              <div class="cells-track" role="progressbar" aria-valuenow="${Math.round(sim.cells.ratioPct)}" aria-valuemin="0" aria-valuemax="100">
+                <div class="cells-fill" style="width:${Math.min(100, sim.cells.ratioPct).toFixed(2)}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        els.cosmicLedger.innerHTML = metrics.map((item) => `
+          <div class="ledger-cell">
+            <span class="ledger-label">${item.label}</span>
+            <span class="ledger-value num${item.val <= 0 ? ' zero-val' : ''}">${formatScaleHTML(item.val)}</span>
+          </div>
+        `).join('') + cellsHTML;
+      }
+
+      function renderLandmarks() {
+        els.landmarksGrid.innerHTML = Engine.STRUCTURES.map((s) => {
+          const lv = state.levels[s.id] || 0;
+          const check = Engine.canUpgrade(state, s.id);
+          const pips = Array.from({ length: s.maxLevel }, (_, idx) =>
+            `<span class="pip${idx < lv ? ' filled' : ''}"></span>`
+          ).join('');
+          const btnText = check.ok
+            ? 'ترقية (<bdi dir="ltr">' + check.cost + '</bdi> جوهر)'
+            : check.reason;
+
+          return `
+            <article class="landmark-entry" id="card_${s.id}">
+              <div class="landmark-top">
+                <div class="landmark-title-wrap">
+                  <span class="landmark-icon">${STRUCTURE_ICONS[s.id]}</span>
+                  <h3>${s.name}</h3>
+                </div>
+                <span class="lv-seal num${lv === 0 ? ' lv-zero' : ''}">مستوى ${lv} / ${s.maxLevel}</span>
+              </div>
+              <p class="landmark-desc">${s.effectDesc}</p>
+              <div class="landmark-bonus">${s.bonusPerLevel}</div>
+              <div class="pips-row" aria-label="مستوى الترقية ${lv} من ${s.maxLevel}">${pips}</div>
+              <div class="landmark-foot">
+                <span class="cap-text">${s.capText}</span>
+                <button type="button" class="btn-upgrade" data-upgrade-id="${s.id}" ${check.ok ? '' : 'disabled'}>${btnText}</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        els.landmarksGrid.querySelectorAll('.btn-upgrade').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.upgradeId;
+            if (Engine.applyUpgrade(state, id)) {
+              latestStampedId = id;
+              renderAll();
+              setTimeout(() => { latestStampedId = null; }, 500);
+            }
+          });
+        });
+      }
+
+      function renderCensus(sim) {
+        els.censusTotalMeta.innerHTML = 'إجمالي الصاقلين المستضافين: <strong class="num">' + formatScaleHTML(sim.totalCultivators) + '</strong>';
+
+        if (sim.apexCultivator) {
+          els.apexCalloutWrap.innerHTML = `
+            <div class="apex-note">
+              <span><strong>أعلى رتبة صقل داخل عوالمك:</strong> ${sim.apexCultivator.name} (رتبة ${sim.apexCultivator.rank} — ${sim.apexCultivator.tier})</span>
+              <span class="num">العدد في هذه الذروة: <strong>${formatScaleHTML(sim.apexCultivator.totalCount)}</strong></span>
+            </div>
+          `;
+        } else {
+          els.apexCalloutWrap.innerHTML = '';
+        }
+
+        if (!sim.census.length) {
+          els.censusWrap.innerHTML = `
+            <div class="empty-census">
+              لا يوجد صاقلون مستوطنون بعد في هذه الرتبة المبكرة؛ يبدأ استيطان الكائنات الواعية وصعود الصاقلين مع اتساع العالم الداخلي عند الرتبة 5 فما فوق.
+            </div>
+          `;
+          return;
+        }
+
+        const rows = sim.census.map((row) => `
+          <tr class="${row.isApex ? 'apex-row' : ''}">
+            <td class="num">${row.rank}</td>
+            <td>${row.name}</td>
+            <td>
+              <span class="tier-mark">
+                <span class="tier-dot" style="background:${TIER_COLORS[row.tierKey] || '#151B19'}"></span>
+                <span>${row.tier}</span>
+              </span>
+            </td>
+            <td class="num-col">${formatScaleHTML(row.primaryCount)}</td>
+            <td class="num-col">${formatScaleHTML(row.cellsCount)}</td>
+            <td class="num-col"><strong>${formatScaleHTML(row.totalCount)}</strong></td>
+          </tr>
+        `).join('');
+
+        els.censusWrap.innerHTML = `
+          <div class="table-scroll">
+            <table class="census-table">
+              <thead>
+                <tr>
+                  <th>الرتبة</th>
+                  <th>اسم العالم</th>
+                  <th>الطبقة</th>
+                  <th class="num-col">العالم الأصلي</th>
+                  <th class="num-col">الـ 50 تريليون خلية</th>
+                  <th class="num-col">الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // Subtle Animated Ink-Mist & Gold-Leaf Canvas
+      const canvas = document.getElementById('inkCanvas');
+      const ctx = canvas.getContext('2d');
+      let cw = 0, ch = 0, dpr = 1;
+      const motes = Array.from({ length: 42 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1 + (i % 3) * 0.9,
+        vx: (Math.random() - 0.5) * 0.00028,
+        vy: -0.00018 - Math.random() * 0.00025,
+        phase: Math.random() * Math.PI * 2,
+        gold: i % 3 !== 0
+      }));
+      const mists = Array.from({ length: 5 }, (_, i) => ({
+        x: i * 0.24,
+        y: 0.52 + (i % 2) * 0.16,
+        rx: 0.28 + (i % 3) * 0.07,
+        ry: 0.11,
+        speed: 0.00014 + i * 0.00004
+      }));
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(1, Math.floor(rect.width));
+        ch = Math.max(1, Math.floor(rect.height));
+        canvas.width = cw * dpr;
+        canvas.height = ch * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawInkFrame(time) {
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Drifting jade-ink mist ribbons
+        mists.forEach((m) => {
+          if (!prefersReducedMotion) {
+            m.x = (m.x + m.speed) % 1.35;
+          }
+          const cx = (m.x - 0.18) * cw;
+          const cy = m.y * ch;
+          const rad = m.rx * cw;
+          const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+          if (state.tribulationActive) {
+            grad.addColorStop(0, 'rgba(90, 84, 78, 0.24)');
+            grad.addColorStop(1, 'rgba(90, 84, 78, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(15, 118, 110, 0.13)');
+            grad.addColorStop(1, 'rgba(15, 118, 110, 0)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rad, m.ry * ch, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Floating gold-leaf & cellular motes
+        const activeCount = state.rank >= 13 ? motes.length : 20;
+        for (let i = 0; i < activeCount; i++) {
+          const p = motes[i];
+          if (!prefersReducedMotion) {
+            p.x = (p.x + p.vx + 1) % 1;
+            p.y = (p.y + p.vy + 1) % 1;
+          }
+          const alpha = 0.22 + 0.35 * Math.abs(Math.sin((time || 0) * 0.0012 + p.phase));
+          ctx.fillStyle = state.tribulationActive
+            ? `rgba(180, 30, 36, ${alpha * 0.65})`
+            : p.gold
+              ? `rgba(154, 110, 28, ${alpha})`
+              : `rgba(15, 118, 110, ${alpha * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(p.x * cw, p.y * ch, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle ink-vermilion storm flash lines
+        if (state.tribulationActive) {
+          ctx.strokeStyle = 'rgba(180, 30, 36, 0.28)';
+          ctx.lineWidth = 1.25;
+          const seed = Math.floor((time || 0) / 420);
+          const bx = ((seed * 173) % 70 + 15) / 100 * cw;
+          ctx.beginPath();
+          ctx.moveTo(bx, 0);
+          ctx.lineTo(bx - 14, ch * 0.22);
+          ctx.lineTo(bx + 10, ch * 0.38);
+          ctx.lineTo(bx - 6, ch * 0.56);
+          ctx.stroke();
+        }
+
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(drawInkFrame);
+        }
+      }
+
+      function renderAll() {
+        const sim = Engine.computeSimulation(state);
+        els.essenceVal.textContent = state.worldEssence.toLocaleString('en-US');
+        els.rankReadout.textContent = sim.rank + ' — ' + sim.realm.name;
+        els.daoReadout.textContent = Number(state.daoHeart).toFixed(2).replace(/\.00$/, '') + '%';
+
+        els.presetsStrip.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.rank) === sim.rank);
+        });
+
+        renderScrollVisuals(sim);
+        renderPassives(sim);
+        renderCosmicLedger(sim);
+        renderLandmarks();
+        renderCensus(sim);
+
+        if (prefersReducedMotion) {
+          drawInkFrame(0);
+        }
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      renderAll();
+      if (!prefersReducedMotion) {
+        requestAnimationFrame(drawInkFrame);
+      }
+    })();
+  </script>
+</body>
+</html>

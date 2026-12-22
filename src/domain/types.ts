@@ -120,6 +120,8 @@ export type ApiErrorCode =
   | 'ALREADY_UNLOCKED'
   | 'ITEM_DISABLED'
   | 'TITLE_LOCKED'
+  | 'INSUFFICIENT_ESSENCE'
+  | 'HORIZON_LOCKED'
   | 'NOT_FOUND'
   | 'INTERNAL_ERROR';
 
@@ -141,8 +143,39 @@ export interface MohasbaActionRule {
   dao_heart_enabled: boolean;
 }
 
+export type InnerWorldLandmarkId =
+  | 'sanctuary_gardens'
+  | 'spirit_vein_nexus'
+  | 'astral_law_observatory'
+  | 'soul_anchor_pavilion'
+  | 'cellular_star_net'
+  | 'law_equilibrium_dome';
+
+export type InnerWorldUnitMode = 'cosmic' | 'scientific';
+
+export type InnerWorldLandmarksMap = Record<InnerWorldLandmarkId, number>;
+
+export interface InnerWorldFoundationThresholds {
+  fledgling_pb_minutes_for_max: number;
+  fledgling_two_hour_blocks_for_max: number;
+  fledgling_dao_heart_avg_for_max: number;
+  fledgling_landmark_levels_for_max: number;
+  fledgling_surplus_qi_bonus: number;
+  immortal_pb_minutes_for_max: number;
+  immortal_dao_heart_avg_for_max: number;
+  immortal_landmark_levels_for_max: number;
+}
+
+export interface InnerWorldConfig {
+  foundation_gates_enabled: boolean;
+  refine_cost_per_delta_fledgling: number;
+  refine_cost_per_delta_immortal: number;
+  foundation: InnerWorldFoundationThresholds;
+}
+
 export interface SectConfig {
   name: string;
+  heavy_project_min_weight: number;
   daily_qi_bonus: number;
   daily_stones_reward: number;
   daily_essence_reward: number;
@@ -169,6 +202,7 @@ export interface PavilionItemOverride {
 
 export interface PavilionConfig {
   enabled: boolean;
+  meridian_elixir_qi_cap: number;
   items: Partial<Record<PavilionItemId, PavilionItemOverride>>;
 }
 
@@ -235,6 +269,7 @@ export interface SettingsConfig {
   sect: SectConfig;
   tribulation: TribulationConfig;
   pavilion: PavilionConfig;
+  inner_world: InnerWorldConfig;
 }
 
 export interface RealmDefinition {

@@ -47,9 +47,9 @@ describe('Daily Focus Tribulation & Effective Dao Heart', () => {
     });
     expect(half.status).toBe('penalized');
     expect(half.shortfallRatio).toBe(0.5);
-    expect(half.stonePenalty).toBe(8); // round(15 * 0.5)
-    expect(half.qiPenalty).toBe(60); // round(120 * 0.5)
-    expect(half.daoHeartDebuff).toBe(5); // 10 * 0.5
+    expect(half.stonePenalty).toBe(25); // round(50 * 0.5)
+    expect(half.qiPenalty).toBe(150); // round(300 * 0.5)
+    expect(half.daoHeartDebuff).toBe(7.5); // 15 * 0.5
 
     // Ward halves again (0.5 * 0.5 = 0.25) AND low balances clamp cleanly
     const wardedClamped = evaluateTribulationDay({
@@ -65,7 +65,7 @@ describe('Daily Focus Tribulation & Effective Dao Heart', () => {
     expect(wardedClamped.wardApplied).toBe(true);
     expect(wardedClamped.stonePenalty).toBe(3); // clamped at stoneBalance=3
     expect(wardedClamped.qiPenalty).toBe(20); // clamped at 4020-4000=20 (never demotes rank!)
-    expect(wardedClamped.daoHeartDebuff).toBe(5);
+    expect(wardedClamped.daoHeartDebuff).toBe(7.5);
   });
 
   it('applies Dao Heart modifiers strictly on matching todayIso without leaking past midnight', () => {

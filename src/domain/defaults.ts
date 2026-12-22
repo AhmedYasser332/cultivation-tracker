@@ -1,5 +1,6 @@
 import type {
   ActiveEffectsState,
+  InnerWorldConfig,
   MohasbaActionRule,
   PavilionConfig,
   SectConfig,
@@ -26,6 +27,7 @@ export const DEFAULT_MOHASBA_ACTION_RULE: MohasbaActionRule = {
 
 export const DEFAULT_SECT_CONFIG: SectConfig = {
   name: 'طائفة الجبل الهادئ',
+  heavy_project_min_weight: 2.0,
   daily_qi_bonus: 25,
   daily_stones_reward: 0,
   daily_essence_reward: 30,
@@ -40,14 +42,31 @@ export const DEFAULT_TRIBULATION_CONFIG: TribulationConfig = {
   enabled: true,
   daily_min_minutes: 120,
   rest_days: [5], // Friday default
-  max_stone_penalty: 15,
-  max_qi_penalty: 120,
-  max_dao_heart_debuff: 10,
+  max_stone_penalty: 50,
+  max_qi_penalty: 300,
+  max_dao_heart_debuff: 15,
 };
 
 export const DEFAULT_PAVILION_CONFIG: PavilionConfig = {
   enabled: true,
+  meridian_elixir_qi_cap: 250,
   items: {},
+};
+
+export const DEFAULT_INNER_WORLD_CONFIG: InnerWorldConfig = {
+  foundation_gates_enabled: true,
+  refine_cost_per_delta_fledgling: 150,
+  refine_cost_per_delta_immortal: 250,
+  foundation: {
+    fledgling_pb_minutes_for_max: 180,
+    fledgling_two_hour_blocks_for_max: 10,
+    fledgling_dao_heart_avg_for_max: 82,
+    fledgling_landmark_levels_for_max: 12,
+    fledgling_surplus_qi_bonus: 1500,
+    immortal_pb_minutes_for_max: 210,
+    immortal_dao_heart_avg_for_max: 85,
+    immortal_landmark_levels_for_max: 22,
+  },
 };
 
 export const DEFAULT_ACTIVE_EFFECTS: ActiveEffectsState = {
@@ -140,6 +159,7 @@ export const DEFAULT_SETTINGS_CONFIG: SettingsConfig = {
   sect: DEFAULT_SECT_CONFIG,
   tribulation: DEFAULT_TRIBULATION_CONFIG,
   pavilion: DEFAULT_PAVILION_CONFIG,
+  inner_world: DEFAULT_INNER_WORLD_CONFIG,
 };
 
 export function cloneDefaultSettings(): SettingsConfig {
