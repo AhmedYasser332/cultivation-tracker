@@ -17,6 +17,7 @@ import type {
   AppTab,
   AtlasState,
   BootstrapSnapshot,
+  MotionMode,
   NavPosition,
 } from '@/client/types/bootstrap';
 import type { FontScaleOption } from '@/domain/themes';
@@ -85,6 +86,15 @@ function readFontScalePref(): FontScaleOption {
   }
   return 100;
 }
+function readMotionPref(): MotionMode {
+  try {
+    const v = window.localStorage.getItem('ct_motion_mode');
+    if (v === 'full' || v === 'system' || v === 'reduced') return v;
+  } catch {
+    // ignore
+  }
+  return 'full';
+}
 
 interface CultivationContextValue {
   data: BootstrapSnapshot | null;
@@ -100,6 +110,8 @@ interface CultivationContextValue {
   setNavPosition: (pos: NavPosition) => void;
   fontScale: FontScaleOption;
   setFontScale: (scale: FontScaleOption) => void;
+  motionMode: MotionMode;
+  setMotionMode: (mode: MotionMode) => void;
   overlay: ActiveOverlay;
   setOverlay: (overlay: ActiveOverlay) => void;
   syncing: boolean;
@@ -139,6 +151,11 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
     subscribeLocalPrefs,
     readFontScalePref,
     () => 100
+  );
+  const motionMode = useSyncExternalStore<MotionMode>(
+    subscribeLocalPrefs,
+    readMotionPref,
+    () => 'full'
   );
   const [overlay, setOverlay] = useState<ActiveOverlay>(null);
   const [syncing, setSyncing] = useState(false);
@@ -224,10 +241,26 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
     notifyLocalPrefs();
   }, []);
 
-  // Sync fontScale CSS variable to DOM
+  const setMotionMode = useCallback((mode: MotionMode) => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.motion = mode;
+    }
+    try {
+      window.localStorage.setItem('ct_motion_mode', mode);
+    } catch {
+      // Ignore
+    }
+    notifyLocalPrefs();
+  }, []);
+
+  // Sync fontScale & motionMode to DOM
   useEffect(() => {
     document.documentElement.style.setProperty('--ct-font-scale', String(fontScale / 100));
   }, [fontScale]);
+
+  useEffect(() => {
+    document.documentElement.dataset.motion = motionMode;
+  }, [motionMode]);
 
   // Register Service Worker & PWA install prompt listener
   useEffect(() => {
@@ -466,6 +499,8 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
       setNavPosition,
       fontScale,
       setFontScale,
+      motionMode,
+      setMotionMode,
       overlay,
       setOverlay,
       syncing,
@@ -494,6 +529,8 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
       setNavPosition,
       fontScale,
       setFontScale,
+      motionMode,
+      setMotionMode,
       overlay,
       syncing,
       triggerSync,

@@ -38,7 +38,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
     groupId: 'core',
     navLabelAr: 'المظهر والواجهة',
     subtitleAr: 'الثيمات، الصوت الطبيعي، شريط التنقل، الهجري والتوقيت',
-    keywords: 'المظهر الثيمات الصوت الطبيعي الهجري التوقيت شريط التنقل الاطلس حجم الخط خروج PWA اختصارات',
+    keywords: 'المظهر الثيمات الصوت الطبيعي الهجري التوقيت شريط التنقل الاطلس حجم الخط الحركة الانيميشن المؤثرات 3D خروج PWA اختصارات',
     coolingOffPrefixes: ['account.'],
     zodRootKeys: ['account'],
   },

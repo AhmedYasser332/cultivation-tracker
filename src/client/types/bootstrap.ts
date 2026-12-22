@@ -31,6 +31,7 @@ import type { SectMissionEvaluation, SectRankProgress } from '@/domain/sect';
 export type AppTab = 'sanctum' | 'inner-world' | 'sect' | 'shop' | 'ledger' | 'settings';
 export type AtlasState = 'expanded' | 'collapsed' | 'hidden';
 export type NavPosition = 'bottom' | 'top';
+export type MotionMode = 'full' | 'system' | 'reduced';
 
 export interface SeclusionBlockRow {
   block_key: string;

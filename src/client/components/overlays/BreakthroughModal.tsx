@@ -43,6 +43,7 @@ export function BreakthroughModal() {
 function BreakthroughModalContent() {
   const {
     data,
+    motionMode,
     isOffline,
     setOverlay,
     setActiveTab,
@@ -269,6 +270,7 @@ function BreakthroughModalContent() {
             landmarks={innerWorld?.landmarks ?? DEFAULT_INNER_WORLD_LANDMARKS}
             awakenedCellsRatioPct={innerWorld?.cells.ratioPct ?? 0}
             scope="total"
+            motionMode={motionMode}
           />
 
           <div

@@ -32,6 +32,8 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
     setNavPosition,
     fontScale,
     setFontScale,
+    motionMode,
+    setMotionMode,
     applyThemePreview,
     setOverlay,
     canInstallPwa,
@@ -237,7 +239,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
       </div>
 
       {/* Per-Device Layout Preferences (LocalStorage) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <div className="mb-1.5 text-xs font-semibold">موضع شريط التنقل (لهذا الجهاز)</div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -291,6 +293,27 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
                 className="ct-seg-btn tap-target tabular rounded-xl border px-1 text-xs font-semibold"
               >
                 <bdi dir="ltr">{sc}%</bdi>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-1.5 text-xs font-semibold">مؤثرات الحركة والـ 3D (لهذا الجهاز)</div>
+          <div className="grid grid-cols-3 gap-1">
+            {([
+              { id: 'full', label: 'كاملة' },
+              { id: 'system', label: 'حسب النظام' },
+              { id: 'reduced', label: 'هادئة' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-active={motionMode === opt.id ? 'true' : undefined}
+                onClick={() => setMotionMode(opt.id)}
+                className="ct-seg-btn tap-target rounded-xl border px-1 text-xs font-semibold"
+              >
+                {opt.label}
               </button>
             ))}
           </div>

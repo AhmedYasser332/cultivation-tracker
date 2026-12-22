@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import type { MotionMode } from '@/client/types/bootstrap';
 import { PIVOTAL_RANKS } from '@/domain/inner-world';
 import type { InnerWorldLandmarksMap } from '@/domain/types';
 import { clamp, gold, ice, renderScene, seed, tau, tint, type Reaction, type Ripple } from './inner-world-stage-fx';
@@ -28,6 +29,7 @@ export interface InnerWorld3DStageProps {
   upgradePulseKey?: number;
   actionEvent?: InnerWorldActionEvent | null;
   paused?: boolean;
+  motionMode?: MotionMode;
   mode?: 'sanctum' | 'breakthrough';
   fromRank?: number;
   breakthroughKey?: number;
@@ -253,6 +255,10 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   const rig = host.querySelector('div')!;
   const body = rig.querySelector<SVGGElement>('[data-cultivator]')!;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const isStill = (s: Stage | undefined) => {
+    const mode = s?.motionMode ?? 'full';
+    return mode === 'reduced' || (mode === 'system' && motion.matches);
+  };
   let stage: Stage | undefined;
   let spins: SVGGElement[] = [], shimmer: SVGGElement | null = null;
   let width = 0, height = 0, scale = 1, fit = 1;
@@ -284,7 +290,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   function draw(now: number) {
     frame = 0;
     if (!stage || stage.paused || document.hidden || !visible || !width || !height || !front || !back) return;
-    const still = motion.matches;
+    const still = isStill(stage);
     const dt = still || !last ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = still ? 0 : now;
     time += dt;
@@ -325,7 +331,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
 
   function refresh() {
     if (!stage || stage.paused) return;
-    if (motion.matches) {
+    if (isStill(stage)) {
       breakthroughStartTime = -Infinity;
       action = undefined;
       ripples.length = 0;
@@ -336,14 +342,14 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   }
 
   function move(e: PointerEvent) {
-    if (stage?.paused || !visible || document.hidden || motion.matches) return;
+    if (stage?.paused || !visible || document.hidden || isStill(stage)) return;
     const rect = host.getBoundingClientRect();
     targetX = clamp((e.clientX - rect.left) / rect.width) * 2 - 1;
     targetY = clamp((e.clientY - rect.top) / rect.height) * 2 - 1;
   }
   function center() { targetX = targetY = 0; }
   function tap(e: MouseEvent) {
-    if (stage?.paused || !visible || document.hidden || motion.matches) return;
+    if (stage?.paused || !visible || document.hidden || isStill(stage)) return;
     const rect = host.getBoundingClientRect();
     // Preserve fractional CSS pixels and any scale applied by the modal.
     const fit = fitStage(rect.width, rect.height);
@@ -376,14 +382,20 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
     },
     update(next: Stage) {
       const prev = stage;
+      const prevStill = prev ? isStill(prev) : false;
       stage = next;
+      const still = isStill(next);
       const cinematic = next.mode === 'breakthrough';
       if (!prev || cinematic !== (prev.mode === 'breakthrough') ||
-        (cinematic && prev.breakthroughKey !== next.breakthroughKey)) {
+        (cinematic && prev.breakthroughKey !== next.breakthroughKey) ||
+        still !== prevStill) {
         last = 0;
-        breakthroughStartTime = cinematic && !motion.matches ? time : -Infinity;
-        action = undefined;
-        ripples.length = 0;
+        if (!prev || cinematic !== (prev.mode === 'breakthrough') ||
+          (cinematic && prev.breakthroughKey !== next.breakthroughKey)) {
+          breakthroughStartTime = cinematic && !still ? time : -Infinity;
+          action = undefined;
+          ripples.length = 0;
+        }
       }
       const event = next.actionEvent;
       if (event && event.key !== lastHandledEventKey.current) {
@@ -394,7 +406,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
         else if ((next.upgradePulseKey ?? 0) > (prev.upgradePulseKey ?? 0)) action = { kind: 'upgrade', start: time };
         else if (prev.scope !== next.scope) action = { kind: 'scope', start: time };
       }
-      if (motion.matches) breakthroughStartTime = -Infinity;
+      if (still) breakthroughStartTime = -Infinity;
       syncRank(next);
       if (next.paused) {
         stop();
@@ -403,7 +415,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
         return;
       }
       if (!prev || prev.paused) viewport.observe(host);
-      if (motion.matches || (!frame && visible)) refresh();
+      if (still || (!frame && visible)) refresh();
     },
     dispose() {
       stage = undefined;

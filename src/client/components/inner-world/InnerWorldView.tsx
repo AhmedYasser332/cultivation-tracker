@@ -33,7 +33,7 @@ const InnerWorld3DStage = dynamic(
 );
 
 export function InnerWorldView() {
-  const { data, overlay, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+  const { data, overlay, motionMode, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
 
   const [scope, setScope] = useState<'total' | 'primary' | 'cells'>('total');
   const [unitOverride, setUnitOverride] = useState<InnerWorldUnitMode | null>(null);
@@ -175,6 +175,7 @@ export function InnerWorldView() {
           onScopeChange={handleScopeChange}
           actionEvent={actionEvent}
           paused={overlay !== null}
+          motionMode={motionMode}
         />
 
         <InnerWorldBalancePanel
