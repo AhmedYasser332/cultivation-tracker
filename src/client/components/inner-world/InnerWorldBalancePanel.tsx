@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { IconAlert, IconShield, IconSparkles } from '@/client/components/icons';
+import { IconAlert, IconBook, IconShield, IconSparkles } from '@/client/components/icons';
+import { FoundationGuideDialog } from '@/client/components/inner-world/FoundationGuideDialog';
 import type { InnerWorldSnapshot } from '@/client/types/bootstrap';
 import { FLEDGLING_SPECTRUM, IMMORTAL_POTENTIALS } from '@/domain/inner-world';
 import { formatNumber } from '@/domain/i18n/ar';
@@ -12,7 +13,7 @@ interface Props {
   rank: number;
   worldEssence: number;
   isOffline: boolean;
-  onRefined: () => Promise<void>;
+  onRefined: (accentHex?: string) => Promise<void>;
   pushToast: (text: string, tone?: 'success' | 'warning' | 'danger' | 'info') => void;
 }
 
@@ -25,12 +26,13 @@ export function InnerWorldBalancePanel({
   pushToast,
 }: Props) {
   const [refining, setRefining] = useState<'fledgling' | 'immortal' | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const { equilibrium, passives, eligibility } = innerWorld;
 
-  // Three-Path Triangle geometry (adapted from w06)
+  // Three-Path Triangle geometry
   const cx = 110;
   const cy = 96;
-  const maxR = 64;
+  const maxR = 62;
   const pt = (angleDeg: number, pct: number) => {
     const rad = (angleDeg * Math.PI) / 180;
     const r = (Math.max(12, Math.min(100, pct)) / 100) * maxR;
@@ -81,13 +83,18 @@ export function InnerWorldBalancePanel({
         idempotencyIntent: `iw-refine:${gate}:${targetLevel}`,
         body: { gate, targetLevel },
       });
+      const finalLevel = res.toLevel ?? targetLevel;
+      const accentHex =
+        gate === 'fledgling'
+          ? FLEDGLING_SPECTRUM.find((s) => s.level === finalLevel)?.hex ?? '#ffda87'
+          : '#ffda87';
       pushToast(
         gate === 'fledgling'
-          ? `تمت إعادة صقل طيف الناشئ بنجاح إلى المستوى ${res.toLevel ?? targetLevel}`
-          : `تمت إعادة صقل إمكانية الخالد بنجاح إلى المستوى ${res.toLevel ?? targetLevel}`,
+          ? `تمت إعادة صقل طيف الناشئ بنجاح إلى المستوى ${finalLevel}`
+          : `تمت إعادة صقل إمكانية الخالد بنجاح إلى المستوى ${finalLevel}`,
         'success'
       );
-      await onRefined();
+      await onRefined(accentHex);
     } catch (err) {
       if (err instanceof ApiRequestError) {
         if (err.payload.error === 'INSUFFICIENT_ESSENCE') {
@@ -114,7 +121,7 @@ export function InnerWorldBalancePanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. Three-Path Equilibrium Triangle (w06) */}
+      {/* 1. Three-Path Equilibrium Triangle — Cleanly Stacked Above Full-Width Stat Cards */}
       <section
         aria-label="توازن المسارات الثلاثة"
         className="rounded-2xl border p-4"
@@ -130,7 +137,7 @@ export function InnerWorldBalancePanel({
             </p>
           </div>
           <span
-            className="tabular rounded-full px-2.5 py-1 text-xs font-bold"
+            className="tabular shrink-0 rounded-full px-2.5 py-1 text-xs font-bold"
             style={{
               background: equilibrium.equilibriumPct >= 80 ? 'var(--jade-wash)' : 'var(--gold-wash)',
               color: equilibrium.equilibriumPct >= 80 ? 'var(--jade)' : 'var(--gold)',
@@ -140,14 +147,14 @@ export function InnerWorldBalancePanel({
           </span>
         </div>
 
-        <div className="mt-2 flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+        {/* Centered SVG Triangle */}
+        <div className="mt-2 flex justify-center">
           <svg
-            viewBox="0 0 220 176"
-            className="h-40 w-48 shrink-0"
+            viewBox="0 0 220 172"
+            className="h-40 w-52 shrink-0"
             role="img"
             aria-label={`التشي ${equilibrium.qi}%، الجسد ${equilibrium.body}%، الروح ${equilibrium.soul}%`}
           >
-            {/* Outer & mid guides */}
             <polygon
               points={`${outerQi.x},${outerQi.y} ${outerBody.x},${outerBody.y} ${outerSoul.x},${outerSoul.y}`}
               fill="none"
@@ -169,11 +176,9 @@ export function InnerWorldBalancePanel({
                 />
               );
             })}
-            {/* Axes */}
             <line x1={cx} y1={cy} x2={outerQi.x} y2={outerQi.y} stroke="var(--hairline)" strokeWidth="1" />
             <line x1={cx} y1={cy} x2={outerBody.x} y2={outerBody.y} stroke="var(--hairline)" strokeWidth="1" />
             <line x1={cx} y1={cy} x2={outerSoul.x} y2={outerSoul.y} stroke="var(--hairline)" strokeWidth="1" />
-            {/* Filled live triangle */}
             <polygon
               points={`${vQi.x},${vQi.y} ${vBody.x},${vBody.y} ${vSoul.x},${vSoul.y}`}
               fill="var(--jade)"
@@ -185,82 +190,143 @@ export function InnerWorldBalancePanel({
             <circle cx={vQi.x} cy={vQi.y} r="4" fill="var(--jade)" />
             <circle cx={vBody.x} cy={vBody.y} r="4" fill="var(--gold)" />
             <circle cx={vSoul.x} cy={vSoul.y} r="4" fill="var(--ink)" />
-            {/* Axis labels */}
             <text x={cx} y={18} textAnchor="middle" fill="var(--ink)" fontSize="11" fontWeight="700">
               التشي ({equilibrium.qi}%)
             </text>
-            <text x={182} y={154} textAnchor="middle" fill="var(--ink)" fontSize="11" fontWeight="700">
+            <text x={182} y={152} textAnchor="middle" fill="var(--ink)" fontSize="11" fontWeight="700">
               الجسد ({equilibrium.body}%)
             </text>
-            <text x={38} y={154} textAnchor="middle" fill="var(--ink)" fontSize="11" fontWeight="700">
+            <text x={38} y={152} textAnchor="middle" fill="var(--ink)" fontSize="11" fontWeight="700">
               الروح ({equilibrium.soul}%)
             </text>
           </svg>
+        </div>
 
-          <div className="w-full flex-1 space-y-2 text-xs">
-            <div className="rounded-xl border p-2.5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
-              <div className="flex items-center justify-between gap-2">
-                <span style={{ color: 'var(--ink-muted)' }}>مضاعف سعة الاستضافة</span>
-                <strong className="tabular" style={{ color: 'var(--jade)' }}>
-                  <span dir="ltr" className="inline-block whitespace-nowrap">×{passives.hostingMult.toFixed(2)}</span>
-                </strong>
+        {/* Full-Width Roomy Stats Block */}
+        <div className="mt-3 space-y-2.5 text-xs">
+          <div className="rounded-xl border px-3 py-2.5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium" style={{ color: 'var(--ink-muted)' }}>
+                مضاعف سعة الاستضافة
+              </span>
+              <strong className="tabular text-sm" style={{ color: 'var(--jade)' }}>
+                <span dir="ltr" className="inline-block whitespace-nowrap">
+                  ×{passives.hostingMult.toFixed(2)}
+                </span>
+              </strong>
+            </div>
+            <div
+              className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              <span>فيض الأحياء:</span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold"
+                style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
+              >
+                <span dir="ltr" className="tabular inline-block whitespace-nowrap">
+                  +{passives.livingQiPct}% Qi
+                </span>
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold"
+                style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}
+              >
+                <span dir="ltr" className="tabular inline-block whitespace-nowrap">
+                  +{passives.livingStonesPct}%
+                </span>
+                <span>حجر</span>
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold"
+                style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
+              >
+                <span dir="ltr" className="tabular inline-block whitespace-nowrap">
+                  +{passives.livingEssencePct}%
+                </span>
+                <span>جوهر</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div
+              className="rounded-xl border px-3 py-2"
+              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+            >
+              <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                مكافأة التشي
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                <span>فيض الأحياء:</span>
-                <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
-                  <span dir="ltr" className="inline-block font-semibold" style={{ color: 'var(--jade)' }}>+{passives.livingQiPct}%</span>
-                  <span>Qi</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
-                  <span dir="ltr" className="inline-block font-semibold" style={{ color: 'var(--gold)' }}>+{passives.livingStonesPct}%</span>
-                  <span>حجر</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
-                  <span dir="ltr" className="inline-block font-semibold" style={{ color: 'var(--jade)' }}>+{passives.livingEssencePct}%</span>
-                  <span>جوهر</span>
+              <div className="tabular mt-1 flex items-baseline justify-between gap-1">
+                <strong className="text-sm" style={{ color: 'var(--jade)' }}>
+                  <span dir="ltr" className="inline-block whitespace-nowrap">
+                    +{passives.totalQiBonusPct}%
+                  </span>
+                </strong>
+                <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>
+                  الحد 8%
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-              <div className="rounded-lg border px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
-                <div style={{ color: 'var(--ink-muted)' }}>مكافأة التشي</div>
-                <div className="tabular mt-0.5 flex items-baseline gap-1">
-                  <strong style={{ color: 'var(--jade)' }}>
-                    <span dir="ltr" className="inline-block whitespace-nowrap">+{passives.totalQiBonusPct}%</span>
-                  </strong>
-                  <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>من 8%</span>
-                </div>
+            <div
+              className="rounded-xl border px-3 py-2"
+              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+            >
+              <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                مكافأة الأحجار
               </div>
-              <div className="rounded-lg border px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
-                <div style={{ color: 'var(--ink-muted)' }}>مكافأة الأحجار</div>
-                <div className="tabular mt-0.5 flex items-baseline gap-1">
-                  <strong style={{ color: 'var(--gold)' }}>
-                    <span dir="ltr" className="inline-block whitespace-nowrap">+{passives.totalStonesBonusPct}%</span>
-                  </strong>
-                  <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>من 5%</span>
-                </div>
-              </div>
-              <div className="rounded-lg border px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
-                <div style={{ color: 'var(--ink-muted)' }}>فيض الجوهر</div>
-                <div className="tabular mt-0.5 flex items-baseline gap-1">
-                  <strong style={{ color: 'var(--jade)' }}>
-                    <span dir="ltr" className="inline-block whitespace-nowrap">+{passives.totalEssenceBonusPct}%</span>
-                  </strong>
-                  <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>من 30%</span>
-                </div>
-              </div>
-              <div className="rounded-lg border px-2.5 py-1.5" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
-                <div style={{ color: 'var(--ink-muted)' }}>تخفيف المحنة والداو</div>
-                <div className="tabular mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-bold" style={{ color: 'var(--ink)' }}>
-                  <span dir="ltr" className="inline-block whitespace-nowrap">-{passives.tribulationReliefPct}%</span>
-                  <span aria-hidden="true" style={{ color: 'var(--ink-muted)' }}>·</span>
-                  <span className="whitespace-nowrap text-[10px] font-semibold">
-                    داو <span dir="ltr" className="inline-block">+{passives.daoCapBonusPct}%</span>
+              <div className="tabular mt-1 flex items-baseline justify-between gap-1">
+                <strong className="text-sm" style={{ color: 'var(--gold)' }}>
+                  <span dir="ltr" className="inline-block whitespace-nowrap">
+                    +{passives.totalStonesBonusPct}%
                   </span>
-                </div>
+                </strong>
+                <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>
+                  الحد 5%
+                </span>
+              </div>
+            </div>
+
+            <div
+              className="rounded-xl border px-3 py-2"
+              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+            >
+              <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                فيض الجوهر
+              </div>
+              <div className="tabular mt-1 flex items-baseline justify-between gap-1">
+                <strong className="text-sm" style={{ color: 'var(--jade)' }}>
+                  <span dir="ltr" className="inline-block whitespace-nowrap">
+                    +{passives.totalEssenceBonusPct}%
+                  </span>
+                </strong>
+                <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>
+                  الحد 30%
+                </span>
+              </div>
+            </div>
+
+            <div
+              className="rounded-xl border px-3 py-2"
+              style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+            >
+              <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                تخفيف المحنة وسقف الداو
+              </div>
+              <div
+                className="tabular mt-1 flex flex-wrap items-center justify-between gap-1 text-xs font-bold"
+                style={{ color: 'var(--ink)' }}
+              >
+                <bdi dir="ltr" className="inline-block whitespace-nowrap">
+                  -{passives.tribulationReliefPct}%
+                </bdi>
+                <span className="whitespace-nowrap text-[11px] font-semibold" style={{ color: 'var(--jade)' }}>
+                  داو{' '}
+                  <bdi dir="ltr" className="inline-block whitespace-nowrap">
+                    +{passives.daoCapBonusPct}%
+                  </bdi>
+                </span>
               </div>
             </div>
           </div>
@@ -273,18 +339,32 @@ export function InnerWorldBalancePanel({
         className="space-y-3 rounded-2xl border p-4"
         style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)' }}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <IconShield size={16} style={{ color: 'var(--gold)' }} />
             <h3 className="m-0 text-sm font-bold" style={{ color: 'var(--ink)' }}>
               {rank >= 33 ? 'إمكانية الخالد (9 درجات)' : 'أساس الناشئ الطيفي (8 ألوان)'}
             </h3>
           </div>
-          {!innerWorld.foundationGatesEnabled ? (
-            <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: 'var(--surface)', color: 'var(--ink-muted)' }}>
-              بوابة السقف معطلة
-            </span>
-          ) : null}
+
+          <div className="flex items-center gap-1.5">
+            {!innerWorld.foundationGatesEnabled ? (
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                style={{ background: 'var(--surface)', color: 'var(--ink-muted)' }}
+              >
+                بوابة السقف معطلة
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="ct-surface-btn tap-target inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold"
+            >
+              <IconBook size={13} style={{ color: 'var(--jade)' }} />
+              <span>دليل الأساس والشروط</span>
+            </button>
+          </div>
         </div>
 
         {/* Fledgling Spectrum Block (Preview before 23, Active/Refinable 23..32) */}
@@ -307,7 +387,6 @@ export function InnerWorldBalancePanel({
               ) : null}
             </div>
 
-            {/* 8-color visual bar */}
             <div className="grid grid-cols-8 gap-1">
               {FLEDGLING_SPECTRUM.map((spec) => {
                 const currentLv = lockedFledgling ?? eligibility.eligibleFledglingColor;
@@ -328,7 +407,10 @@ export function InnerWorldBalancePanel({
             </div>
 
             {activeFledglingDef ? (
-              <div className="rounded-xl border px-3 py-2 text-[11px]" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
+              <div
+                className="rounded-xl border px-3 py-2 text-[11px]"
+                style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+              >
                 <div className="font-semibold" style={{ color: 'var(--ink)' }}>
                   السقف المتاح: {activeFledglingDef.ceilingLabelAr}
                 </div>
@@ -362,7 +444,10 @@ export function InnerWorldBalancePanel({
                 </span>
               </button>
             ) : rank >= 23 && lockedFledgling !== null && lockedFledgling < 8 ? (
-              <div className="flex items-start gap-1.5 rounded-xl border px-3 py-2 text-[11px]" style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)', color: 'var(--ink)' }}>
+              <div
+                className="flex items-start gap-1.5 rounded-xl border px-3 py-2 text-[11px]"
+                style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)', color: 'var(--ink)' }}
+              >
                 <IconAlert size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
                 <span>حقّق معايير الأداء أعلاه أولاً لتفعيل خيار «إعادة صقل الأساس» وفتح المراتب التالية.</span>
               </div>
@@ -374,7 +459,10 @@ export function InnerWorldBalancePanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span style={{ color: 'var(--ink-muted)' }}>إمكانية الخالد المثبّتة:</span>
               {activeImmortalDef ? (
-                <span className="rounded-full px-2.5 py-0.5 font-bold" style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}>
+                <span
+                  className="rounded-full px-2.5 py-0.5 font-bold"
+                  style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}
+                >
                   {activeImmortalDef.labelAr} (<bdi dir="ltr">{activeImmortalDef.tier}/9</bdi>)
                 </span>
               ) : null}
@@ -388,7 +476,7 @@ export function InnerWorldBalancePanel({
                   <div
                     key={tier.tier}
                     title={`${tier.labelAr} — ${tier.ceilingLabelAr}`}
-                    className="flex h-6 items-center justify-center rounded-md border text-[10px] font-bold tabular"
+                    className="tabular flex h-6 items-center justify-center rounded-md border text-[10px] font-bold"
                     style={{
                       background: lit ? 'var(--gold)' : 'var(--surface)',
                       borderColor: lit ? 'var(--gold)' : 'var(--hairline)',
@@ -402,7 +490,10 @@ export function InnerWorldBalancePanel({
             </div>
 
             {activeImmortalDef ? (
-              <div className="rounded-xl border px-3 py-2 text-[11px]" style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}>
+              <div
+                className="rounded-xl border px-3 py-2 text-[11px]"
+                style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+              >
                 <div className="font-semibold" style={{ color: 'var(--ink)' }}>
                   السقف المتاح: {activeImmortalDef.ceilingLabelAr}
                 </div>
@@ -436,9 +527,45 @@ export function InnerWorldBalancePanel({
                 </span>
               </button>
             ) : null}
+
+            {/* Allow refining an incomplete Fledgling color even after reaching Rank >= 33 (e.g. progressed with gates off) */}
+            {lockedFledgling !== null && lockedFledgling < 8 ? (
+              <div
+                className="space-y-2 rounded-xl border p-3 text-[11px]"
+                style={{ background: 'var(--surface)', borderColor: 'var(--jade-border)' }}
+              >
+                <div className="font-semibold" style={{ color: 'var(--ink)' }}>
+                  طيف الناشئ المثبّت حالياً: <bdi dir="ltr">{lockedFledgling}/8</bdi> — إتمام اللون الثامن «أحمر دموي» يفتح +2 نقطة في إمكانية الخالد.
+                </div>
+                {canRefineFledgling ? (
+                  <button
+                    type="button"
+                    disabled={refining !== null || isOffline || worldEssence < fledglingRefineCost}
+                    onClick={() => handleRefine('fledgling', fledglingTarget)}
+                    className="tap-target flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
+                    style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
+                  >
+                    <IconSparkles size={14} />
+                    <span>
+                      {refining === 'fledgling'
+                        ? 'جارٍ إعادة الصقل...'
+                        : `إعادة صقل طيف الناشئ إلى ${fledglingTarget}/8 (${formatNumber(fledglingRefineCost)} جوهر)`}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         )}
       </section>
+
+      <FoundationGuideDialog
+        key={`${rank >= 33 ? 'immortal' : 'fledgling'}:${guideOpen ? 'open' : 'closed'}`}
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        innerWorld={innerWorld}
+        rank={rank}
+      />
     </div>
   );
 }

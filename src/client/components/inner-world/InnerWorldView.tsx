@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { IconSparkles } from '@/client/components/icons';
+import type { InnerWorldActionEvent } from '@/client/components/inner-world/InnerWorld3DStage';
 import { InnerWorldBalancePanel } from '@/client/components/inner-world/InnerWorldBalancePanel';
 import { InnerWorldCosmicLedger } from '@/client/components/inner-world/InnerWorldCosmicLedger';
 import { InnerWorldLandmarksGrid } from '@/client/components/inner-world/InnerWorldLandmarksGrid';
@@ -32,11 +33,11 @@ const InnerWorld3DStage = dynamic(
 );
 
 export function InnerWorldView() {
-  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+  const { data, overlay, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
 
   const [scope, setScope] = useState<'total' | 'primary' | 'cells'>('total');
   const [unitOverride, setUnitOverride] = useState<InnerWorldUnitMode | null>(null);
-  const [upgradePulseKey, setUpgradePulseKey] = useState(0);
+  const [actionEvent, setActionEvent] = useState<InnerWorldActionEvent | null>(null);
 
   if (!data || !data.innerWorld) {
     return (
@@ -73,9 +74,24 @@ export function InnerWorldView() {
     }
   }
 
-  async function handleWorldMutation() {
+  function emitAction(kind: InnerWorldActionEvent['kind'], accentHex?: string) {
+    setActionEvent((prev) => ({ key: (prev?.key ?? 0) + 1, kind, accentHex }));
+  }
+
+  function handleScopeChange(nextScope: 'total' | 'primary' | 'cells') {
+    setScope(nextScope);
+    emitAction('scope');
+  }
+
+  async function handleLandmarkUpgrade() {
     playFeedbackSound();
-    setUpgradePulseKey((k) => k + 1);
+    emitAction('upgrade');
+    await refreshBootstrap(true);
+  }
+
+  async function handleFoundationRefined(accentHex?: string) {
+    playFeedbackSound();
+    emitAction('refine', accentHex);
     await refreshBootstrap(true);
   }
 
@@ -156,8 +172,9 @@ export function InnerWorldView() {
           landmarks={innerWorld.landmarks}
           awakenedCellsRatioPct={innerWorld.cells.ratioPct}
           scope={scope}
-          onScopeChange={setScope}
-          upgradePulseKey={upgradePulseKey}
+          onScopeChange={handleScopeChange}
+          actionEvent={actionEvent}
+          paused={overlay !== null}
         />
 
         <InnerWorldBalancePanel
@@ -165,7 +182,7 @@ export function InnerWorldView() {
           rank={rank}
           worldEssence={accountState.world_essence}
           isOffline={isOffline}
-          onRefined={handleWorldMutation}
+          onRefined={handleFoundationRefined}
           pushToast={pushToast}
         />
       </div>
@@ -184,7 +201,7 @@ export function InnerWorldView() {
         rank={rank}
         worldEssence={accountState.world_essence}
         isOffline={isOffline}
-        onUpgraded={handleWorldMutation}
+        onUpgraded={handleLandmarkUpgrade}
         pushToast={pushToast}
       />
     </div>

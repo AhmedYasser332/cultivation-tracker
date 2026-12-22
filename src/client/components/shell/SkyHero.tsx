@@ -22,6 +22,7 @@ export function SkyHero({
   const {
     data,
     syncing,
+    triggerSync,
     activeTab,
     atlasState,
     cycleAtlasState,
@@ -145,22 +146,35 @@ export function SkyHero({
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setOverlay('diagnostics')}
-              className="ct-sky-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium sm:px-3"
-            >
-              <IconRefresh size={15} className={syncing ? 'animate-spin' : ''} />
-              <span>المزامنة</span>
-              <span
-                className="tabular rounded-md px-1.5 py-0.5 text-[11px]"
-                style={{ background: 'var(--sky-bg)', color: 'var(--sky-accent)' }}
+            <div className="inline-flex items-center">
+              <button
+                type="button"
+                disabled={syncing || isOffline}
+                onClick={() => void triggerSync()}
+                aria-label="مزامنة فورية الآن"
+                title={`مزامنة فورية الآن — حصة Toggl: ${syncStatus.togglBudgetUsed}/${syncStatus.togglBudgetLimit}`}
+                className="ct-sky-btn tap-target inline-flex min-w-[44px] items-center justify-center rounded-s-xl border border-e-0 px-2.5 py-2 text-xs font-semibold disabled:opacity-50"
+                style={{ color: 'var(--sky-accent)' }}
               >
-                <bdi dir="ltr">
-                  {syncStatus.togglBudgetUsed}/{syncStatus.togglBudgetLimit}
-                </bdi>
-              </span>
-            </button>
+                <IconRefresh size={16} className={syncing ? 'animate-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOverlay('diagnostics')}
+                aria-label="فتح مركز المزامنة والتشخيص"
+                className="ct-sky-btn tap-target inline-flex items-center gap-1.5 rounded-e-xl border px-2.5 py-2 text-xs font-medium sm:px-3"
+              >
+                <span>المزامنة</span>
+                <span
+                  className="tabular rounded-md px-1.5 py-0.5 text-[11px]"
+                  style={{ background: 'var(--sky-bg)', color: 'var(--sky-accent)' }}
+                >
+                  <bdi dir="ltr">
+                    {syncStatus.togglBudgetUsed}/{syncStatus.togglBudgetLimit}
+                  </bdi>
+                </span>
+              </button>
+            </div>
 
             <button
               type="button"

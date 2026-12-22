@@ -146,6 +146,13 @@ describe('Wave 2 Inner World Cosmology, Passives, and Foundation Gates', () => {
     );
     expect(peak.eligibleFledglingColor).toBe(8);
     expect(peak.eligibleImmortalPotential).toBe(9);
+    expect(peak.metrics.longestBlockMinutes).toBe(240);
+    expect(peak.fledglingPillars).toHaveLength(4);
+    expect(peak.fledglingPillars.every((p) => p.met)).toBe(true);
+    expect(peak.fledglingPillars.find((p) => p.id === 'fledgling_surplus')?.isCushion).toBe(true);
+    expect(peak.immortalPillars).toHaveLength(5);
+    expect(peak.immortalPillars.every((p) => p.met)).toBe(true);
+    expect(low.fledglingPillars.reduce((s, p) => s + p.points, 0)).toBe(0);
   });
 
   it('enforces Halal lore wording (zero creation-from-nothing verbs) and 6-landmark catalog integrity', () => {

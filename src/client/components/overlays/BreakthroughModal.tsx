@@ -1,18 +1,49 @@
 'use client';
 
-import { useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { IconAlert, IconSparkles } from '@/client/components/icons';
+import { IconAlert } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { useCultivation } from '@/client/store/cultivation-provider';
-import { FLEDGLING_SPECTRUM, IMMORTAL_POTENTIALS } from '@/domain/inner-world';
+import {
+  DEFAULT_INNER_WORLD_LANDMARKS,
+  FLEDGLING_SPECTRUM,
+  IMMORTAL_POTENTIALS,
+} from '@/domain/inner-world';
 import { formatNumber } from '@/domain/i18n/ar';
 import { computeRealmProgress } from '@/domain/realms';
 
+const InnerWorld3DStage = dynamic(
+  () =>
+    import('@/client/components/inner-world/InnerWorld3DStage').then((m) => m.InnerWorld3DStage),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="flex h-[220px] items-center justify-center rounded-2xl border text-xs sm:h-[260px]"
+        style={{
+          background: 'var(--sky-bg)',
+          borderColor: 'var(--sky-border)',
+          color: 'var(--sky-muted)',
+        }}
+      >
+        جارٍ إشعال طقس تحوّل المرتبة...
+      </div>
+    ),
+  }
+);
+
 export function BreakthroughModal() {
+  const { data, overlay } = useCultivation();
+  if (overlay !== 'breakthrough' || !data) return null;
+  return <BreakthroughModalContent />;
+}
+
+function BreakthroughModalContent() {
   const {
     data,
-    overlay,
+    isOffline,
     setOverlay,
     setActiveTab,
     refreshBootstrap,
@@ -24,13 +55,24 @@ export function BreakthroughModal() {
   const [horizonLockedMsg, setHorizonLockedMsg] = useState<string | null>(null);
   const [celebrated, setCelebrated] = useState<{
     name: string;
+    fromRank: number;
+    toRank: number;
+    breakthroughKey: number;
     essenceGained: number;
     contributionGained: number;
     bottleneckPillUsed: boolean;
     foundationNote?: string;
   } | null>(null);
 
-  if (overlay !== 'breakthrough' || !data) return null;
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  if (!data) return null;
 
   const { realmProgress, accountState, activeEffects, realms, settings, innerWorld } = data;
   const nextRealm = realmProgress.nextRealm;
@@ -90,33 +132,49 @@ export function BreakthroughModal() {
         if (spec) foundationNote = `تم تثبيت طيف الناشئ: ${spec.nameAr} (${spec.level}/8) — السقف: ${spec.ceilingLabelAr}`;
       }
 
-      setCelebrated({
-        name: reachedName,
-        essenceGained: Number(res.essenceGained ?? 50),
-        contributionGained: Number(res.contributionGained ?? 40),
-        bottleneckPillUsed: Boolean(res.bottleneckPillUsed),
-        foundationNote,
-      });
+      const prevRank = res.fromRank ?? accountState.current_realm_rank;
+      const reachedRank = res.toRank ?? snap?.accountState.current_realm_rank ?? prevRank + 1;
+
+      if (isMountedRef.current) {
+        setCelebrated((prev) => ({
+          name: reachedName,
+          fromRank: prevRank,
+          toRank: reachedRank,
+          breakthroughKey: (prev?.breakthroughKey ?? 0) + 1,
+          essenceGained: Number(res.essenceGained ?? 50),
+          contributionGained: Number(res.contributionGained ?? 40),
+          bottleneckPillUsed: Boolean(res.bottleneckPillUsed),
+          foundationNote,
+        }));
+      }
       pushToast(`تم اختراق المرتبة بنجاح إلى ${reachedName}`, 'success');
     } catch (err) {
       if (err instanceof ApiRequestError) {
         if (err.payload.error === 'HORIZON_LOCKED') {
-          setHorizonLockedMsg(
-            'الطريق إلى هذه المرتبة مغلق بسقف أساسك الحالي. انتقل إلى تبويب «العالم» لتنفيذ «إعادة صقل الأساس» وفتح الآفاق التالية.'
-          );
+          if (isMountedRef.current) {
+            setHorizonLockedMsg(
+              'الطريق إلى هذه المرتبة مغلق بسقف أساسك الحالي. انتقل إلى تبويب «العالم» لتنفيذ «إعادة صقل الأساس» وفتح الآفاق التالية.'
+            );
+          }
           pushToast('المرتبة مغلقة بسقف الأساس — أعد صقل الأساس من تبويب العالم', 'warning');
         } else if (err.payload.error === 'DAO_HEART_TOO_LOW') {
           pushToast('قلب الداو أقل من الحد الأدنى المطلوب للاختراق', 'warning');
         } else if (err.payload.error === 'RANK_CONFLICT') {
           pushToast('تم تحديث المرتبة بالفعل في نافذة أخرى', 'info');
           await refreshBootstrap(true);
-          setOverlay(null);
+          if (isMountedRef.current) {
+            setOverlay(null);
+          }
         } else {
           pushToast(err.message, 'danger');
         }
+      } else {
+        pushToast('تعذر الاتصال بالخادم لإتمام الاختراق — تحقق من الاتصال وحاول مجدداً', 'danger');
       }
     } finally {
-      setClaiming(false);
+      if (isMountedRef.current) {
+        setClaiming(false);
+      }
     }
   }
 
@@ -125,6 +183,7 @@ export function BreakthroughModal() {
       open
       onClose={() => {
         setCelebrated(null);
+        setHorizonLockedMsg(null);
         setOverlay(null);
       }}
       title={celebrated ? 'اكتمل الاختراق' : 'طقس اختراق المرتبة'}
@@ -150,7 +209,10 @@ export function BreakthroughModal() {
           <>
             <button
               type="button"
-              onClick={() => setOverlay(null)}
+              onClick={() => {
+                setHorizonLockedMsg(null);
+                setOverlay(null);
+              }}
               className="tap-target rounded-xl border px-4 py-2 text-sm"
               style={{
                 borderColor: 'var(--hairline-strong)',
@@ -163,21 +225,21 @@ export function BreakthroughModal() {
             {effectiveProgress.readyBreakthroughCount > 1 ? (
               <button
                 type="button"
-                disabled={claiming}
+                disabled={claiming || isOffline}
                 onClick={() => executeBreakthrough(true)}
-                className="tap-target rounded-xl border px-4 py-2 text-sm font-semibold"
+                className="tap-target rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 style={{
                   borderColor: 'var(--jade-border)',
                   background: 'var(--jade-wash)',
                   color: 'var(--jade)',
                 }}
               >
-                اختراق الكل (+{effectiveProgress.readyBreakthroughCount} مراتب)
+                اختراق الكل (<bdi dir="ltr">+{effectiveProgress.readyBreakthroughCount}</bdi> مراتب)
               </button>
             ) : null}
             <button
               type="button"
-              disabled={claiming || !effectiveProgress.canBreakthrough}
+              disabled={claiming || isOffline || !effectiveProgress.canBreakthrough}
               onClick={() => executeBreakthrough(false)}
               className="tap-target rounded-xl px-5 py-2 text-sm font-bold disabled:opacity-50"
               style={{ background: 'var(--crimson)', color: '#FFFFFF' }}
@@ -189,48 +251,66 @@ export function BreakthroughModal() {
       }
     >
       {celebrated ? (
-        <div
-          className="relative overflow-hidden rounded-2xl border p-6 text-center"
-          style={{
-            background: 'var(--jade-wash)',
-            borderColor: 'var(--jade-border)',
-          }}
-        >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 motion-safe:animate-pulse" style={{ borderColor: 'var(--jade)', background: 'var(--surface-lift)' }}>
-            <IconSparkles size={30} style={{ color: 'var(--jade)' }} />
-          </div>
-          {activeEffects?.equipped_dao_title ? (
-            <div className="mt-2 text-xs font-bold" style={{ color: 'var(--gold)' }}>
-              {activeEffects.equipped_dao_title}
+        <div className="space-y-4 text-center">
+          {/* Live 3D Cultivator Breakthrough Transformation Sequence */}
+          <InnerWorld3DStage
+            mode="breakthrough"
+            fromRank={celebrated.fromRank}
+            rank={celebrated.toRank}
+            breakthroughKey={celebrated.breakthroughKey}
+            realmNameAr={celebrated.name}
+            realmTier={realmProgress.currentRealm.tier}
+            daoHeartScore={data.effectiveDaoHeart?.effectiveScorePct ?? accountState.dao_heart_score}
+            tribulationActive={(data.effectiveDaoHeart?.activeDebuff ?? 0) > 0}
+            weatherLabelAr={innerWorld?.weather.labelAr ?? 'صفاء فلكي'}
+            weatherTone={innerWorld?.weather.tone ?? 'jade'}
+            fledglingColorLevel={innerWorld?.fledglingColorLevel ?? null}
+            immortalPotentialTier={innerWorld?.immortalPotentialTier ?? null}
+            landmarks={innerWorld?.landmarks ?? DEFAULT_INNER_WORLD_LANDMARKS}
+            awakenedCellsRatioPct={innerWorld?.cells.ratioPct ?? 0}
+            scope="total"
+          />
+
+          <div
+            className="relative overflow-hidden rounded-2xl border p-4 text-center"
+            style={{
+              background: 'var(--jade-wash)',
+              borderColor: 'var(--jade-border)',
+            }}
+          >
+            {activeEffects?.equipped_dao_title ? (
+              <div className="text-xs font-bold" style={{ color: 'var(--gold)' }}>
+                {activeEffects.equipped_dao_title}
+              </div>
+            ) : null}
+            <div className="font-display mt-1 text-2xl font-bold" style={{ color: 'var(--ink)' }}>
+              {celebrated.name}
             </div>
-          ) : null}
-          <div className="font-display mt-2 text-2xl font-bold" style={{ color: 'var(--ink)' }}>
-            {celebrated.name}
-          </div>
-          <p className="m-0 mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>
-            {realmProgress.currentRealm.breakthrough_sign}
-          </p>
-          <div className="tabular mt-4 flex flex-wrap justify-center gap-2 text-xs font-bold">
-            <span className="rounded-full px-3 py-1" style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}>
-              +{celebrated.essenceGained} جوهر عالم
-            </span>
-            <span className="rounded-full px-3 py-1" style={{ background: 'var(--surface-lift)', color: 'var(--gold)' }}>
-              +{celebrated.contributionGained} مساهمة طائفة
-            </span>
-            {celebrated.bottleneckPillUsed ? (
-              <span className="rounded-full px-3 py-1" style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}>
-                +200 Qi (حبة كسر العنق)
+            <p className="m-0 mt-1.5 text-sm" style={{ color: 'var(--ink-soft)' }}>
+              {realmProgress.currentRealm.breakthrough_sign}
+            </p>
+            <div className="tabular mt-3 flex flex-wrap justify-center gap-2 text-xs font-bold">
+              <span className="rounded-full px-3 py-1" style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}>
+                <bdi dir="ltr">+{celebrated.essenceGained}</bdi> جوهر عالم
               </span>
+              <span className="rounded-full px-3 py-1" style={{ background: 'var(--surface-lift)', color: 'var(--gold)' }}>
+                <bdi dir="ltr">+{celebrated.contributionGained}</bdi> مساهمة طائفة
+              </span>
+              {celebrated.bottleneckPillUsed ? (
+                <span className="rounded-full px-3 py-1" style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}>
+                  <bdi dir="ltr">+200 Qi</bdi> (حبة كسر العنق)
+                </span>
+              ) : null}
+            </div>
+            {celebrated.foundationNote ? (
+              <div
+                className="mt-3 rounded-xl border px-3 py-2 text-xs font-semibold"
+                style={{ background: 'var(--surface-lift)', borderColor: 'var(--gold-border)', color: 'var(--ink)' }}
+              >
+                {celebrated.foundationNote}
+              </div>
             ) : null}
           </div>
-          {celebrated.foundationNote ? (
-            <div
-              className="mt-3 rounded-xl border px-3 py-2 text-xs font-semibold"
-              style={{ background: 'var(--surface-lift)', borderColor: 'var(--gold-border)', color: 'var(--ink)' }}
-            >
-              {celebrated.foundationNote}
-            </div>
-          ) : null}
         </div>
       ) : nextRealm ? (
         <div className="space-y-4 text-sm">
@@ -293,7 +373,8 @@ export function BreakthroughModal() {
               className="rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
               style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)', color: 'var(--gold)' }}
             >
-              حبة كسر العنق الزجاجي مفعّلة: تُخفض شرط قلب الداو بـ 10 نقاط وتمنح +200 Qi إضافي عند التأكيد!
+              حبة كسر العنق الزجاجي مفعّلة: تُخفض شرط قلب الداو بـ 10 نقاط وتمنح{' '}
+              <bdi dir="ltr">+200 Qi</bdi> إضافي عند التأكيد!
             </div>
           ) : null}
           <div

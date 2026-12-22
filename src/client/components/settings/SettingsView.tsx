@@ -1,18 +1,32 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { IconAlert, IconSearch } from '@/client/components/icons';
+import { IconAlert } from '@/client/components/icons';
 import { SettingsAppearanceSection } from '@/client/components/settings/SettingsAppearanceSection';
 import { SettingsConnectorsSection } from '@/client/components/settings/SettingsConnectorsSection';
+import { SettingsDesktopRail } from '@/client/components/settings/SettingsDesktopRail';
 import { SettingsGateEconomySection } from '@/client/components/settings/SettingsGateEconomySection';
+import { SettingsInnerWorldSection } from '@/client/components/settings/SettingsInnerWorldSection';
+import { SettingsMobileHome } from '@/client/components/settings/SettingsMobileHome';
 import { SettingsRealmsBackupSection } from '@/client/components/settings/SettingsRealmsBackupSection';
 import { SettingsSeclusionSection } from '@/client/components/settings/SettingsSeclusionSection';
 import { SettingsWave1Section } from '@/client/components/settings/SettingsWave1Section';
+import {
+  countCoolingOffForSection,
+  mapZodPathToSection,
+  readStoredSettingsSection,
+  searchSettingsSections,
+  SETTINGS_SECTIONS,
+  writeStoredSettingsSection,
+  type SettingsSectionDef,
+  type SettingsSectionKey,
+} from '@/client/components/settings/settings-nav-config';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { DEFAULT_SETTINGS_CONFIG } from '@/domain/defaults';
-import { matchesArabicQuery } from '@/domain/i18n/ar';
+import { THEME_CATALOG } from '@/domain/themes';
 import type { SettingsConfig } from '@/domain/types';
+import { SettingsConfigSchema } from '@/domain/validation';
 
 function countCustomizedLeaves(current: unknown, canonical: unknown): number {
   if (current === canonical) return 0;
@@ -48,12 +62,21 @@ export function SettingsView() {
 
   const [draft, setDraft] = useState<SettingsConfig | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeSection, setActiveSection] = useState<SettingsSectionKey>(() =>
+    readStoredSettingsSection()
+  );
+  // Mobile (< lg) always lands on SettingsMobileHome first (never bypassed by desktop localStorage)
+  const [mobileDrilldownOpen, setMobileDrilldownOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [versionConflict, setVersionConflict] = useState(false);
+  const [sectionErrors, setSectionErrors] = useState<Partial<Record<SettingsSectionKey, string[]>>>({});
 
-  // Derive active draft without calling setState in an effect
   const serverJson = useMemo(() => (data ? JSON.stringify(data.settings) : ''), [data]);
   const activeDraft = draft ?? data?.settings ?? null;
+  const latestDraftRef = useRef<SettingsConfig | null>(activeDraft);
+  useEffect(() => {
+    latestDraftRef.current = activeDraft;
+  }, [activeDraft]);
 
   const isDirty = useMemo(() => {
     if (!draft || !serverJson) return false;
@@ -70,11 +93,32 @@ export function SettingsView() {
     return countCustomizedLeaves(activeDraft, DEFAULT_SETTINGS_CONFIG);
   }, [activeDraft]);
 
+  const filteredSections = useMemo(() => searchSettingsSections(searchQuery), [searchQuery]);
+
+  const effectiveActiveSection: SettingsSectionKey = useMemo(() => {
+    if (filteredSections.some((s) => s.key === activeSection)) return activeSection;
+    return filteredSections[0]?.key ?? activeSection;
+  }, [filteredSections, activeSection]);
+
+  const pendingKeys = useMemo(
+    () => (data?.pendingCoolingOff ?? []).map((p) => p.setting_key),
+    [data?.pendingCoolingOff]
+  );
+
+  const handleSelectSection = useCallback((key: SettingsSectionKey, openMobile = false) => {
+    setActiveSection(key);
+    writeStoredSettingsSection(key);
+    if (openMobile) setMobileDrilldownOpen(true);
+  }, []);
+
   const updateDraft = useCallback(
     (updater: (prev: SettingsConfig) => SettingsConfig) => {
+      setSectionErrors({});
       setDraft((prev) => {
-        const base = prev ?? (data ? structuredClone(data.settings) : null);
-        return base ? updater(base) : null;
+        const base = prev ?? latestDraftRef.current ?? (data ? structuredClone(data.settings) : null);
+        const next = base ? updater(base) : null;
+        if (next) latestDraftRef.current = next;
+        return next;
       });
     },
     [data]
@@ -82,9 +126,33 @@ export function SettingsView() {
 
   const saveSettings = useCallback(
     async (finalizeGate = false) => {
-      if (!data || !activeDraft || saving || isOffline) return;
+      const draftToSave = latestDraftRef.current ?? activeDraft;
+      if (!data || !draftToSave || saving || isOffline) return;
+
+      // Cross-section Zod validation so errors in unmounted sections never silently fail
+      const validation = SettingsConfigSchema.safeParse(draftToSave);
+      if (!validation.success) {
+        const grouped: Partial<Record<SettingsSectionKey, string[]>> = {};
+        let firstInvalid: SettingsSectionKey | null = null;
+        for (const issue of validation.error.issues) {
+          const sec = mapZodPathToSection(issue.path as Array<string | number>);
+          if (!firstInvalid) firstInvalid = sec;
+          grouped[sec] = [...(grouped[sec] ?? []), issue.message];
+        }
+        setSectionErrors(grouped);
+        if (firstInvalid) {
+          if (!filteredSections.some((s) => s.key === firstInvalid)) {
+            setSearchQuery('');
+          }
+          handleSelectSection(firstInvalid, true);
+        }
+        pushToast('توجد قيم غير صالحة في أحد أقسام الإعدادات — تم الانتقال إلى القسم المعني', 'warning');
+        return;
+      }
+
       setSaving(true);
       setVersionConflict(false);
+      setSectionErrors({});
       try {
         const res = await apiFetchJson<{
           queuedCount?: number;
@@ -94,7 +162,7 @@ export function SettingsView() {
           body: {
             expectedSettingsVersion: data.settingsVersion,
             finalizeGate: finalizeGate ? true : undefined,
-            config: activeDraft,
+            config: validation.data,
           },
         });
         await refreshBootstrap(true);
@@ -121,76 +189,108 @@ export function SettingsView() {
         setSaving(false);
       }
     },
-    [data, activeDraft, saving, isOffline, refreshBootstrap, pushToast]
+    [data, activeDraft, saving, isOffline, filteredSections, refreshBootstrap, pushToast, handleSelectSection]
   );
 
   if (!data || !activeDraft) return null;
 
-  const showAppearance = matchesArabicQuery(
-    'المظهر الثيمات الصوت الطبيعي الهجري التوقيت شريط التنقل الاطلس حجم الخط خروج PWA اختصارات',
-    searchQuery
-  );
-  const showConnectors = matchesArabicQuery(
-    'المصادر الربط Toggl Timestripe محاسبة قلب الداو المشاريع الاوزان الاعمال',
-    searchQuery
-  );
-  const showSeclusion = matchesArabicQuery(
-    'منحنى التركيز الخلوة الاستراحة الحجر الصحي الشرائح المضاعف',
-    searchQuery
-  );
-  const showGate = matchesArabicQuery(
-    'بوابة الرواية الاقتصاد الباقات الاسعار الفصول التهدئة الاختراق وتيرة المراتب الحد اليومي اليدوي',
-    searchQuery
-  );
-  const showWave1 = matchesArabicQuery(
-    'الطائفة المهام المحنة العقوبة الكسل الراحة الخزانة الحبوب الكنوز البخور الدرع الاكسير سقف الوزن العالم الداخلي التأسيس الناشئ الخالد صقل',
-    searchQuery
-  );
-  const showBackup = matchesArabicQuery(
-    'المراتب ال39 النسخ الاحتياطي التصدير الاستيراد الاستعادة JSON',
-    searchQuery
-  );
+  const activeSectionMeta =
+    SETTINGS_SECTIONS.find((s) => s.key === effectiveActiveSection) ?? SETTINGS_SECTIONS[0]!;
+
+  const renderSectionSummary = (sec: SettingsSectionDef): string => {
+    switch (sec.key) {
+      case 'appearance': {
+        const t = THEME_CATALOG.find((item) => item.id === activeDraft.account.theme);
+        return `الثيم: ${t?.name_ar ?? activeDraft.account.theme} · ${activeDraft.account.sound_enabled ? 'صوت طبيعي مفعّل' : 'صامت'}`;
+      }
+      case 'connectors': {
+        const enabled = [
+          activeDraft.toggl.enabled ? 'Toggl' : null,
+          activeDraft.timestripe.enabled ? 'Timestripe' : null,
+          activeDraft.mohasba.enabled ? 'محاسبة' : null,
+        ].filter(Boolean);
+        return enabled.length > 0 ? `مفعّل: ${enabled.join(' · ')}` : 'لا توجد مصادر مفعّلة حالياً';
+      }
+      case 'seclusion':
+        return `سماح الراحة ${activeDraft.toggl.micro_break_grace_minutes}د · سقف وزن الأحجار ×${activeDraft.toggl.stone_project_weight_cap}`;
+      case 'gate':
+        return `الفصل ${activeDraft.novel_gate.single_chapter_cost} حجر · وتيرة ×${activeDraft.progression.realm_pacing_scale}`;
+      case 'sect_tribulation':
+        return `حد المحنة ${activeDraft.tribulation.daily_min_minutes}د/يوم · ${activeDraft.pavilion.enabled ? 'الخزانة مفعّلة' : 'الخزانة معطلة'}`;
+      case 'inner_world':
+        return activeDraft.inner_world.foundation_gates_enabled
+          ? `بوابات السقف مفعّلة · صقل الناشئ ${activeDraft.inner_world.refine_cost_per_delta_fledgling} جوهر`
+          : 'بوابات السقف معطلة';
+      case 'realms_backup':
+        return 'المراتب الـ 39 والنسخ الاحتياطي والاستعادة JSON';
+    }
+  };
+
+  const renderSectionBadge = (sec: SettingsSectionDef) => {
+    const errs = sectionErrors[sec.key]?.length ?? 0;
+    if (errs > 0) {
+      return (
+        <span
+          className="tabular rounded-full px-2 py-0.5 text-[10px] font-bold"
+          style={{ background: 'var(--crimson-wash)', color: 'var(--crimson-text)' }}
+        >
+          <bdi dir="ltr">{errs}</bdi> خطأ
+        </span>
+      );
+    }
+    const pendingCount = countCoolingOffForSection(sec, pendingKeys);
+    if (pendingCount > 0) {
+      return (
+        <span
+          className="tabular rounded-full px-2 py-0.5 text-[10px] font-bold"
+          style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}
+          title="تعديلات قيد التهدئة (24 ساعة)"
+        >
+          <bdi dir="ltr">{pendingCount}</bdi> تهدئة
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const renderActiveSectionContent = () => {
+    switch (effectiveActiveSection) {
+      case 'appearance':
+        return <SettingsAppearanceSection draft={activeDraft} updateDraft={updateDraft} />;
+      case 'connectors':
+        return <SettingsConnectorsSection draft={activeDraft} updateDraft={updateDraft} />;
+      case 'seclusion':
+        return (
+          <SettingsSeclusionSection
+            draft={activeDraft}
+            updateDraft={updateDraft}
+            daoHeartBonusPct={
+              data.effectiveDaoHeart?.effectiveBonusPct ?? data.accountState.dao_heart_bonus_pct
+            }
+          />
+        );
+      case 'gate':
+        return (
+          <SettingsGateEconomySection
+            draft={activeDraft}
+            updateDraft={updateDraft}
+            onFinalizeGate={() => saveSettings(true)}
+            saving={saving}
+          />
+        );
+      case 'sect_tribulation':
+        return <SettingsWave1Section draft={activeDraft} updateDraft={updateDraft} />;
+      case 'inner_world':
+        return <SettingsInnerWorldSection draft={activeDraft} updateDraft={updateDraft} />;
+      case 'realms_backup':
+        return <SettingsRealmsBackupSection />;
+    }
+  };
+
+  const currentErrors = sectionErrors[effectiveActiveSection] ?? [];
 
   return (
     <div className="space-y-5">
-      {/* Header + Arabic Normalized Search + Customized Badge */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="m-0 text-xl font-bold" style={{ color: 'var(--ink)' }}>
-            مركز الإعدادات والتخصيص
-          </h2>
-          {customizedCount > 0 ? (
-            <span
-              className="tabular rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
-            >
-              مُخصّص (<bdi dir="ltr">{customizedCount}</bdi>)
-            </span>
-          ) : null}
-        </div>
-
-        <div className="relative w-full sm:w-72">
-          <IconSearch
-            size={16}
-            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2"
-            style={{ color: 'var(--ink-muted)' }}
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث في الإعدادات (مثلاً: باقات، صوت، محاسبة)..."
-            aria-label="بحث في الإعدادات"
-            className="tap-target w-full rounded-xl border pe-3 ps-9 text-xs"
-            style={{
-              background: 'var(--surface-lift)',
-              borderColor: 'var(--hairline-strong)',
-              color: 'var(--ink)',
-            }}
-          />
-        </div>
-      </div>
-
       {/* 409 Optimistic Concurrency Reload Prompt */}
       {versionConflict ? (
         <div
@@ -225,47 +325,85 @@ export function SettingsView() {
         </div>
       ) : null}
 
-      {/* Sections */}
-      {showAppearance ? (
-        <SettingsAppearanceSection draft={activeDraft} updateDraft={updateDraft} />
-      ) : null}
-      {showGate ? (
-        <SettingsGateEconomySection
-          draft={activeDraft}
-          updateDraft={updateDraft}
-          onFinalizeGate={() => saveSettings(true)}
-          saving={saving}
+      {/* Mobile Home Category List (< lg when not drilled into a section) */}
+      {!mobileDrilldownOpen ? (
+        <SettingsMobileHome
+          sections={filteredSections}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onOpenSection={(key) => handleSelectSection(key, true)}
+          renderSummary={renderSectionSummary}
+          renderSectionBadge={renderSectionBadge}
+          customizedCount={customizedCount}
         />
       ) : null}
-      {showWave1 ? (
-        <SettingsWave1Section draft={activeDraft} updateDraft={updateDraft} />
-      ) : null}
-      {showConnectors ? (
-        <SettingsConnectorsSection draft={activeDraft} updateDraft={updateDraft} />
-      ) : null}
-      {showSeclusion ? (
-        <SettingsSeclusionSection
-          draft={activeDraft}
-          updateDraft={updateDraft}
-          daoHeartBonusPct={
-            data.effectiveDaoHeart?.effectiveBonusPct ?? data.accountState.dao_heart_bonus_pct
-          }
-        />
-      ) : null}
-      {showBackup ? <SettingsRealmsBackupSection /> : null}
 
-      {!showAppearance && !showConnectors && !showSeclusion && !showGate && !showWave1 && !showBackup ? (
-        <div
-          className="rounded-2xl border p-8 text-center text-sm"
-          style={{
-            background: 'var(--surface-lift)',
-            borderColor: 'var(--hairline)',
-            color: 'var(--ink-muted)',
-          }}
-        >
-          لا توجد إعدادات مطابقة لعبارة البحث.
+      {/* Desktop Master-Detail Grid + Mobile Subview */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
+        <SettingsDesktopRail
+          sections={filteredSections}
+          activeSection={effectiveActiveSection}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onSelectSection={(key) => handleSelectSection(key, false)}
+          renderSectionBadge={renderSectionBadge}
+          customizedCount={customizedCount}
+        />
+
+        <div className={`${mobileDrilldownOpen ? 'block' : 'hidden lg:block'} min-w-0 space-y-4`}>
+          {/* Mobile Subview Back Bar */}
+          <div className="flex items-center justify-between gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileDrilldownOpen(false)}
+              className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold"
+            >
+              <svg
+                width={15}
+                height={15}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+              <span>رجوع إلى الأقسام</span>
+            </button>
+            <span className="truncate text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+              {activeSectionMeta.navLabelAr}
+            </span>
+          </div>
+
+          {/* Section Validation Errors Banner */}
+          {currentErrors.length > 0 ? (
+            <div
+              role="alert"
+              className="rounded-xl border p-3.5 text-xs"
+              style={{
+                background: 'var(--crimson-wash)',
+                borderColor: 'var(--crimson-border)',
+                color: 'var(--ink)',
+              }}
+            >
+              <div className="flex items-center gap-1.5 font-bold" style={{ color: 'var(--crimson-text)' }}>
+                <IconAlert size={14} />
+                <span>يرجى مراجعة القيم غير الصالحة في هذا القسم:</span>
+              </div>
+              <ul className="m-0 mt-1 list-disc space-y-0.5 ps-4 text-[11px]">
+                {currentErrors.map((msg, i) => (
+                  <li key={`${msg}-${i}`}>{msg}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {renderActiveSectionContent()}
         </div>
-      ) : null}
+      </div>
 
       {/* Sticky Dirty Save Bar cleanly separated above bottom dock */}
       {isDirty ? (
@@ -284,7 +422,8 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => {
-                setDraft(structuredClone(data.settings));
+                setDraft(null);
+                setSectionErrors({});
                 applyThemePreview(data.settings.account.theme);
               }}
               className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-semibold"

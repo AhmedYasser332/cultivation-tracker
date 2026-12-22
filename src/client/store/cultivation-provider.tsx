@@ -371,34 +371,73 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
             status: string;
             qiDelta?: number;
             stoneDelta?: number;
-            errorDetail?: string;
+            errorCode?: string;
+            errorMessage?: string;
           }>;
+          cooldownWarning?: { secondsAgo: number; windowSeconds: number } | null;
         }>('/api/sync/now', {
           method: 'POST',
           body: sources ? { sources } : {},
         });
-        await refreshBootstrap(true);
+        const freshSnap = await refreshBootstrap(true);
 
         const list = res.results ?? [];
         const totalQi = list.reduce((s, r) => s + (r.qiDelta ?? 0), 0);
         const totalStones = list.reduce((s, r) => s + (r.stoneDelta ?? 0), 0);
         const needsReconnect = list.find((r) => r.status === 'needs_reconnect');
+        const failedSources = list.filter((r) => r.status === 'error');
+        const allLocked = list.length > 0 && list.every((r) => r.status === 'locked');
+        const togglBudgetSkipped = list.some((r) => r.source === 'toggl' && r.status === 'skipped_budget');
+        const includesToggl = !sources || sources.includes('toggl');
+        const budgetUsed = freshSnap?.syncStatus.togglBudgetUsed ?? data?.syncStatus.togglBudgetUsed ?? 0;
+        const budgetLimit = freshSnap?.syncStatus.togglBudgetLimit ?? data?.syncStatus.togglBudgetLimit ?? 12;
+
+        if (res.cooldownWarning) {
+          const budgetNote = includesToggl ? ` (حصة Toggl: ${budgetUsed}/${budgetLimit})` : '';
+          pushToast(
+            `تنبيه: آخر مزامنة يدوية كانت منذ ${res.cooldownWarning.secondsAgo} ثانية — تم التنفيذ${budgetNote}`,
+            'warning'
+          );
+        }
+        if (togglBudgetSkipped) {
+          pushToast(
+            `تم تخطي Toggl لاكتمال الحصة الساعية (${budgetUsed}/${budgetLimit}) مع مزامنة بقية المصادر`,
+            'warning'
+          );
+        }
 
         if (needsReconnect) {
-          pushToast('انتهت جلسة محاسبة — يرجى إعادة الربط من لوحة المزامنة', 'warning');
-          setOverlay('mohasbaReconnect');
+          if (needsReconnect.source === 'mohasba') {
+            pushToast('انتهت جلسة محاسبة — يرجى إعادة الربط من لوحة المزامنة', 'warning');
+            setOverlay('mohasbaReconnect');
+          } else {
+            pushToast(`يحتاج مصدر ${needsReconnect.source} لإعادة الربط من الإعدادات`, 'warning');
+          }
+        }
+        if (failedSources.length > 0) {
+          const names = failedSources.map((f) => f.source).join('، ');
+          pushToast(`تعذرت مزامنة (${names}) — راجع مركز المزامنة للتفاصيل`, 'danger');
+        }
+
+        if (allLocked) {
+          pushToast('المزامنة قيد التنفيذ بالفعل — حاول مجدداً بعد لحظات', 'info');
         } else if (totalQi !== 0 || totalStones !== 0) {
           playFeedbackSound();
-          pushToast(`اكتملت المزامنة: ${totalQi >= 0 ? '+' : ''}${totalQi} Qi و ${totalStones >= 0 ? '+' : ''}${totalStones} حجر روحي`, 'success');
-        } else {
+          pushToast(
+            `اكتملت المزامنة: ${totalQi >= 0 ? '+' : ''}${totalQi} Qi و ${totalStones >= 0 ? '+' : ''}${totalStones} حجر روحي`,
+            'success'
+          );
+        } else if (!needsReconnect && failedSources.length === 0 && !togglBudgetSkipped && !res.cooldownWarning) {
           pushToast('اكتملت المزامنة — كل الأرصدة محدّثة', 'info');
         }
       } catch (err) {
         if (err instanceof ApiRequestError) {
-          if (err.payload.error === 'COOLDOWN_ACTIVE') {
-            pushToast(`يرجى الانتظار ${err.payload.retryAfterSeconds ?? 10} ثانية قبل المزامنة التالية`, 'warning');
-          } else if (err.payload.error === 'TOGGL_BUDGET_EXHAUSTED') {
-            pushToast('تم استنفاد حصة Toggl لهذه الساعة (12/12) — ستتجدد تلقائياً', 'warning');
+          if (err.payload.error === 'TOGGL_BUDGET_EXHAUSTED') {
+            const budgetLimit = data?.syncStatus.togglBudgetLimit ?? 12;
+            pushToast(
+              `تم استنفاد حصة Toggl لهذه الساعة (${budgetLimit}/${budgetLimit}) — ستتجدد تلقائياً`,
+              'warning'
+            );
           } else {
             pushToast(err.message, 'danger');
           }
@@ -409,7 +448,7 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
         setSyncing(false);
       }
     },
-    [syncing, refreshBootstrap, pushToast, playFeedbackSound]
+    [syncing, data, refreshBootstrap, pushToast, playFeedbackSound]
   );
 
   const value = useMemo<CultivationContextValue>(

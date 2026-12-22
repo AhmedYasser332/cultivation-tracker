@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { IconAlert, IconRefresh } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { useCultivation } from '@/client/store/cultivation-provider';
@@ -14,11 +15,22 @@ const SOURCE_META: Array<{ id: ConnectorSource; label: string }> = [
 
 export function SyncDiagnosticsDrawer() {
   const { data, overlay, setOverlay, syncing, triggerSync, isOffline } = useCultivation();
+  const [nowMs, setNowMs] = useState<number>(0);
+
+  useEffect(() => {
+    if (overlay !== 'diagnostics') return;
+    const update = () => setNowMs(Date.now());
+    update();
+    const id = window.setInterval(update, 10_000);
+    return () => window.clearInterval(id);
+  }, [overlay, data?.syncStatus.lastSyncedAt]);
 
   if (overlay !== 'diagnostics' || !data) return null;
 
   const { syncStatus, connectorsSummary } = data;
   const connMap = new Map(connectorsSummary.map((c) => [c.source, c]));
+  const lastSyncMs = syncStatus.lastSyncedAt ? Date.parse(syncStatus.lastSyncedAt) : NaN;
+  const recentlySynced = Number.isFinite(lastSyncMs) && nowMs > 0 && nowMs - lastSyncMs < 120_000;
 
   return (
     <AppDialog
@@ -47,6 +59,25 @@ export function SyncDiagnosticsDrawer() {
           <div className="mt-2 text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
             {formatRelativeSinceAr(syncStatus.lastSyncedAt)}
           </div>
+          {recentlySynced ? (
+            <div
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium"
+              style={{
+                background: 'var(--gold-wash)',
+                borderColor: 'var(--gold-border)',
+                color: 'var(--gold)',
+              }}
+            >
+              <IconAlert size={13} />
+              <span>
+                تمت مزامنة حديثة خلال آخر دقيقتين — يمكنك المزامنة مجدداً مع مراعاة حصة Toggl (
+                <bdi dir="ltr" className="tabular">
+                  {syncStatus.togglBudgetUsed}/{syncStatus.togglBudgetLimit}
+                </bdi>
+                ).
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {/* Toggl Quota Meter */}

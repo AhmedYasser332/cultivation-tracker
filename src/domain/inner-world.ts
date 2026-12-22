@@ -99,7 +99,7 @@ export const INNER_WORLD_LANDMARKS: readonly InnerWorldLandmarkDef[] = [
     unlockRank: 7,
     costs: [40, 85, 140, 220, 340],
     capacityMultPerLv: 0.45,
-    bonusPerLevelAr: '+45% سعة أحياء · +2% مساهمة طائفة',
+    bonusPerLevelAr: '\u2066+45%\u2069 سعة أحياء · \u2066+2%\u2069 مساهمة طائفة',
     effectDescAr: 'توسع الأراضي الآمنة لاستضافة الأحياء وتكاثرها الطبيعي فترتفع مكافآت فيض الأحياء مباشرة.',
   },
   {
@@ -111,7 +111,7 @@ export const INNER_WORLD_LANDMARKS: readonly InnerWorldLandmarkDef[] = [
     unlockRank: 1,
     costs: [45, 90, 150, 240, 360],
     capacityMultPerLv: 0.25,
-    bonusPerLevelAr: '+25% سعة أحياء · +0.5% تشي',
+    bonusPerLevelAr: '\u2066+25%\u2069 سعة أحياء · \u2066+0.5%\u2069 تشي',
     effectDescAr: 'تضبط كثافة الطاقة وتزيد نسبة الصاقلين المستضافين داخل العالم الداخلي.',
   },
   {
@@ -123,7 +123,7 @@ export const INNER_WORLD_LANDMARKS: readonly InnerWorldLandmarkDef[] = [
     unlockRank: 1,
     costs: [55, 110, 180, 280, 420],
     capacityMultPerLv: 0.2,
-    bonusPerLevelAr: '+20% سعة أحياء · +0.5% أحجار',
+    bonusPerLevelAr: '\u2066+20%\u2069 سعة أحياء · \u2066+0.5%\u2069 أحجار',
     effectDescAr: 'يحاكي المدارات النجمية لاستقرار عدد أكبر من الكواكب المسكونة والمنظومات.',
   },
   {
@@ -135,7 +135,7 @@ export const INNER_WORLD_LANDMARKS: readonly InnerWorldLandmarkDef[] = [
     unlockRank: 1,
     costs: [50, 100, 165, 250, 380],
     capacityMultPerLv: 0.15,
-    bonusPerLevelAr: '+15% تحمل استضافة · -3% عقوبة محنة',
+    bonusPerLevelAr: '\u2066+15%\u2069 تحمل استضافة · \u2066-3%\u2069 عقوبة محنة',
     effectDescAr: 'مرشح روحي يمتص ضغط الأعداد الهائلة من الأحياء ويخفف أثر محنة التقصير.',
   },
   {
@@ -147,7 +147,7 @@ export const INNER_WORLD_LANDMARKS: readonly InnerWorldLandmarkDef[] = [
     unlockRank: 13,
     costs: [75, 140, 230, 350, 500],
     capacityMultPerLv: 0.4,
-    bonusPerLevelAr: '+40% سعة خلوية · +4% جوهر عالم',
+    bonusPerLevelAr: '\u2066+40%\u2069 سعة خلوية · \u2066+4%\u2069 جوهر عالم',
     effectDescAr: 'تنسّق إيقاظ الخلايا الخمسين تريليون كأوعية فضاء مترابطة في الجسد.',
   },
   {
@@ -159,7 +159,7 @@ export const INNER_WORLD_LANDMARKS: readonly InnerWorldLandmarkDef[] = [
     unlockRank: 9,
     costs: [65, 130, 210, 320, 460],
     capacityMultPerLv: 0.2,
-    bonusPerLevelAr: '+20% سعة متوازنة · +1% سقف قلب الداو',
+    bonusPerLevelAr: '\u2066+20%\u2069 سعة متوازنة · \u2066+1%\u2069 سقف قلب الداو',
     effectDescAr: 'توازن الضغط بين اتساع الخلايا-عوالم واتساع العالم الأصلي وترفع سقف مكافأة قلب الداو (حتى 25%).',
   },
 ] as const;
@@ -575,11 +575,25 @@ export interface FoundationMetricsInput {
   fledglingColorLevel: number | null;
 }
 
+export interface FoundationPillarBreakdown {
+  id: string;
+  labelAr: string;
+  currentLabelAr: string;
+  targetLabelAr: string;
+  points: number;
+  maxPoints: number;
+  met: boolean;
+  isCushion?: boolean;
+}
+
 export interface FoundationEligibilityResult {
   eligibleFledglingColor: number; // 1..8
   eligibleImmortalPotential: number; // 1..9
   fledglingProgressAr: string[];
   immortalProgressAr: string[];
+  metrics: FoundationMetricsInput;
+  fledglingPillars: FoundationPillarBreakdown[];
+  immortalPillars: FoundationPillarBreakdown[];
 }
 
 /**
@@ -599,32 +613,86 @@ export function evaluateFoundationEligibility(
     metrics.longestBlockMinutes / Math.max(60, f.fledgling_pb_minutes_for_max),
     metrics.deepTwoHourBlocksCount / Math.max(2, f.fledgling_two_hour_blocks_for_max)
   );
-  if (depthRatio >= 1.0) fledglingPoints += 3;
-  else if (depthRatio >= 0.72) fledglingPoints += 2;
-  else if (depthRatio >= 0.45) fledglingPoints += 1;
+  const depthPts = depthRatio >= 1.0 ? 3 : depthRatio >= 0.72 ? 2 : depthRatio >= 0.45 ? 1 : 0;
+  fledglingPoints += depthPts;
 
   // Pillar 2: Soul Clarity / Dao Heart (0..2 points)
-  if (metrics.daoHeart7dAvg >= f.fledgling_dao_heart_avg_for_max) fledglingPoints += 2;
-  else if (metrics.daoHeart7dAvg >= f.fledgling_dao_heart_avg_for_max - 12) fledglingPoints += 1;
+  const dhPts =
+    metrics.daoHeart7dAvg >= f.fledgling_dao_heart_avg_for_max
+      ? 2
+      : metrics.daoHeart7dAvg >= f.fledgling_dao_heart_avg_for_max - 12
+        ? 1
+        : 0;
+  fledglingPoints += dhPts;
 
   // Pillar 3: Inner World Landmarks (0..2 points)
-  if (metrics.totalLandmarkLevels >= f.fledgling_landmark_levels_for_max) fledglingPoints += 2;
-  else if (metrics.totalLandmarkLevels >= Math.ceil(f.fledgling_landmark_levels_for_max / 2)) fledglingPoints += 1;
+  const landmarkHalf = Math.ceil(f.fledgling_landmark_levels_for_max / 2);
+  const lmPts =
+    metrics.totalLandmarkLevels >= f.fledgling_landmark_levels_for_max
+      ? 2
+      : metrics.totalLandmarkLevels >= landmarkHalf
+        ? 1
+        : 0;
+  fledglingPoints += lmPts;
 
-  // Pillar 4: Patience Surplus bonus (+1 cushion up to cap 8 if holding extra Qi)
-  if (metrics.surplusQiAboveRank23 >= f.fledgling_surplus_qi_bonus) fledglingPoints += 1;
+  // Pillar 4: Patience Surplus bonus (+1 optional cushion up to cap 8 if holding extra Qi)
+  const surplusPts = metrics.surplusQiAboveRank23 >= f.fledgling_surplus_qi_bonus ? 1 : 0;
+  fledglingPoints += surplusPts;
 
   const eligibleFledglingColor = Math.max(1, Math.min(8, fledglingPoints));
+
+  const fledglingPillars: FoundationPillarBreakdown[] = [
+    {
+      id: 'fledgling_depth',
+      labelAr: 'عمق الخلوة (أطول جلسة أو جلسات ساعتين فأكثر)',
+      currentLabelAr: `${metrics.longestBlockMinutes}د · ${metrics.deepTwoHourBlocksCount} جلسة`,
+      targetLabelAr: `${f.fledgling_pb_minutes_for_max}د أو ${f.fledgling_two_hour_blocks_for_max} جلسات`,
+      points: depthPts,
+      maxPoints: 3,
+      met: depthPts >= 3,
+    },
+    {
+      id: 'fledgling_dao_heart',
+      labelAr: 'صفاء قلب الداو (متوسط 7 أيام)',
+      currentLabelAr: `\u2066${metrics.daoHeart7dAvg.toFixed(1)}%\u2069`,
+      targetLabelAr: `\u2066${f.fledgling_dao_heart_avg_for_max}%\u2069 فأكثر (نقطة عند \u2066${Math.max(0, f.fledgling_dao_heart_avg_for_max - 12)}%\u2069)`,
+      points: dhPts,
+      maxPoints: 2,
+      met: dhPts >= 2,
+    },
+    {
+      id: 'fledgling_landmarks',
+      labelAr: 'مجموع مستويات معالم العالم الداخلي',
+      currentLabelAr: `${metrics.totalLandmarkLevels} مستوى`,
+      targetLabelAr:
+        landmarkHalf < f.fledgling_landmark_levels_for_max
+          ? `${f.fledgling_landmark_levels_for_max} مستوى (نقطة عند ${landmarkHalf})`
+          : `${f.fledgling_landmark_levels_for_max} مستوى`,
+      points: lmPts,
+      maxPoints: 2,
+      met: lmPts >= 2,
+    },
+    {
+      id: 'fledgling_surplus',
+      labelAr: 'صبر الفائض قبل رتبة 23 (تعويض اختياري حتى سقف 8)',
+      currentLabelAr: `\u2066${Math.round(metrics.surplusQiAboveRank23).toLocaleString('en-US')} Qi\u2069`,
+      targetLabelAr: `على الأقل \u2066${f.fledgling_surplus_qi_bonus.toLocaleString('en-US')} Qi\u2069`,
+      points: surplusPts,
+      maxPoints: 1,
+      met: surplusPts >= 1,
+      isCushion: true,
+    },
+  ];
 
   const fledglingProgressAr: string[] = [];
   if (depthRatio < 1.0) {
     fledglingProgressAr.push(
-      `عمق الخلوة: وصلت ${metrics.longestBlockMinutes}د (أو ${metrics.deepTwoHourBlocksCount} خلوة ≥2س) — المطلوب ${f.fledgling_pb_minutes_for_max}د أو ${f.fledgling_two_hour_blocks_for_max} خلوات`
+      `عمق الخلوة: وصلت ${metrics.longestBlockMinutes}د (أو ${metrics.deepTwoHourBlocksCount} خلوة ساعتين فأكثر) — المطلوب ${f.fledgling_pb_minutes_for_max}د أو ${f.fledgling_two_hour_blocks_for_max} خلوات`
     );
   }
   if (metrics.daoHeart7dAvg < f.fledgling_dao_heart_avg_for_max) {
     fledglingProgressAr.push(
-      `صفاء قلب الداو (7 أيام): ${metrics.daoHeart7dAvg.toFixed(1)}% — المطلوب ≥ ${f.fledgling_dao_heart_avg_for_max}%`
+      `صفاء قلب الداو (7 أيام): ${metrics.daoHeart7dAvg.toFixed(1)}% — المطلوب ${f.fledgling_dao_heart_avg_for_max}% على الأقل`
     );
   }
   if (metrics.totalLandmarkLevels < f.fledgling_landmark_levels_for_max) {
@@ -637,29 +705,92 @@ export function evaluateFoundationEligibility(
   let pot = 1;
   // Blood-Red foundation unlocks upper potential ceiling (+2)
   const hasBloodRed = (metrics.fledglingColorLevel ?? eligibleFledglingColor) >= 8;
-  if (hasBloodRed) pot += 2;
+  const bloodRedPts = hasBloodRed ? 2 : 0;
+  pot += bloodRedPts;
 
   // Body stamina (0..2)
-  if (metrics.longestBlockMinutes >= f.immortal_pb_minutes_for_max) pot += 2;
-  else if (metrics.longestBlockMinutes >= Math.round(f.immortal_pb_minutes_for_max * 0.75)) pot += 1;
+  const immPb75 = Math.round(f.immortal_pb_minutes_for_max * 0.75);
+  const immPbPts =
+    metrics.longestBlockMinutes >= f.immortal_pb_minutes_for_max
+      ? 2
+      : metrics.longestBlockMinutes >= immPb75
+        ? 1
+        : 0;
+  pot += immPbPts;
 
   // Soul Dao Heart (0..2)
-  if (metrics.daoHeart7dAvg >= f.immortal_dao_heart_avg_for_max) pot += 2;
-  else if (metrics.daoHeart7dAvg >= f.immortal_dao_heart_avg_for_max - 10) pot += 1;
+  const immDhPts =
+    metrics.daoHeart7dAvg >= f.immortal_dao_heart_avg_for_max
+      ? 2
+      : metrics.daoHeart7dAvg >= f.immortal_dao_heart_avg_for_max - 10
+        ? 1
+        : 0;
+  pot += immDhPts;
 
   // Inner World Landmarks (0..1) + Clean 7d Tribulation streak (0..1)
-  if (metrics.totalLandmarkLevels >= f.immortal_landmark_levels_for_max) pot += 1;
-  if (metrics.cleanTribulation7d) pot += 1;
+  const immLmPts = metrics.totalLandmarkLevels >= f.immortal_landmark_levels_for_max ? 1 : 0;
+  const immCleanPts = metrics.cleanTribulation7d ? 1 : 0;
+  pot += immLmPts + immCleanPts;
 
   const eligibleImmortalPotential = Math.max(1, Math.min(9, pot));
+
+  const immortalPillars: FoundationPillarBreakdown[] = [
+    {
+      id: 'immortal_blood_red',
+      labelAr: 'إتمام طيف الناشئ «أحمر دموي (8/8)»',
+      currentLabelAr: hasBloodRed
+        ? 'مكتمل (8/8)'
+        : `${metrics.fledglingColorLevel ?? eligibleFledglingColor}/8`,
+      targetLabelAr: '8/8 أحمر دموي',
+      points: bloodRedPts,
+      maxPoints: 2,
+      met: hasBloodRed,
+    },
+    {
+      id: 'immortal_stamina',
+      labelAr: 'تحمل الجسد (أطول خلوة متصلة)',
+      currentLabelAr: `${metrics.longestBlockMinutes}د`,
+      targetLabelAr: `${f.immortal_pb_minutes_for_max}د فأكثر (نقطة عند ${immPb75}د)`,
+      points: immPbPts,
+      maxPoints: 2,
+      met: immPbPts >= 2,
+    },
+    {
+      id: 'immortal_dao_heart',
+      labelAr: 'صفاء الروح وقلب الداو (متوسط 7 أيام)',
+      currentLabelAr: `\u2066${metrics.daoHeart7dAvg.toFixed(1)}%\u2069`,
+      targetLabelAr: `\u2066${f.immortal_dao_heart_avg_for_max}%\u2069 فأكثر (نقطة عند \u2066${Math.max(0, f.immortal_dao_heart_avg_for_max - 10)}%\u2069)`,
+      points: immDhPts,
+      maxPoints: 2,
+      met: immDhPts >= 2,
+    },
+    {
+      id: 'immortal_landmarks',
+      labelAr: 'اتساع معالم العالم الداخلي',
+      currentLabelAr: `${metrics.totalLandmarkLevels} مستوى`,
+      targetLabelAr: `${f.immortal_landmark_levels_for_max} مستوى فأكثر`,
+      points: immLmPts,
+      maxPoints: 1,
+      met: immLmPts >= 1,
+    },
+    {
+      id: 'immortal_clean_7d',
+      labelAr: '7 أيام متتالية بلا عقوبة محنة',
+      currentLabelAr: metrics.cleanTribulation7d ? 'سجل نقي ✓' : 'توجد عقوبة خلال 7 أيام',
+      targetLabelAr: '0 عقوبات / 7 أيام',
+      points: immCleanPts,
+      maxPoints: 1,
+      met: immCleanPts >= 1,
+    },
+  ];
 
   const immortalProgressAr: string[] = [];
   if (!hasBloodRed) immortalProgressAr.push('يلزم إتمام طيف الناشئ «أحمر دموي (8)» لفتح آفاق الخلود.');
   if (metrics.longestBlockMinutes < f.immortal_pb_minutes_for_max) {
-    immortalProgressAr.push(`أطول خلوة: ${metrics.longestBlockMinutes}د — المطلوب ≥ ${f.immortal_pb_minutes_for_max}د لإمكانية 9`);
+    immortalProgressAr.push(`أطول خلوة: ${metrics.longestBlockMinutes}د — المطلوب ${f.immortal_pb_minutes_for_max}د على الأقل لإمكانية 9`);
   }
   if (metrics.daoHeart7dAvg < f.immortal_dao_heart_avg_for_max) {
-    immortalProgressAr.push(`متوسط قلب الداو (7 أيام): ${metrics.daoHeart7dAvg.toFixed(1)}% — المطلوب ≥ ${f.immortal_dao_heart_avg_for_max}%`);
+    immortalProgressAr.push(`متوسط قلب الداو (7 أيام): ${metrics.daoHeart7dAvg.toFixed(1)}% — المطلوب ${f.immortal_dao_heart_avg_for_max}% على الأقل`);
   }
   if (metrics.totalLandmarkLevels < f.immortal_landmark_levels_for_max) {
     immortalProgressAr.push(`مجموع مستويات المعالم: ${metrics.totalLandmarkLevels} / ${f.immortal_landmark_levels_for_max}`);
@@ -673,6 +804,9 @@ export function evaluateFoundationEligibility(
     eligibleImmortalPotential,
     fledglingProgressAr,
     immortalProgressAr,
+    metrics,
+    fledglingPillars,
+    immortalPillars,
   };
 }
 
