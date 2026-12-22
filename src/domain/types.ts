@@ -36,7 +36,9 @@ export type LedgerSource =
   | 'manual'
   | 'shop'
   | 'novel_gate'
-  | 'quarantine';
+  | 'quarantine'
+  | 'sect'
+  | 'tribulation';
 
 export type LedgerKind =
   | 'earn'
@@ -46,7 +48,32 @@ export type LedgerKind =
   | 'spend_stones'
   | 'buy_bundle'
   | 'unlock_chapter'
-  | 'redeem_custom';
+  | 'redeem_custom'
+  | 'sect_mission'
+  | 'buy_pavilion_item'
+  | 'tribulation_penalty'
+  | 'breakthrough_bonus';
+
+export type PavilionItemId =
+  | 'qi_gathering_pill'
+  | 'meridian_elixir'
+  | 'bottleneck_pill'
+  | 'heart_calming_incense'
+  | 'seclusion_leave_talisman'
+  | 'inner_demon_ward'
+  | 'extended_sandglass'
+  | 'sect_bounty_scroll'
+  | 'world_essence_crystal'
+  | 'dao_title_seal';
+
+export type PavilionCategory = 'pills' | 'dao_protection' | 'relics' | 'inner_world';
+
+export type TribulationEvalStatus =
+  | 'passed'
+  | 'exempt_rest_day'
+  | 'exempt_talisman'
+  | 'exempt_disabled'
+  | 'penalized';
 
 export type BundleId = 'pack_1' | 'pack_5' | 'pack_10';
 
@@ -85,6 +112,14 @@ export type ApiErrorCode =
   | 'SYNC_IN_PROGRESS'
   | 'TOGGL_SYNC_REQUIRED'
   | 'GATE_UNAVAILABLE'
+  | 'ALREADY_CLAIMED'
+  | 'MISSION_NOT_COMPLETED'
+  | 'RANK_LOCKED'
+  | 'LIMIT_REACHED'
+  | 'ALREADY_ACTIVE_TODAY'
+  | 'ALREADY_UNLOCKED'
+  | 'ITEM_DISABLED'
+  | 'TITLE_LOCKED'
   | 'NOT_FOUND'
   | 'INTERNAL_ERROR';
 
@@ -104,6 +139,46 @@ export interface MohasbaActionRule {
   base_qi: number;
   base_stones: number;
   dao_heart_enabled: boolean;
+}
+
+export interface SectConfig {
+  name: string;
+  daily_qi_bonus: number;
+  daily_stones_reward: number;
+  daily_essence_reward: number;
+  daily_contribution_reward: number;
+  weekly_qi_bonus: number;
+  weekly_stones_reward: number;
+  weekly_essence_reward: number;
+  weekly_contribution_reward: number;
+}
+
+export interface TribulationConfig {
+  enabled: boolean;
+  daily_min_minutes: number;
+  rest_days: number[];
+  max_stone_penalty: number;
+  max_qi_penalty: number;
+  max_dao_heart_debuff: number;
+}
+
+export interface PavilionItemOverride {
+  enabled: boolean;
+  cost_stones: number;
+}
+
+export interface PavilionConfig {
+  enabled: boolean;
+  items: Partial<Record<PavilionItemId, PavilionItemOverride>>;
+}
+
+export interface ActiveEffectsState {
+  meridian_elixir_charges: number;
+  meridian_elixir_armed_at: string | null;
+  bottleneck_pill_active: boolean;
+  inner_demon_ward_active: boolean;
+  dao_title_unlocked: boolean;
+  equipped_dao_title: string | null;
 }
 
 export interface SettingsConfig {
@@ -157,6 +232,9 @@ export interface SettingsConfig {
     require_dao_heart_for_breakthrough: boolean;
     min_breakthrough_dao_heart: number;
   };
+  sect: SectConfig;
+  tribulation: TribulationConfig;
+  pavilion: PavilionConfig;
 }
 
 export interface RealmDefinition {
@@ -194,6 +272,14 @@ export interface AccountStateRow {
   toggl_active_entry_json: ActiveSeclusionSnapshot | null;
   timestripe_space_baselines: Record<string, string>;
   mohasba_baseline_date: string | null;
+  world_essence: number;
+  sect_contribution: number;
+  tribulation_baseline_date: string | null;
+  dao_heart_tribulation_debuff: number;
+  dao_heart_tribulation_date: string | null;
+  dao_heart_incense_bonus: number;
+  dao_heart_incense_date: string | null;
+  active_effects_json: Partial<ActiveEffectsState>;
   updated_at: string;
 }
 

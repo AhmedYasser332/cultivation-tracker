@@ -1,3 +1,4 @@
+import { formatIsoDateInTimezone } from './dao-heart';
 import { BASE_QI_PER_MIN, BASE_STONES_PER_MIN, DEFAULT_TOGGL_PROJECT_WEIGHT } from './defaults';
 import type { SeclusionBracket, SettingsConfig, SettingsVersionRow } from './types';
 
@@ -199,10 +200,15 @@ export function subtractIntervals(
 
 /**
  * Step 2: Micro-break stitching & piecewise marginal scoring under effective-dated SettingsVersions.
+ * Optional `extendedGraceDates` honors Extended Sandglass (15m grace) persistently across the 7-day mutable window.
  */
 export function stitchAndScoreSeclusion(
   entries: readonly EligibleTogglEntry[],
-  versions: readonly SettingsVersionRow[]
+  versions: readonly SettingsVersionRow[],
+  options?: {
+    extendedGraceDates?: ReadonlySet<string>;
+    ianaTimezone?: string;
+  }
 ): ScoredSeclusionBlock[] {
   const segments = resolveOverlaps(entries).sort((a, b) =>
     a.startAtMs !== b.startAtMs ? a.startAtMs - b.startAtMs : a.entryId - b.entryId
@@ -284,7 +290,16 @@ export function stitchAndScoreSeclusion(
   for (let i = 1; i < segments.length; i += 1) {
     const prev = currentSegments[currentSegments.length - 1]!;
     const next = segments[i]!;
-    const graceMs = currentVersion.config_json.toggl.micro_break_grace_minutes * 60_000;
+    let graceMin = currentVersion.config_json.toggl.micro_break_grace_minutes;
+    if (options?.extendedGraceDates && options.extendedGraceDates.size > 0) {
+      const tz = options.ianaTimezone || currentVersion.config_json.account.iana_timezone || 'Africa/Cairo';
+      const prevDate = formatIsoDateInTimezone(prev.stopAtMs, tz);
+      const nextDate = formatIsoDateInTimezone(next.startAtMs, tz);
+      if (options.extendedGraceDates.has(prevDate) || options.extendedGraceDates.has(nextDate)) {
+        graceMin = Math.max(graceMin, 15);
+      }
+    }
+    const graceMs = graceMin * 60_000;
     const contextRule = currentVersion.config_json.toggl.context_rule;
 
     const gapMs = next.startAtMs - prev.stopAtMs;

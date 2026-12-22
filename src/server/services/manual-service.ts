@@ -1,3 +1,4 @@
+import { applyDaoHeartModifiers } from '@/domain/dao-heart';
 import { scoreManualFocusSession } from '@/domain/seclusion';
 import { evaluateManualDatePolicy, ManualEntryRequestSchema } from '@/domain/validation';
 import { dbRpc } from '@/server/db/rpc';
@@ -19,7 +20,13 @@ export async function recordManualEntry(params: {
 
   const db = getSupabaseAdmin();
   const [acctRes, latestSettings] = await Promise.all([
-    db.from('account_state').select('dao_heart_bonus_pct').eq('id', 1).single(),
+    db
+      .from('account_state')
+      .select(
+        'dao_heart_score, dao_heart_tribulation_debuff, dao_heart_tribulation_date, dao_heart_incense_bonus, dao_heart_incense_date'
+      )
+      .eq('id', 1)
+      .single(),
     getLatestSettingsVersion(),
   ]);
   if (acctRes.error || !acctRes.data) {
@@ -36,7 +43,17 @@ export async function recordManualEntry(params: {
     };
   }
 
-  const daoHeartBonusPct = Number(acctRes.data?.dao_heart_bonus_pct ?? 0);
+  const effDh = applyDaoHeartModifiers({
+    rawScorePct: Number(acctRes.data.dao_heart_score ?? 0),
+    todayIso: datePolicy.todayIso,
+    tribulationDebuff: Number(acctRes.data.dao_heart_tribulation_debuff ?? 0),
+    tribulationDate: acctRes.data.dao_heart_tribulation_date ?? null,
+    incenseBonus: Number(acctRes.data.dao_heart_incense_bonus ?? 0),
+    incenseDate: acctRes.data.dao_heart_incense_date ?? null,
+    floorPct: cfg.mohasba.dao_heart_floor,
+    maxBonusPct: cfg.mohasba.max_dao_heart_bonus_pct,
+  });
+  const daoHeartBonusPct = effDh.effectiveBonusPct;
   const paramsHash = sha256Hex(JSON.stringify(parsed.data));
 
   let qiDelta: number;

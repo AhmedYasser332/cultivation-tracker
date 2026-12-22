@@ -11,6 +11,7 @@ import { ShortcutsHelpModal } from '@/client/components/overlays/ShortcutsHelpMo
 import { SyncDiagnosticsDrawer } from '@/client/components/overlays/SyncDiagnosticsDrawer';
 import { ThemePickerModal } from '@/client/components/overlays/ThemePickerModal';
 import { SanctumView } from '@/client/components/sanctum/SanctumView';
+import { SectHallView } from '@/client/components/sect/SectHallView';
 import { SettingsView } from '@/client/components/settings/SettingsView';
 import { PrimaryNav } from '@/client/components/shell/PrimaryNav';
 import { RealmAtlasPanel } from '@/client/components/shell/RealmAtlasPanel';
@@ -147,6 +148,7 @@ export function AppShell() {
           }}
         >
           {activeTab === 'sanctum' ? <SanctumView /> : null}
+          {activeTab === 'sect' ? <SectHallView /> : null}
           {activeTab === 'shop' ? <ShopView /> : null}
           {activeTab === 'ledger' ? <LedgerView /> : null}
           {activeTab === 'settings' ? <SettingsView /> : null}

@@ -10,7 +10,7 @@ import {
 } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
-import { FLEDGLING_SPECTRUM } from '@/domain/realms';
+import { computeRealmProgress, FLEDGLING_SPECTRUM } from '@/domain/realms';
 
 export function SkyHero({
   onToggleMobileAtlas,
@@ -31,7 +31,7 @@ export function SkyHero({
 
   if (!data) return null;
 
-  const { accountState, realmProgress, settings, syncStatus } = data;
+  const { accountState, realmProgress, settings, syncStatus, effectiveDaoHeart, activeEffects } = data;
   const currentRealm = realmProgress.currentRealm;
   const nextRealm = realmProgress.nextRealm;
 
@@ -40,20 +40,39 @@ export function SkyHero({
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (pct / 100) * circumference;
 
+  const effectiveDhScore = effectiveDaoHeart?.effectiveScorePct ?? accountState.dao_heart_score;
+  const pillActive = Boolean(activeEffects?.bottleneck_pill_active);
+  const pillProgress = pillActive
+    ? computeRealmProgress(
+        Number(accountState.cumulative_qi) + 200,
+        accountState.current_realm_rank,
+        data.realms,
+        settings.progression.realm_pacing_scale
+      )
+    : realmProgress;
+  const effectiveCanBreakthrough = pillProgress.canBreakthrough;
+  const effectiveReadyCount = pillProgress.readyBreakthroughCount;
+  const requiredDhForBreakthrough = Math.max(
+    0,
+    settings.progression.min_breakthrough_dao_heart - (pillActive ? 10 : 0)
+  );
   const daoHeartBlocked =
     settings.progression.require_dao_heart_for_breakthrough &&
-    accountState.dao_heart_score < settings.progression.min_breakthrough_dao_heart;
+    effectiveDhScore < requiredDhForBreakthrough;
 
   const fledglingSpectrum = realmProgress.fledglingSpectrum;
   const isApexRank = realmProgress.isApex;
 
-  // Build 5-bar stamina ladder matching the 5 escalating qi_brackets (30m, 1h, 2h, 3h, 4h)
+  // Build 8-bar half-hour stamina ladder matching the 8 escalating qi_brackets (30m..4h)
   const checkpoints = [
     { label: '30د', min: 15 },
     { label: '1س', min: 45 },
-    { label: '2س', min: 90 },
-    { label: '3س', min: 150 },
-    { label: '4س', min: 210 },
+    { label: '1.5س', min: 75 },
+    { label: '2س', min: 105 },
+    { label: '2.5س', min: 135 },
+    { label: '3س', min: 165 },
+    { label: '3.5س', min: 195 },
+    { label: '4س', min: 225 },
   ];
   const brackets = settings.toggl.qi_brackets;
   const ladderBars = checkpoints.map((cp) => {
@@ -95,6 +114,18 @@ export function SkyHero({
               >
                 <bdi dir="ltr">#{currentRealm.rank}/39</bdi>
               </span>
+              {activeEffects?.equipped_dao_title ? (
+                <span
+                  className="hidden truncate rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:inline-block"
+                  style={{
+                    borderColor: 'var(--sky-gold)',
+                    background: 'var(--sky-surface)',
+                    color: 'var(--sky-gold)',
+                  }}
+                >
+                  {activeEffects.equipped_dao_title}
+                </span>
+              ) : null}
             </div>
 
             {/* Mobile Collapsible Sky Atlas Strip Toggle (inline on Row 1, zero orphan row) */}
@@ -301,7 +332,7 @@ export function SkyHero({
                   <IconSparkles size={16} />
                   <span>بلغت القمة العليا — لا حدود بعد هذه المرتبة</span>
                 </div>
-              ) : realmProgress.canBreakthrough ? (
+              ) : effectiveCanBreakthrough ? (
                 daoHeartBlocked ? (
                   <div
                     className="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs"
@@ -315,9 +346,9 @@ export function SkyHero({
                     <span>
                       التشي مكتمل، لكن الاختراق يتطلب قلب داو{' '}
                       <bdi dir="ltr" className="tabular font-semibold">
-                        {settings.progression.min_breakthrough_dao_heart}+
+                        {requiredDhForBreakthrough}+
                       </bdi>{' '}
-                      (الحالي <bdi dir="ltr">{accountState.dao_heart_score}</bdi>)
+                      (الحالي <bdi dir="ltr">{effectiveDhScore}</bdi>)
                     </span>
                   </div>
                 ) : (
@@ -334,8 +365,8 @@ export function SkyHero({
                     <IconSparkles size={17} />
                     <span>
                       اختراق المرتبة إلى {nextRealm?.name_ar}
-                      {realmProgress.readyBreakthroughCount > 1
-                        ? ` (+${realmProgress.readyBreakthroughCount} مراتب)`
+                      {effectiveReadyCount > 1
+                        ? ` (+${effectiveReadyCount} مراتب)`
                         : ''}
                     </span>
                   </button>
@@ -351,17 +382,17 @@ export function SkyHero({
             </div>
           </div>
 
-          {/* 5-Bar Stamina Mini-Ladder + Taper Pill */}
+          {/* 8-Bar Half-Hour Stamina Mini-Ladder + Taper Pill */}
           <div
-            className="mx-auto w-full max-w-xs rounded-2xl border p-4 md:mx-0 md:w-64"
+            className="mx-auto w-full max-w-sm rounded-2xl border p-4 md:mx-0 md:w-72"
             style={{
               background: 'var(--sky-surface)',
               borderColor: 'var(--sky-border)',
             }}
           >
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold" style={{ color: 'var(--sky-muted)' }}>
-                منحنى الخلوة
+                منحنى الخلوة (كل 30د)
               </span>
               <span
                 className="tabular inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium"
@@ -372,17 +403,17 @@ export function SkyHero({
                 <bdi dir="ltr">×{(taperBracket?.mult ?? 1).toFixed(1)}</bdi>
               </span>
             </div>
-            <div className="flex min-h-[88px] items-end justify-between gap-2 pt-2">
+            <div className="flex min-h-[88px] items-end justify-between gap-1 pt-2">
               {ladderBars.map((bar) => {
-                const heightPx = Math.max(12, Math.round((bar.mult / maxMult) * 40));
+                const heightPx = Math.max(10, Math.round((bar.mult / maxMult) * 42));
                 return (
                   <div
                     key={bar.label}
-                    className="group flex flex-1 flex-col items-center gap-1.5"
-                    title={`جلسة حتى ${bar.label}: مضاعف ×${bar.mult.toFixed(1)}`}
+                    className="group flex min-w-0 flex-1 flex-col items-center gap-1"
+                    title={`جلسة حتى ${bar.label}: مضاعف ×${bar.mult.toFixed(2)}`}
                   >
                     <span
-                      className="tabular text-[11px] leading-none"
+                      className="tabular text-[9px] leading-none"
                       style={{ color: 'var(--sky-muted)' }}
                     >
                       <bdi dir="ltr">×{bar.mult.toFixed(1)}</bdi>
@@ -392,11 +423,11 @@ export function SkyHero({
                       style={{
                         height: `${heightPx}px`,
                         background: 'var(--sky-accent)',
-                        opacity: 0.52 + (bar.mult / maxMult) * 0.48,
+                        opacity: 0.5 + (bar.mult / maxMult) * 0.5,
                       }}
                     />
                     <span
-                      className="text-[11px] leading-none font-medium"
+                      className="text-[9px] leading-none font-medium"
                       style={{ color: 'var(--sky-ink)' }}
                     >
                       {bar.label}

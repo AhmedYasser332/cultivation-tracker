@@ -7,6 +7,7 @@ import { dbRpc } from '@/server/db/rpc';
 import { getSupabaseAdmin } from '@/server/db/supabase';
 import { randomTokenHex } from '@/server/security/crypto';
 import { registerPollHandler } from '@/server/services/scheduler';
+import { evaluateYesterdayTribulation } from '@/server/services/tribulation-service';
 
 export interface SourceSyncOutcome {
   source: ConnectorSource;
@@ -132,6 +133,10 @@ export async function runSourceSync(
         error_message: outcome.errorMessage ?? null,
       })
       .eq('id', runId);
+  }
+
+  if (source === 'toggl' && outcome.status === 'ok') {
+    await evaluateYesterdayTribulation().catch(() => undefined);
   }
 
   return outcome;

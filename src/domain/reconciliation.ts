@@ -59,6 +59,7 @@ export interface MohasbaPersistedState {
   status: 'credited' | 'reversed';
   net_qi: number;
   net_stones: number;
+  updated_at?: string | null;
 }
 
 export interface MohasbaSyncOp {
@@ -336,23 +337,54 @@ export function planMohasbaReconciliation(params: {
   const windowStart = addDaysIso(params.currentLogicalDate, -7);
   const effectiveFrom =
     params.baselineDate && params.baselineDate > windowStart ? params.baselineDate : windowStart;
+  const qadaaWindowStart = addDaysIso(params.currentLogicalDate, -30);
+  const qadaaUpdatedFloor = params.baselineDate ?? qadaaWindowStart;
 
   const versionById = new Map<number, SettingsVersionRow>();
   for (const v of params.settingsVersions) {
     versionById.set(v.id, v);
   }
 
+  const allPersistedByKey = new Map<string, MohasbaPersistedState>();
   const persistedMap = new Map<string, MohasbaPersistedState>();
   for (const s of params.persistedStates) {
+    allPersistedByKey.set(s.external_key, s);
     if (s.log_date >= effectiveFrom) {
       persistedMap.set(s.external_key, s);
+      continue;
+    }
+    // Past-day QADAA_DONE credited within the mutable 7-day window remains reversible if undone
+    if (s.log_date >= qadaaWindowStart && s.status === 'credited' && s.updated_at) {
+      const credMs = Date.parse(s.updated_at);
+      if (Number.isFinite(credMs) && formatIsoDateInTimezone(credMs, tz) >= windowStart) {
+        persistedMap.set(s.external_key, s);
+      }
     }
   }
 
   const remoteMap = new Map<string, MohasbaDailyLogLike>();
   for (const log of params.dailyLogs) {
-    if (log.log_date >= effectiveFrom && log.log_date <= params.currentLogicalDate) {
-      remoteMap.set(`${log.action_id}:${log.log_date}`, log);
+    if (log.log_date > params.currentLogicalDate) continue;
+    const key = `${log.action_id}:${log.log_date}`;
+
+    if (log.log_date >= effectiveFrom) {
+      remoteMap.set(key, log);
+      continue;
+    }
+
+    // Past-day QADAA_DONE (0.85x) lookback up to 30 days when actually completed on/after baselineDate
+    if (log.status === 'QADAA_DONE' && log.log_date >= qadaaWindowStart && log.updated_at) {
+      const updatedMs = Date.parse(log.updated_at);
+      if (Number.isFinite(updatedMs)) {
+        const updatedLocalDate = formatIsoDateInTimezone(updatedMs, tz);
+        if (updatedLocalDate >= qadaaUpdatedFloor) {
+          remoteMap.set(key, log);
+          const existingOlder = allPersistedByKey.get(key);
+          if (existingOlder) {
+            persistedMap.set(key, existingOlder);
+          }
+        }
+      }
     }
   }
 
@@ -367,13 +399,18 @@ export function planMohasbaReconciliation(params: {
     const logDate = prev?.log_date ?? log!.log_date;
     const actionTitle = params.actionNames.get(actionId) ?? actionId;
 
-    // Pinned version for existing rows; point-in-time version at end of local logical day for newly discovered rows
+    // Pinned version for existing rows; for newly discovered QADAA_DONE resolve at updated_at (when made up),
+    // otherwise resolve at min(updated_at, endOfDayMs).
     let version: SettingsVersionRow;
     if (prev && versionById.has(prev.settings_version_id)) {
       version = versionById.get(prev.settings_version_id)!;
     } else {
       const endOfDayMs = computeEndOfLocalDayMs(logDate, tz);
-      const refMs = log?.updated_at ? Math.min(Date.parse(log.updated_at), endOfDayMs) : endOfDayMs;
+      const updatedMs = log?.updated_at ? Date.parse(log.updated_at) : Number.NaN;
+      let refMs = endOfDayMs;
+      if (Number.isFinite(updatedMs)) {
+        refMs = log?.status === 'QADAA_DONE' ? updatedMs : Math.min(updatedMs, endOfDayMs);
+      }
       version = resolveSettingsVersionAt(Number.isFinite(refMs) ? refMs : endOfDayMs, params.settingsVersions);
     }
 

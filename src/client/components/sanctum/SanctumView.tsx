@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import {
   IconAlert,
@@ -12,6 +12,8 @@ import {
   IconUnlock,
   IconWifiOff,
 } from '@/client/components/icons';
+import { LiveSeclusionCard } from '@/client/components/sanctum/LiveSeclusionCard';
+import { TribulationBanner } from '@/client/components/sanctum/TribulationBanner';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import {
   formatDurationAr,
@@ -32,18 +34,15 @@ export function SanctumView() {
   } = useCultivation();
 
   const [unlocking, setUnlocking] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!data?.activeSeclusion) return;
-    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, [data?.activeSeclusion]);
 
   if (!data) return null;
 
   const {
     accountState,
+    effectiveDaoHeart,
+    activeEffects,
+    todayPavilionFlags,
+    tribulationStatus,
     settings,
     todayBlocks,
     last7dBlocks,
@@ -52,6 +51,7 @@ export function SanctumView() {
     pendingQuarantineCount,
     novelGateQuickState,
     connectorsSummary,
+    togglProjects,
     manualStonesUsedToday,
   } = data;
 
@@ -64,9 +64,8 @@ export function SanctumView() {
 
   const todayTotalSec = todayBlocks.reduce((s, b) => s + b.active_seconds, 0);
   const weekTotalSec = last7dBlocks.reduce((s, b) => s + b.active_seconds, 0);
-  const activeElapsedSec = activeSeclusion
-    ? Math.max(0, Math.floor((nowMs - Date.parse(activeSeclusion.start_at)) / 1000))
-    : 0;
+  const effDhScore = effectiveDaoHeart?.effectiveScorePct ?? accountState.dao_heart_score;
+  const effDhBonus = effectiveDaoHeart?.effectiveBonusPct ?? accountState.dao_heart_bonus_pct;
 
   const nowDate = new Date();
   const tz = settings.account.iana_timezone || 'Africa/Cairo';
@@ -210,31 +209,25 @@ export function SanctumView() {
         </div>
       ) : null}
 
-      {/* Active Seclusion Live Banner */}
+      {/* Live Seclusion Card (1s HH:MM:SS + 8 Half-Hour Checkpoints) */}
       {activeSeclusion ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
-          style={{
-            background: 'var(--jade-wash)',
-            borderColor: 'var(--jade-border)',
-          }}
-        >
-          <div className="flex items-center gap-2.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ background: 'var(--jade)' }}
-            />
-            <div className="text-sm">
-              <strong style={{ color: 'var(--ink)' }}>خلوة نشطة الآن:</strong>{' '}
-              <span style={{ color: 'var(--ink-soft)' }}>
-                {activeSeclusion.description || activeSeclusion.project_name || 'جلسة Toggl جارية'}
-              </span>
-            </div>
-          </div>
-          <span className="tabular text-sm font-bold" style={{ color: 'var(--jade)' }}>
-            {formatDurationAr(activeElapsedSec)}
-          </span>
-        </div>
+        <LiveSeclusionCard
+          activeSeclusion={activeSeclusion}
+          settings={settings}
+          togglProjects={togglProjects}
+          daoHeartBonusPct={effDhBonus}
+          meridianElixirCharges={activeEffects?.meridian_elixir_charges ?? 0}
+          extendedSandglassToday={Boolean(todayPavilionFlags?.hasExtendedSandglassToday)}
+        />
+      ) : null}
+
+      {/* Daily Focus Tribulation Guard & Yesterday Alert */}
+      {tribulationStatus ? (
+        <TribulationBanner
+          tribulation={tribulationStatus}
+          activeDebuff={effectiveDaoHeart?.activeDebuff ?? 0}
+          onGoToShop={() => setActiveTab('shop')}
+        />
       ) : null}
 
       {/* 4-Cell Hairline KPI Strip — flat editorial grid, zero nested boxes */}
@@ -281,14 +274,23 @@ export function SanctumView() {
           </div>
           <div className="tabular mt-1 text-2xl font-bold" style={{ color: 'var(--ink)' }}>
             <bdi dir="ltr" className="inline-flex items-baseline gap-0.5">
-              <span>{accountState.dao_heart_score}</span>
+              <span>{effDhScore}</span>
               <span className="text-xs font-normal" style={{ color: 'var(--ink-muted)' }}>
                 /100
               </span>
             </bdi>
           </div>
           <div className="tabular mt-0.5 text-[11px]" style={{ color: 'var(--jade)' }}>
-            مكافأة إيجابية <bdi dir="ltr">+{accountState.dao_heart_bonus_pct}% Qi</bdi>
+            مكافأة إيجابية <bdi dir="ltr">+{effDhBonus}% Qi</bdi>
+            {(effectiveDaoHeart?.activeDebuff ?? 0) > 0 ? (
+              <span className="ms-1" style={{ color: 'var(--crimson-text)' }}>
+                (-{effectiveDaoHeart?.activeDebuff} محنة)
+              </span>
+            ) : (effectiveDaoHeart?.activeIncense ?? 0) > 0 ? (
+              <span className="ms-1" style={{ color: 'var(--gold)' }}>
+                (+{effectiveDaoHeart?.activeIncense} بخور)
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -367,11 +369,19 @@ export function SanctumView() {
                     </div>
                   </div>
                   <div className="tabular flex items-center gap-2 text-xs font-semibold">
+                    {(b.qi_multiplier ?? 1) > 1 ? (
+                      <span
+                        className="rounded-full px-1.5 py-0.5 text-[10px]"
+                        style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
+                      >
+                        <bdi dir="ltr">×{Number(b.qi_multiplier).toFixed(2)}</bdi>
+                      </span>
+                    ) : null}
                     <span style={{ color: 'var(--jade)' }}>
-                      <bdi dir="ltr">+{formatNumber(b.base_qi)} Qi</bdi>
+                      <bdi dir="ltr">+{formatNumber(b.net_qi)} Qi</bdi>
                     </span>
                     <span style={{ color: 'var(--gold)' }}>
-                      <bdi dir="ltr">+{formatNumber(b.target_stones)} حجر</bdi>
+                      <bdi dir="ltr">+{formatNumber(b.net_stones)} حجر</bdi>
                     </span>
                   </div>
                 </li>

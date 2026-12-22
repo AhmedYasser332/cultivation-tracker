@@ -1,3 +1,4 @@
+import { applyDaoHeartModifiers, formatIsoDateInTimezone } from '@/domain/dao-heart';
 import {
   normalizeTimestripeHorizon,
   planTimestripeReconciliation,
@@ -221,11 +222,25 @@ export async function executeTimestripeSync(
     }
   }
 
+  const nowMs = Date.now();
+  const tz = cfg.account.iana_timezone || 'Africa/Cairo';
+  const todayIso = formatIsoDateInTimezone(nowMs, tz);
+  const effDh = applyDaoHeartModifiers({
+    rawScorePct: Number(acctRes.data.dao_heart_score ?? 0),
+    todayIso,
+    tribulationDebuff: Number(acctRes.data.dao_heart_tribulation_debuff ?? 0),
+    tribulationDate: acctRes.data.dao_heart_tribulation_date ?? null,
+    incenseBonus: Number(acctRes.data.dao_heart_incense_bonus ?? 0),
+    incenseDate: acctRes.data.dao_heart_incense_date ?? null,
+    floorPct: cfg.mohasba.dao_heart_floor,
+    maxBonusPct: cfg.mohasba.max_dao_heart_bonus_pct,
+  });
+
   const plan = planTimestripeReconciliation({
-    nowMs: Date.now(),
-    ianaTimezone: cfg.account.iana_timezone || 'Africa/Cairo',
+    nowMs,
+    ianaTimezone: tz,
     activeVersion,
-    daoHeartBonusPct: Number(acctRes.data.dao_heart_bonus_pct ?? 0),
+    daoHeartBonusPct: effDh.effectiveBonusPct,
     existingSpaceBaselines: (acctRes.data.timestripe_space_baselines ?? {}) as Record<string, string>,
     selectedSpaceIds: targetSpaceIds,
     remoteGoals,

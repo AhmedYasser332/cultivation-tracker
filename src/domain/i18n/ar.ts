@@ -27,7 +27,7 @@ export function matchesArabicQuery(haystack: string, query: string): boolean {
 const numberFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn');
 
 export function formatNumber(value: number): string {
-  return numberFormatter.format(value);
+  return Number.isFinite(value) ? numberFormatter.format(value) : '0';
 }
 
 export function formatSignedDelta(value: number, suffix = ''): string {

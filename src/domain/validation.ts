@@ -1,6 +1,20 @@
 import { z } from 'zod';
 import { addDaysIso, formatIsoDateInTimezone } from './dao-heart';
+import { DEFAULT_PAVILION_CONFIG, DEFAULT_SECT_CONFIG, DEFAULT_TRIBULATION_CONFIG } from './defaults';
 import type { SeclusionBracket } from './types';
+
+export const PAVILION_ITEM_IDS = [
+  'qi_gathering_pill',
+  'meridian_elixir',
+  'bottleneck_pill',
+  'heart_calming_incense',
+  'seclusion_leave_talisman',
+  'inner_demon_ward',
+  'extended_sandglass',
+  'sect_bounty_scroll',
+  'world_essence_crystal',
+  'dao_title_seal',
+] as const;
 
 export const THEME_IDS = [
   'starlight-paper',
@@ -96,6 +110,64 @@ const MohasbaActionRuleSchema = z.object({
   dao_heart_enabled: z.boolean(),
 });
 
+const SectConfigSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).default(DEFAULT_SECT_CONFIG.name),
+    daily_qi_bonus: z.number().int().min(0).max(500).default(DEFAULT_SECT_CONFIG.daily_qi_bonus),
+    daily_stones_reward: z.number().int().min(0).max(50).default(DEFAULT_SECT_CONFIG.daily_stones_reward),
+    daily_essence_reward: z.number().int().min(0).max(500).default(DEFAULT_SECT_CONFIG.daily_essence_reward),
+    daily_contribution_reward: z
+      .number()
+      .int()
+      .min(0)
+      .max(500)
+      .default(DEFAULT_SECT_CONFIG.daily_contribution_reward),
+    weekly_qi_bonus: z.number().int().min(0).max(2000).default(DEFAULT_SECT_CONFIG.weekly_qi_bonus),
+    weekly_stones_reward: z.number().int().min(0).max(200).default(DEFAULT_SECT_CONFIG.weekly_stones_reward),
+    weekly_essence_reward: z.number().int().min(0).max(2000).default(DEFAULT_SECT_CONFIG.weekly_essence_reward),
+    weekly_contribution_reward: z
+      .number()
+      .int()
+      .min(0)
+      .max(2000)
+      .default(DEFAULT_SECT_CONFIG.weekly_contribution_reward),
+  })
+  .default(DEFAULT_SECT_CONFIG);
+
+const TribulationConfigSchema = z
+  .object({
+    enabled: z.boolean().default(DEFAULT_TRIBULATION_CONFIG.enabled),
+    daily_min_minutes: z.number().int().min(15).max(480).default(DEFAULT_TRIBULATION_CONFIG.daily_min_minutes),
+    rest_days: z
+      .array(z.number().int().min(0).max(6))
+      .max(6)
+      .transform((arr) => Array.from(new Set(arr)).sort((a, b) => a - b))
+      .default(DEFAULT_TRIBULATION_CONFIG.rest_days),
+    max_stone_penalty: z.number().int().min(0).max(100).default(DEFAULT_TRIBULATION_CONFIG.max_stone_penalty),
+    max_qi_penalty: z.number().int().min(0).max(500).default(DEFAULT_TRIBULATION_CONFIG.max_qi_penalty),
+    max_dao_heart_debuff: z.number().int().min(0).max(30).default(DEFAULT_TRIBULATION_CONFIG.max_dao_heart_debuff),
+  })
+  .default(DEFAULT_TRIBULATION_CONFIG);
+
+const PavilionItemOverrideSchema = z.object({
+  enabled: z.boolean().default(true),
+  cost_stones: z.number().int().min(1).max(10_000),
+});
+
+const PAVILION_ITEM_ID_SET = new Set<string>(PAVILION_ITEM_IDS);
+
+const PavilionConfigSchema = z
+  .object({
+    enabled: z.boolean().default(DEFAULT_PAVILION_CONFIG.enabled),
+    items: z
+      .record(
+        z.string().refine((k) => PAVILION_ITEM_ID_SET.has(k), 'Unknown pavilion item id'),
+        PavilionItemOverrideSchema
+      )
+      .default({}),
+  })
+  .default(DEFAULT_PAVILION_CONFIG);
+
 export const SettingsConfigSchema = z.object({
   account: z.object({
     iana_timezone: z.string().min(1).refine(isValidIanaTimezone, 'Invalid IANA timezone'),
@@ -167,6 +239,9 @@ export const SettingsConfigSchema = z.object({
     require_dao_heart_for_breakthrough: z.boolean(),
     min_breakthrough_dao_heart: z.number().min(1).max(100),
   }),
+  sect: SectConfigSchema,
+  tribulation: TribulationConfigSchema,
+  pavilion: PavilionConfigSchema,
 });
 
 export const SaveSettingsRequestSchema = z.object({
@@ -244,6 +319,19 @@ export const PurchaseBundleRequestSchema = z.object({
   bundleId: z.enum(['pack_1', 'pack_5', 'pack_10']),
 });
 
+export const SectClaimMissionRequestSchema = z.object({
+  missionId: z.string().trim().min(1).max(64),
+  periodType: z.enum(['daily', 'weekly']),
+});
+
+export const PavilionBuyRequestSchema = z.object({
+  itemId: z.enum(PAVILION_ITEM_IDS),
+});
+
+export const DaoTitleUpdateSchema = z.object({
+  title: z.string().trim().max(40).nullable(),
+});
+
 export const RealmDefinitionSchema = z.object({
   rank: z.number().int().min(1).max(39),
   tier: z.string().trim().min(1).max(60),
@@ -280,4 +368,8 @@ export const BackupDocumentSchema = z.object({
   custom_rewards: z.array(z.record(z.string(), z.unknown())),
   unlocked_chapters: z.array(z.record(z.string(), z.unknown())),
   audit_log: z.array(z.record(z.string(), z.unknown())),
+  sect_mission_claims: z.array(z.record(z.string(), z.unknown())).optional().default([]),
+  breakthrough_chronicle: z.array(z.record(z.string(), z.unknown())).optional().default([]),
+  tribulation_evaluations: z.array(z.record(z.string(), z.unknown())).optional().default([]),
+  pavilion_purchases: z.array(z.record(z.string(), z.unknown())).optional().default([]),
 });

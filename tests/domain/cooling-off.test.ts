@@ -46,18 +46,40 @@ describe('Full-Economy 24h Cooling-Off Classifier (FR-12 / Stage 3 Option A)', (
   it('keeps qi_brackets strictly immediate while queuing any stone_brackets yield or terminal slope increase', () => {
     const oldCfg = cloneDefaultSettings();
     const nextCfg = cloneDefaultSettings();
+    const lastIdx = nextCfg.toggl.stone_brackets.length - 1;
     nextCfg.toggl.qi_brackets[0]!.mult = 1.5; // Qi-only -> immediate!
-    nextCfg.toggl.stone_brackets[5]!.mult = 0.9; // Raises [240, ∞) terminal slope -> 24h queue!
+    nextCfg.toggl.stone_brackets[lastIdx]!.mult = 0.9; // Raises [240, ∞) terminal slope -> 24h queue!
 
     const res = classifySettingsDiff(oldCfg, nextCfg, true);
     expect(res.immediateConfig.toggl.qi_brackets[0]!.mult).toBe(1.5);
-    expect(res.immediateConfig.toggl.stone_brackets[5]!.mult).toBe(0.8);
+    expect(res.immediateConfig.toggl.stone_brackets[lastIdx]!.mult).toBe(0.8);
     expect(res.queuedCoolingOff.map((q) => q.setting_key)).toContain('toggl.stone_brackets');
 
     // Non-increasing stone bracket edit applies immediately
     const tighterStones = cloneDefaultSettings().toggl.stone_brackets;
     tighterStones[0]!.mult = 0.4;
     expect(isStoneBracketsLoosening(oldCfg.toggl.stone_brackets, tighterStones)).toBe(false);
+  });
+
+  it('guards sect.daily_stones_reward and sect.weekly_stones_reward under 24h Cooling-Off', () => {
+    const oldCfg = cloneDefaultSettings();
+    const looser = cloneDefaultSettings();
+    looser.sect.daily_stones_reward = 5;
+    looser.sect.weekly_stones_reward = 25;
+
+    const resLoose = classifySettingsDiff(oldCfg, looser, true);
+    expect(resLoose.queuedCoolingOff.map((q) => q.setting_key)).toEqual(
+      expect.arrayContaining(['sect.daily_stones_reward', 'sect.weekly_stones_reward'])
+    );
+    expect(resLoose.immediateConfig.sect.daily_stones_reward).toBe(0);
+    expect(resLoose.immediateConfig.sect.weekly_stones_reward).toBe(10);
+
+    const tighter = cloneDefaultSettings();
+    tighter.sect.weekly_stones_reward = 5;
+    const resTight = classifySettingsDiff(oldCfg, tighter, true);
+    expect(resTight.queuedCoolingOff).toHaveLength(0);
+    expect(resTight.immediateConfig.sect.weekly_stones_reward).toBe(5);
+    expect(resTight.cancelledPendingKeys).toContain('sect.weekly_stones_reward');
   });
 
   it('isolates Mohasba action_rules mode_and_stones leaf from immediate base_qi and dao_heart_enabled edits', () => {

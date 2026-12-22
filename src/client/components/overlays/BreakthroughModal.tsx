@@ -6,6 +6,7 @@ import { IconSparkles } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
+import { computeRealmProgress } from '@/domain/realms';
 
 export function BreakthroughModal() {
   const {
@@ -18,12 +19,26 @@ export function BreakthroughModal() {
   } = useCultivation();
 
   const [claiming, setClaiming] = useState(false);
-  const [celebratedName, setCelebratedName] = useState<string | null>(null);
+  const [celebrated, setCelebrated] = useState<{
+    name: string;
+    essenceGained: number;
+    contributionGained: number;
+    bottleneckPillUsed: boolean;
+  } | null>(null);
 
   if (overlay !== 'breakthrough' || !data) return null;
 
-  const { realmProgress, accountState } = data;
+  const { realmProgress, accountState, activeEffects, realms, settings } = data;
   const nextRealm = realmProgress.nextRealm;
+  const pillActive = Boolean(activeEffects?.bottleneck_pill_active);
+  const effectiveProgress = pillActive
+    ? computeRealmProgress(
+        Number(accountState.cumulative_qi) + 200,
+        accountState.current_realm_rank,
+        realms,
+        settings.progression.realm_pacing_scale
+      )
+    : realmProgress;
 
   async function executeBreakthrough(claimAll: boolean) {
     if (claiming) return;
@@ -32,6 +47,9 @@ export function BreakthroughModal() {
       const res = await apiFetchJson<{
         newRank?: number;
         newRealmNameAr?: string;
+        essenceGained?: number;
+        contributionGained?: number;
+        bottleneckPillUsed?: boolean;
       }>('/api/breakthrough', {
         method: 'POST',
         body: {
@@ -46,7 +64,12 @@ export function BreakthroughModal() {
         snap?.realmProgress.currentRealm.name_ar ??
         nextRealm?.name_ar ??
         'المرتبة الجديدة';
-      setCelebratedName(reachedName);
+      setCelebrated({
+        name: reachedName,
+        essenceGained: Number(res.essenceGained ?? 50),
+        contributionGained: Number(res.contributionGained ?? 40),
+        bottleneckPillUsed: Boolean(res.bottleneckPillUsed),
+      });
       pushToast(`تم اختراق المرتبة بنجاح إلى ${reachedName}`, 'success');
     } catch (err) {
       if (err instanceof ApiRequestError) {
@@ -69,21 +92,21 @@ export function BreakthroughModal() {
     <AppDialog
       open
       onClose={() => {
-        setCelebratedName(null);
+        setCelebrated(null);
         setOverlay(null);
       }}
-      title={celebratedName ? 'اكتمل الاختراق' : 'طقس اختراق المرتبة'}
+      title={celebrated ? 'اكتمل الاختراق' : 'طقس اختراق المرتبة'}
       subtitle={
-        celebratedName
+        celebrated
           ? 'استقرت طاقة التشي في المرتبة الجديدة بثبات'
           : 'تأكيد الصعود إلى المرتبة التالية في أطلس الصقل'
       }
       footer={
-        celebratedName ? (
+        celebrated ? (
           <button
             type="button"
             onClick={() => {
-              setCelebratedName(null);
+              setCelebrated(null);
               setOverlay(null);
             }}
             className="tap-target rounded-xl px-5 py-2 text-sm font-semibold"
@@ -105,7 +128,7 @@ export function BreakthroughModal() {
             >
               لاحقاً
             </button>
-            {realmProgress.readyBreakthroughCount > 1 ? (
+            {effectiveProgress.readyBreakthroughCount > 1 ? (
               <button
                 type="button"
                 disabled={claiming}
@@ -117,12 +140,12 @@ export function BreakthroughModal() {
                   color: 'var(--jade)',
                 }}
               >
-                اختراق الكل (+{realmProgress.readyBreakthroughCount} مراتب)
+                اختراق الكل (+{effectiveProgress.readyBreakthroughCount} مراتب)
               </button>
             ) : null}
             <button
               type="button"
-              disabled={claiming || !realmProgress.canBreakthrough}
+              disabled={claiming || !effectiveProgress.canBreakthrough}
               onClick={() => executeBreakthrough(false)}
               className="tap-target rounded-xl px-5 py-2 text-sm font-bold disabled:opacity-50"
               style={{ background: 'var(--crimson)', color: '#FFFFFF' }}
@@ -133,24 +156,52 @@ export function BreakthroughModal() {
         )
       }
     >
-      {celebratedName ? (
+      {celebrated ? (
         <div
-          className="rounded-2xl border p-6 text-center"
+          className="relative overflow-hidden rounded-2xl border p-6 text-center"
           style={{
             background: 'var(--jade-wash)',
             borderColor: 'var(--jade-border)',
           }}
         >
-          <IconSparkles size={32} className="mx-auto" style={{ color: 'var(--jade)' }} />
-          <div className="font-display mt-3 text-2xl font-bold" style={{ color: 'var(--ink)' }}>
-            {celebratedName}
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 motion-safe:animate-pulse" style={{ borderColor: 'var(--jade)', background: 'var(--surface-lift)' }}>
+            <IconSparkles size={30} style={{ color: 'var(--jade)' }} />
+          </div>
+          {activeEffects?.equipped_dao_title ? (
+            <div className="mt-2 text-xs font-bold" style={{ color: 'var(--gold)' }}>
+              {activeEffects.equipped_dao_title}
+            </div>
+          ) : null}
+          <div className="font-display mt-2 text-2xl font-bold" style={{ color: 'var(--ink)' }}>
+            {celebrated.name}
           </div>
           <p className="m-0 mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>
             {realmProgress.currentRealm.breakthrough_sign}
           </p>
+          <div className="tabular mt-4 flex flex-wrap justify-center gap-2 text-xs font-bold">
+            <span className="rounded-full px-3 py-1" style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}>
+              +{celebrated.essenceGained} جوهر عالم
+            </span>
+            <span className="rounded-full px-3 py-1" style={{ background: 'var(--surface-lift)', color: 'var(--gold)' }}>
+              +{celebrated.contributionGained} مساهمة طائفة
+            </span>
+            {celebrated.bottleneckPillUsed ? (
+              <span className="rounded-full px-3 py-1" style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}>
+                +200 Qi (حبة كسر العنق)
+              </span>
+            ) : null}
+          </div>
         </div>
       ) : nextRealm ? (
         <div className="space-y-4 text-sm">
+          {pillActive ? (
+            <div
+              className="rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
+              style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)', color: 'var(--gold)' }}
+            >
+              حبة كسر العنق الزجاجي مفعّلة: تُخفض شرط قلب الداو بـ 10 نقاط وتمنح +200 Qi إضافي عند التأكيد!
+            </div>
+          ) : null}
           <div
             className="rounded-2xl border p-4"
             style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}

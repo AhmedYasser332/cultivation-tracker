@@ -5,21 +5,24 @@ import {
   IconBook,
   IconCompass,
   IconScroll,
+  IconShield,
   IconSliders,
 } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { AppTab } from '@/client/types/bootstrap';
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: ReactNode }> = [
-  { id: 'sanctum', label: 'المحراب', icon: <IconCompass size={18} /> },
-  { id: 'shop', label: 'متجر البوابة', icon: <IconBook size={18} /> },
-  { id: 'ledger', label: 'السجل', icon: <IconScroll size={18} /> },
-  { id: 'settings', label: 'الإعدادات', icon: <IconSliders size={18} /> },
+  { id: 'sanctum', label: 'المحراب', icon: <IconCompass size={17} /> },
+  { id: 'sect', label: 'الطائفة', icon: <IconShield size={17} /> },
+  { id: 'shop', label: 'المتجر', icon: <IconBook size={17} /> },
+  { id: 'ledger', label: 'السجل', icon: <IconScroll size={17} /> },
+  { id: 'settings', label: 'الإعدادات', icon: <IconSliders size={17} /> },
 ];
 
 export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
   const { activeTab, setActiveTab, data } = useCultivation();
   const pendingCount = data?.pendingCoolingOff.length ?? 0;
+  const claimableSectCount = data?.sectSnapshot?.claimableCount ?? 0;
 
   if (position === 'top') {
     return (
@@ -40,10 +43,18 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className="ct-nav-btn tap-target relative inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold sm:flex-none sm:text-sm"
+                className="ct-nav-btn tap-target relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold sm:flex-none sm:px-3.5 sm:text-sm"
               >
                 {item.icon}
                 <span className="truncate">{item.label}</span>
+                {item.id === 'sect' && claimableSectCount > 0 ? (
+                  <span
+                    className="tabular rounded-full px-1.5 text-[10px] font-bold"
+                    style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
+                  >
+                    {claimableSectCount}
+                  </span>
+                ) : null}
                 {item.id === 'settings' && pendingCount > 0 ? (
                   <span
                     className="tabular rounded-full px-1.5 text-[10px] font-bold"
@@ -68,7 +79,7 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
     >
       <nav
         aria-label="شريط التنقل السفلي"
-        className="pointer-events-auto flex w-full max-w-md items-center justify-around gap-1 rounded-2xl border p-1.5"
+        className="pointer-events-auto flex w-full max-w-lg items-center justify-around gap-0.5 rounded-2xl border p-1.5 sm:gap-1"
         style={{
           background: 'var(--surface-lift)',
           borderColor: 'var(--hairline-strong)',
@@ -83,10 +94,21 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
               type="button"
               onClick={() => setActiveTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className="ct-dock-btn tap-target relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold sm:flex-row sm:gap-1.5 sm:text-xs"
+              className="ct-dock-btn tap-target relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-semibold sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs"
             >
               {item.icon}
               <span className="truncate">{item.label}</span>
+              {item.id === 'sect' && claimableSectCount > 0 ? (
+                <span
+                  className="tabular absolute end-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                  style={{
+                    background: active ? 'var(--jade-contrast)' : 'var(--jade)',
+                    color: active ? 'var(--jade)' : 'var(--jade-contrast)',
+                  }}
+                >
+                  {claimableSectCount}
+                </span>
+              ) : null}
               {item.id === 'settings' && pendingCount > 0 ? (
                 <span
                   className="tabular absolute end-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"

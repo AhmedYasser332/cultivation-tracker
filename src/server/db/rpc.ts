@@ -112,6 +112,7 @@ export const dbRpc = {
     rawEntriesCache: unknown[];
     activeEntryJson: unknown;
     candidateBlocks: unknown[];
+    todayIso?: string;
   }) =>
     callRpc<RpcStatusBody>('rpc_apply_toggl_sync', {
       p_lock_owner_id: params.lockOwnerId,
@@ -122,6 +123,7 @@ export const dbRpc = {
       p_raw_entries_cache: params.rawEntriesCache,
       p_active_entry_json: params.activeEntryJson,
       p_candidate_blocks: params.candidateBlocks,
+      ...(params.todayIso ? { p_today_iso: params.todayIso } : {}),
     }),
 
   resolveQuarantine: (params: {
@@ -138,6 +140,7 @@ export const dbRpc = {
     idemKey: string;
     route: string;
     paramsHash: string;
+    todayIso?: string;
   }) =>
     callRpc<RpcStatusBody>('rpc_resolve_quarantine', {
       p_entry_id: params.entryId,
@@ -153,6 +156,7 @@ export const dbRpc = {
       p_idem_key: params.idemKey,
       p_route: params.route,
       p_params_hash: params.paramsHash,
+      ...(params.todayIso ? { p_today_iso: params.todayIso } : {}),
     }),
 
   applyTimestripeSync: (params: {
@@ -174,6 +178,7 @@ export const dbRpc = {
     catalogActions: unknown;
     catalogSettings: unknown;
     stateOps: unknown[];
+    todayIso?: string;
   }) =>
     callRpc<RpcStatusBody>('rpc_apply_mohasba_sync', {
       p_lock_owner_id: params.lockOwnerId,
@@ -183,12 +188,97 @@ export const dbRpc = {
       p_catalog_actions: params.catalogActions,
       p_catalog_settings: params.catalogSettings,
       p_state_ops: params.stateOps,
+      ...(params.todayIso ? { p_today_iso: params.todayIso } : {}),
     }),
 
-  breakthrough: (expectedRank: number, claimAll = false) =>
+  breakthrough: (expectedRank: number, claimAll = false, todayIso?: string) =>
     callRpc<RpcStatusBody>('rpc_breakthrough', {
       p_expected_rank: expectedRank,
       p_claim_all: claimAll,
+      ...(todayIso ? { p_today_iso: todayIso } : {}),
+    }),
+
+  claimSectMission: (params: {
+    claimKey: string;
+    periodType: 'daily' | 'weekly';
+    periodKey: string;
+    missionId: string;
+    title: string;
+    effectiveDate: string;
+    qiAwarded: number;
+    stonesAwarded: number;
+    essenceAwarded: number;
+    contributionAwarded: number;
+  }) =>
+    callRpc<RpcStatusBody>('rpc_claim_sect_mission', {
+      p_claim_key: params.claimKey,
+      p_period_type: params.periodType,
+      p_period_key: params.periodKey,
+      p_mission_id: params.missionId,
+      p_title: params.title,
+      p_effective_date: params.effectiveDate,
+      p_qi_awarded: params.qiAwarded,
+      p_stones_awarded: params.stonesAwarded,
+      p_essence_awarded: params.essenceAwarded,
+      p_contribution_awarded: params.contributionAwarded,
+    }),
+
+  recordTribulation: (params: {
+    evalDate: string;
+    todayIso: string;
+    status: string;
+    requiredMinutes: number;
+    actualMinutes: number;
+    shortfallRatio: number;
+    requestedQiPenalty: number;
+    requestedStonePenalty: number;
+    daoHeartDebuff: number;
+    useWard: boolean;
+  }) =>
+    callRpc<RpcStatusBody>('rpc_record_tribulation', {
+      p_eval_date: params.evalDate,
+      p_today_iso: params.todayIso,
+      p_status: params.status,
+      p_required_minutes: params.requiredMinutes,
+      p_actual_minutes: params.actualMinutes,
+      p_shortfall_ratio: params.shortfallRatio,
+      p_requested_qi_penalty: params.requestedQiPenalty,
+      p_requested_stone_penalty: params.requestedStonePenalty,
+      p_dao_heart_debuff: params.daoHeartDebuff,
+      p_use_ward: params.useWard,
+    }),
+
+  buyPavilionItem: (params: {
+    itemId: string;
+    title: string;
+    effectiveDate: string;
+    periodWeek: string;
+    defaultCost: number;
+    minContribution: number;
+    dailyLimit: number | null;
+    weeklyLimit: number | null;
+    maxHeld: number | null;
+    sameDayUnique: boolean;
+    oneTimeUnlock: boolean;
+    idemKey: string;
+    route: string;
+    paramsHash: string;
+  }) =>
+    callRpc<RpcStatusBody>('rpc_buy_pavilion_item', {
+      p_item_id: params.itemId,
+      p_title: params.title,
+      p_effective_date: params.effectiveDate,
+      p_period_week: params.periodWeek,
+      p_default_cost: params.defaultCost,
+      p_min_contribution: params.minContribution,
+      p_daily_limit: params.dailyLimit,
+      p_weekly_limit: params.weeklyLimit,
+      p_max_held: params.maxHeld,
+      p_same_day_unique: params.sameDayUnique,
+      p_one_time_unlock: params.oneTimeUnlock,
+      p_idem_key: params.idemKey,
+      p_route: params.route,
+      p_params_hash: params.paramsHash,
     }),
 
   recordManualEntry: (params: {
@@ -273,6 +363,9 @@ export const dbRpc = {
       p_route: params.route,
       p_params_hash: params.paramsHash,
     }),
+
+  setDaoTitle: (title: string | null) =>
+    callRpc<RpcStatusBody>('rpc_set_dao_title', { p_title: title }),
 
   exportBackup: () => callRpc<Record<string, unknown>>('rpc_export_backup'),
 

@@ -8,13 +8,24 @@ import { useCultivation } from '@/client/store/cultivation-provider';
 import type { LedgerFeedItem } from '@/client/types/bootstrap';
 import { formatHmsDuration, formatNumber, formatSignedDelta } from '@/domain/i18n/ar';
 
-type LedgerFilterKey = 'all' | 'toggl' | 'timestripe' | 'mohasba' | 'manual' | 'spend' | 'audit';
+type LedgerFilterKey =
+  | 'all'
+  | 'toggl'
+  | 'timestripe'
+  | 'mohasba'
+  | 'sect'
+  | 'tribulation'
+  | 'manual'
+  | 'spend'
+  | 'audit';
 
 const FILTERS: Array<{ id: LedgerFilterKey; label: string }> = [
   { id: 'all', label: 'الكل' },
   { id: 'toggl', label: 'خلوات Toggl' },
   { id: 'timestripe', label: 'Timestripe' },
   { id: 'mohasba', label: 'محاسبة' },
+  { id: 'sect', label: 'الطائفة' },
+  { id: 'tribulation', label: 'المحنة' },
   { id: 'manual', label: 'يدوي' },
   { id: 'spend', label: 'الإنفاق والفتح' },
   { id: 'audit', label: 'سجل التدقيق' },
@@ -25,6 +36,8 @@ const SOURCE_LABELS: Record<string, string> = {
   quarantine: 'الحجر الصحي',
   timestripe: 'Timestripe',
   mohasba: 'محاسبة',
+  sect: 'الطائفة',
+  tribulation: 'محنة التقصير',
   manual: 'يدوي',
   shop: 'المتجر',
   novel_gate: 'بوابة الرواية',

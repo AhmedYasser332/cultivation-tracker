@@ -1,4 +1,4 @@
-import { formatIsoDateInTimezone } from '@/domain/dao-heart';
+import { addDaysIso, formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { filterLookbackCandidateBlocks } from '@/domain/reconciliation';
 import {
   getProjectWeight,
@@ -65,6 +65,10 @@ export async function resolveQuarantineItem(params: {
   }
   const qItem = qRes.data;
 
+  const latestCfg = versions[0]!.config_json;
+  const tz = latestCfg.account.iana_timezone || 'Africa/Cairo';
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+
   // Dismiss requires no block reconciliation or Toggl lock
   if (action === 'dismiss') {
     return dbRpc.resolveQuarantine({
@@ -81,6 +85,7 @@ export async function resolveQuarantineItem(params: {
       idemKey: params.idemKey,
       route: params.route,
       paramsHash,
+      todayIso,
     });
   }
 
@@ -96,8 +101,6 @@ export async function resolveQuarantineItem(params: {
     };
   }
 
-  const latestCfg = versions[0]!.config_json;
-  const tz = latestCfg.account.iana_timezone || 'Africa/Cairo';
   const startAtMs = Date.parse(qItem.start_at);
   const effStopMs =
     action === 'cap' ? startAtMs + cappedSec! * 1000 : Date.parse(qItem.raw_stop_at);
@@ -157,6 +160,7 @@ export async function resolveQuarantineItem(params: {
       idemKey: params.idemKey,
       route: params.route,
       paramsHash,
+      todayIso: formatIsoDateInTimezone(Date.now(), activeTz),
     });
   };
 
@@ -319,7 +323,21 @@ export async function resolveQuarantineItem(params: {
       });
     }
 
-    const scored = stitchAndScoreSeclusion(eligibleEntries, freshVersions);
+    const freshTodayIso = formatIsoDateInTimezone(Date.now(), freshTz);
+    const freshReconcileFromDate = formatIsoDateInTimezone(freshReconcileFromMs, freshTz);
+    const { data: sandglassRows } = await db
+      .from('pavilion_purchases')
+      .select('effective_date')
+      .eq('item_id', 'extended_sandglass')
+      .gte('effective_date', addDaysIso(freshReconcileFromDate, -1));
+    const extendedGraceDates = new Set<string>(
+      (sandglassRows ?? []).map((r) => String(r.effective_date))
+    );
+
+    const scored = stitchAndScoreSeclusion(eligibleEntries, freshVersions, {
+      extendedGraceDates,
+      ianaTimezone: freshTz,
+    });
     const filtered = filterLookbackCandidateBlocks(scored, freshReconcileFromMs, existingMutableBlocks);
 
     const candidateBlocks = filtered.map((b) => ({
@@ -350,6 +368,7 @@ export async function resolveQuarantineItem(params: {
       idemKey: params.idemKey,
       route: params.route,
       paramsHash,
+      todayIso: freshTodayIso,
     });
   } finally {
     await dbRpc.releaseSyncLock('sync:toggl', lockOwnerId).catch(() => undefined);

@@ -325,6 +325,48 @@ export function computeDaoHeartBonusPct(
   return Math.round(raw * 100) / 100;
 }
 
+export interface EffectiveDaoHeartSnapshot {
+  rawScorePct: number;
+  activeDebuff: number;
+  activeIncense: number;
+  effectiveScorePct: number;
+  effectiveBonusPct: number;
+}
+
+/**
+ * Pure non-destructive Dao Heart modifier overlay:
+ * Applies temporary 1-day Tribulation debuff and Heart-Calming Incense bonus strictly for `todayIso`.
+ */
+export function applyDaoHeartModifiers(params: {
+  rawScorePct: number;
+  todayIso: string;
+  tribulationDebuff: number;
+  tribulationDate: string | null;
+  incenseBonus: number;
+  incenseDate: string | null;
+  floorPct: number;
+  maxBonusPct: number;
+}): EffectiveDaoHeartSnapshot {
+  const rawScorePct = Number.isFinite(params.rawScorePct) ? Math.max(0, Math.min(100, params.rawScorePct)) : 0;
+  const activeDebuff =
+    params.tribulationDate === params.todayIso && Number.isFinite(params.tribulationDebuff)
+      ? Math.max(0, Math.min(30, params.tribulationDebuff))
+      : 0;
+  const activeIncense =
+    params.incenseDate === params.todayIso && Number.isFinite(params.incenseBonus)
+      ? Math.max(0, Math.min(20, params.incenseBonus))
+      : 0;
+  const effectiveScorePct = Math.round(Math.max(0, Math.min(100, rawScorePct - activeDebuff + activeIncense)) * 100) / 100;
+  const effectiveBonusPct = computeDaoHeartBonusPct(effectiveScorePct, params.floorPct, params.maxBonusPct);
+  return {
+    rawScorePct,
+    activeDebuff,
+    activeIncense,
+    effectiveScorePct,
+    effectiveBonusPct,
+  };
+}
+
 /**
  * Computes Dao Heart score strictly over the 7 completed Mohasba logical days
  * immediately prior to Mohasba's current logical date (never grading the active day).

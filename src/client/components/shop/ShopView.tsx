@@ -11,6 +11,7 @@ import {
   IconUnlock,
 } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
+import { PavilionShopSection } from '@/client/components/shop/PavilionShopSection';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { CustomRewardRow } from '@/client/types/bootstrap';
 import { formatNumber } from '@/domain/i18n/ar';
@@ -217,6 +218,9 @@ export function ShopView() {
           </div>
         </div>
       ) : null}
+
+      {/* Cultivation Pavilion RPG Shop (10 Items) */}
+      <PavilionShopSection />
 
       {/* Novel Chapter Packs */}
       <section className="space-y-4">

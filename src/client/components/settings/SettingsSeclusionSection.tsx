@@ -14,21 +14,17 @@ interface Props {
 
 function describeBracketAr(b: SeclusionBracket): { label: string; range: string } {
   const { start_min: start, end_min: end } = b;
-  if (start === 0 && end === 30) {
-    return { label: 'أول 30 دقيقة · إحماء', range: '0–30 د' };
-  }
-  if (start === 30 && end === 60) {
-    return { label: 'النصف ساعة الثانية · دخول في التركيز', range: '30–60 د' };
-  }
-  if (start === 60 && end === 120) {
-    return { label: 'الساعة الثانية · تركيز عميق', range: '1–2 س' };
-  }
-  if (start === 120 && end === 180) {
-    return { label: 'الساعة الثالثة · خلوة قوية', range: '2–3 س' };
-  }
-  if (start === 180 && end === 240) {
-    return { label: 'الساعة الرابعة · ذروة الخلوة', range: '3–4 س' };
-  }
+  if (start === 0 && end === 30) return { label: 'أول 30 دقيقة · إحماء', range: '0–30 د' };
+  if (start === 30 && end === 60) return { label: 'النصف ساعة الثانية · دخول التركيز', range: '30–60 د' };
+  if (start === 60 && end === 90) return { label: 'ساعة إلى ساعة ونصف · ترسيخ', range: '1–1.5 س' };
+  if (start === 90 && end === 120) return { label: 'ساعة ونصف إلى ساعتين · عمق أول', range: '1.5–2 س' };
+  if (start === 120 && end === 150) return { label: 'ساعتان إلى ساعتين ونصف · ثبات قوي', range: '2–2.5 س' };
+  if (start === 150 && end === 180) return { label: 'ساعتان ونصف إلى 3 ساعات · خلوة راسخة', range: '2.5–3 س' };
+  if (start === 180 && end === 210) return { label: '3 إلى 3.5 ساعات · تدفّق عالٍ', range: '3–3.5 س' };
+  if (start === 210 && end === 240) return { label: '3.5 إلى 4 ساعات · ذروة الخلوة', range: '3.5–4 س' };
+  if (start === 60 && end === 120) return { label: 'الساعة الثانية · تركيز عميق', range: '1–2 س' };
+  if (start === 120 && end === 180) return { label: 'الساعة الثالثة · خلوة قوية', range: '2–3 س' };
+  if (start === 180 && end === 240) return { label: 'الساعة الرابعة · ذروة الخلوة', range: '3–4 س' };
   if (end === null) {
     const hrs = Math.round((start / 60) * 10) / 10;
     return { label: `بعد ${hrs} ساعات · تهدئة للراحة`, range: `+${hrs} س` };

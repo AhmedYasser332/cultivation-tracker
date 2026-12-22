@@ -1,5 +1,7 @@
+import { formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { BreakthroughRequestSchema } from '@/domain/validation';
 import { dbRpc } from '@/server/db/rpc';
+import { getLatestSettingsVersion } from '@/server/services/settings-service';
 
 export async function attemptBreakthrough(
   rawBody: unknown
@@ -9,5 +11,9 @@ export async function attemptBreakthrough(
     return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
   }
 
-  return dbRpc.breakthrough(parsed.data.expectedRank, parsed.data.claimAll);
+  const latest = await getLatestSettingsVersion();
+  const tz = latest.config_json.account.iana_timezone || 'Africa/Cairo';
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+
+  return dbRpc.breakthrough(parsed.data.expectedRank, parsed.data.claimAll, todayIso);
 }

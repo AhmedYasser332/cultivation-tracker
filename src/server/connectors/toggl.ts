@@ -504,7 +504,21 @@ export async function executeTogglSync(
     });
   }
 
-  const scored = stitchAndScoreSeclusion(eligibleEntries, versions);
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+  const reconcileFromDate = formatIsoDateInTimezone(reconcileFromMs, tz);
+  const { data: sandglassRows } = await db
+    .from('pavilion_purchases')
+    .select('effective_date')
+    .eq('item_id', 'extended_sandglass')
+    .gte('effective_date', addDaysIso(reconcileFromDate, -1));
+  const extendedGraceDates = new Set<string>(
+    (sandglassRows ?? []).map((r) => String(r.effective_date))
+  );
+
+  const scored = stitchAndScoreSeclusion(eligibleEntries, versions, {
+    extendedGraceDates,
+    ianaTimezone: tz,
+  });
   const filtered = filterLookbackCandidateBlocks(scored, reconcileFromMs, existingMutableBlocks);
 
   const candidateBlocksPayload = filtered.map((b) => {
@@ -557,6 +571,7 @@ export async function executeTogglSync(
     rawEntriesCache: rawCachePayload,
     activeEntryJson,
     candidateBlocks: candidateBlocksPayload,
+    todayIso,
   });
 
   if (rpcRes.status !== 200) {

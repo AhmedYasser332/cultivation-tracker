@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>محراب الصقل — عدّاد الخلوة</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <div>
+          <div class="brand">محراب الصقل</div>
+          <div id="status-sub" class="sub">في انتظار مؤقت Toggl...</div>
+        </div>
+        <div id="timer-display" class="timer" dir="ltr">00:00:00</div>
+      </header>
+
+      <div id="auth-banner" class="banner hidden">
+        <span>سجّل الدخول في بوابة الصقل لمزامنة شرائحك ومشاريعك</span>
+        <a id="open-site-link" href="https://cult.medolingo.me" target="_blank" rel="noopener noreferrer">فتح الموقع</a>
+      </div>
+
+      <section id="checkpoints" class="grid" aria-label="محطات الـ 30 دقيقة"></section>
+
+      <div id="prompt-box" class="prompt">افتح track.toggl.com وابدأ مؤقت التركيز</div>
+
+      <div class="meta-row">
+        <span id="mult-display">المضاعف: ×0.70</span>
+        <span id="est-display" dir="ltr">+0 Qi · +0 حجر</span>
+      </div>
+
+      <section class="prefs">
+        <label class="toggle">
+          <input id="pref-pre" type="checkbox" />
+          <span>تنبيه قبل المحطة بـ 10 دقائق</span>
+        </label>
+        <label class="toggle">
+          <input id="pref-hit" type="checkbox" />
+          <span>تنبيه عند بلوغ كل محطة 30 دقيقة</span>
+        </label>
+        <div class="url-row">
+          <input id="pref-url" type="url" dir="ltr" placeholder="https://cult.medolingo.me" />
+          <button id="btn-sync" type="button" class="btn primary">تحديث</button>
+        </div>
+        <div class="actions">
+          <button id="btn-reset-stitch" type="button" class="btn">تصفير الدمج</button>
+          <span id="grace-info" class="sub">سماح الراحة: 7د</span>
+        </div>
+      </section>
+    </main>
+    <script src="../shared/seclusion-math.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

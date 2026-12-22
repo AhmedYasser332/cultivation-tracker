@@ -1,4 +1,4 @@
-import { DEFAULT_MOHASBA_ACTION_RULE, DEFAULT_TOGGL_PROJECT_WEIGHT } from './defaults';
+import { DEFAULT_MOHASBA_ACTION_RULE, DEFAULT_SECT_CONFIG, DEFAULT_TOGGL_PROJECT_WEIGHT } from './defaults';
 import { evaluateBracketIntegral } from './seclusion';
 import type {
   MohasbaActionRule,
@@ -379,6 +379,35 @@ export function classifySettingsDiff(
       appliedImmediately.push(key);
       cancelledPendingKeys.push(key);
     }
+  }
+
+  // 7. Sect mission Spirit Stone rewards (guarded under 24h Cooling-Off when gate_initialized)
+  const oldSect = oldCfg.sect ?? DEFAULT_SECT_CONFIG;
+  const newSect = proposedCfg.sect ?? DEFAULT_SECT_CONFIG;
+  if (newSect.daily_stones_reward > oldSect.daily_stones_reward) {
+    immediateConfig.sect.daily_stones_reward = oldSect.daily_stones_reward;
+    queueLeaf(
+      'sect.daily_stones_reward',
+      newSect.daily_stones_reward,
+      oldSect.daily_stones_reward,
+      'raise_sect_daily_stones_reward'
+    );
+  } else if (newSect.daily_stones_reward < oldSect.daily_stones_reward) {
+    appliedImmediately.push('sect.daily_stones_reward');
+    cancelledPendingKeys.push('sect.daily_stones_reward');
+  }
+
+  if (newSect.weekly_stones_reward > oldSect.weekly_stones_reward) {
+    immediateConfig.sect.weekly_stones_reward = oldSect.weekly_stones_reward;
+    queueLeaf(
+      'sect.weekly_stones_reward',
+      newSect.weekly_stones_reward,
+      oldSect.weekly_stones_reward,
+      'raise_sect_weekly_stones_reward'
+    );
+  } else if (newSect.weekly_stones_reward < oldSect.weekly_stones_reward) {
+    appliedImmediately.push('sect.weekly_stones_reward');
+    cancelledPendingKeys.push('sect.weekly_stones_reward');
   }
 
   return {

@@ -1,6 +1,8 @@
 import { classifySettingsDiff } from '@/domain/cooling-off';
-import { addDaysIso, formatIsoDateInTimezone } from '@/domain/dao-heart';
+import { addDaysIso, applyDaoHeartModifiers, formatIsoDateInTimezone, getIsoDayOfWeek } from '@/domain/dao-heart';
+import { buildJourneyHeatmap, evaluateStaminaBadges } from '@/domain/gamification';
 import { computeBundleOffers } from '@/domain/i18n/ar';
+import { evaluatePavilionCatalog, normalizeActiveEffects } from '@/domain/pavilion';
 import { computeRealmProgress, validateRealmsList } from '@/domain/realms';
 import type {
   AccountStateRow,
@@ -9,11 +11,12 @@ import type {
   SettingsConfig,
   SettingsVersionRow,
 } from '@/domain/types';
-import { SaveSettingsRequestSchema } from '@/domain/validation';
+import { SaveSettingsRequestSchema, SettingsConfigSchema } from '@/domain/validation';
 import { getEnv } from '@/server/config/env';
 import { dbRpc } from '@/server/db/rpc';
 import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { validateSafeExternalUrl } from '@/server/security/crypto';
+import { evaluateSectSnapshotFromData } from '@/server/services/sect-service';
 
 export async function promoteDuePendingIfNeeded(): Promise<void> {
   const db = getSupabaseAdmin();
@@ -40,7 +43,11 @@ export async function getLatestSettingsVersion(): Promise<SettingsVersionRow> {
   if (error || !data) {
     throw new Error(`Failed to load latest settings_versions: ${error?.message ?? 'missing'}`);
   }
-  return data as SettingsVersionRow;
+  const row = data as SettingsVersionRow;
+  const parsedCfg = SettingsConfigSchema.safeParse(row.config_json);
+  return parsedCfg.success
+    ? { ...row, config_json: parsedCfg.data as SettingsConfig }
+    : row;
 }
 
 export async function saveSettingsWithCoolingOff(
@@ -180,15 +187,29 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
   const realms = (realmsRes.data ?? []) as RealmDefinition[];
   const tz = settings.account.iana_timezone || 'Africa/Cairo';
   const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+  const yesterdayIso = addDaysIso(todayIso, -1);
   const sevenDaysAgoIso = addDaysIso(todayIso, -6);
+  const days120AgoIso = addDaysIso(todayIso, -119);
+  const days14AgoIso = addDaysIso(todayIso, -14);
 
-  const [blocksRes, manualTodayRes, allActiveBlocksRes, unlockedRows] = await Promise.all([
+  const [
+    blocks120Res,
+    manualTodayRes,
+    allActiveBlocksRes,
+    unlockedRows,
+    sectClaimsRes,
+    chronicleRes,
+    tribulationsRes,
+    pavilionPurchasesRes,
+    pendingQuarantineRowsRes,
+  ] = await Promise.all([
     db
       .from('seclusion_blocks')
       .select('*')
       .eq('is_active', true)
-      .gte('effective_date', sevenDaysAgoIso)
-      .order('start_at', { ascending: false }),
+      .gte('effective_date', days120AgoIso)
+      .order('start_at', { ascending: false })
+      .limit(5000),
     db
       .from('ledger_entries')
       .select('stone_delta')
@@ -206,10 +227,48 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
       orderColumn: 'chapter_id',
       filters: { novel_slug: settings.novel_gate.novel_slug },
     }),
+    db.from('sect_mission_claims').select('claim_key, claimed_at').order('claimed_at', { ascending: false }).limit(500),
+    db.from('breakthrough_chronicle').select('*').order('reached_at', { ascending: false }).limit(50),
+    db.from('tribulation_evaluations').select('*').gte('eval_date', days120AgoIso).order('eval_date', { ascending: false }),
+    db.from('pavilion_purchases').select('item_id, effective_date, period_week, cost_stones, purchased_at').gte('effective_date', days14AgoIso).order('purchased_at', { ascending: false }),
+    db.from('toggl_quarantine').select('toggl_entry_id, start_at').eq('status', 'pending'),
   ]);
 
-  const last7dBlocks = blocksRes.data ?? [];
-  const todayBlocks = last7dBlocks.filter((b) => b.effective_date === todayIso);
+  for (const [name, res] of [
+    ['seclusion_blocks_120d', blocks120Res],
+    ['manual_today', manualTodayRes],
+    ['seclusion_blocks_pb', allActiveBlocksRes],
+    ['sect_mission_claims', sectClaimsRes],
+    ['breakthrough_chronicle', chronicleRes],
+    ['tribulation_evaluations', tribulationsRes],
+    ['pavilion_purchases', pavilionPurchasesRes],
+    ['pending_quarantine_rows', pendingQuarantineRowsRes],
+  ] as const) {
+    if (res.error) throw new Error(`Bootstrap query ${name} failed: ${res.error.message}`);
+  }
+
+  const blocks120d = blocks120Res.data ?? [];
+  const last7dBlocks = blocks120d.filter((b) => String(b.effective_date) >= sevenDaysAgoIso);
+  const todayBlocks = last7dBlocks.filter((b) => String(b.effective_date) === todayIso);
+
+  const todayEntryIds = Array.from(
+    new Set(
+      todayBlocks.flatMap((b) =>
+        Array.isArray(b.constituent_entry_ids) ? (b.constituent_entry_ids as unknown[]).map(Number) : []
+      )
+    )
+  );
+  const todayEntryProjectMap = new Map<number, number | null>();
+  if (todayEntryIds.length > 0) {
+    const { data: rawTodayRows, error: rawTodayErr } = await db
+      .from('toggl_raw_entries_cache')
+      .select('toggl_entry_id, project_id')
+      .in('toggl_entry_id', todayEntryIds);
+    if (rawTodayErr) throw new Error(`Bootstrap raw entries query failed: ${rawTodayErr.message}`);
+    for (const r of rawTodayRows ?? []) {
+      todayEntryProjectMap.set(Number(r.toggl_entry_id), r.project_id === null ? null : Number(r.project_id));
+    }
+  }
 
   const verifiedTogglPbSec = allActiveBlocksRes.data?.[0]?.active_seconds ?? 0;
   const [{ data: manualFocusRows, error: mfErr }, { data: voidedManualRows, error: vmErr }] =
@@ -278,11 +337,110 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     settings.progression.realm_pacing_scale
   );
 
+  const effectiveDaoHeart = applyDaoHeartModifiers({
+    rawScorePct: Number(accountState.dao_heart_score ?? 0),
+    todayIso,
+    tribulationDebuff: Number(accountState.dao_heart_tribulation_debuff ?? 0),
+    tribulationDate: accountState.dao_heart_tribulation_date ?? null,
+    incenseBonus: Number(accountState.dao_heart_incense_bonus ?? 0),
+    incenseDate: accountState.dao_heart_incense_date ?? null,
+    floorPct: settings.mohasba.dao_heart_floor,
+    maxBonusPct: settings.mohasba.max_dao_heart_bonus_pct,
+  });
+
+  const activeEffects = normalizeActiveEffects(accountState.active_effects_json);
+  const recentPurchases = (pavilionPurchasesRes.data ?? []).map((p) => ({
+    item_id: String(p.item_id),
+    effective_date: String(p.effective_date),
+    period_week: String(p.period_week),
+  }));
+
+  const hasLeaveTalismanToday = recentPurchases.some(
+    (p) => p.item_id === 'seclusion_leave_talisman' && p.effective_date === todayIso
+  );
+  const hasExtendedSandglassToday = recentPurchases.some(
+    (p) => p.item_id === 'extended_sandglass' && p.effective_date === todayIso
+  );
+  const hasBountyScrollToday = recentPurchases.some(
+    (p) => p.item_id === 'sect_bounty_scroll' && p.effective_date === todayIso
+  );
+
+  const claimedKeys = new Set((sectClaimsRes.data ?? []).map((c) => String(c.claim_key)));
+  const sectSnapshot = await evaluateSectSnapshotFromData({
+    todayIso,
+    accountState,
+    settings,
+    blocks: blocks120d.map((b) => ({
+      effective_date: String(b.effective_date),
+      active_seconds: Number(b.active_seconds ?? 0),
+      constituent_entry_ids: Array.isArray(b.constituent_entry_ids)
+        ? (b.constituent_entry_ids as unknown[]).map(Number)
+        : [],
+    })),
+    todayEntryProjectMap,
+    verifiedPbSeconds: verifiedTogglPbSec,
+    claimedKeys,
+    totalClaims: claimedKeys.size,
+    bountyScrollActiveToday: hasBountyScrollToday,
+  });
+
+  const pavilionCatalog = evaluatePavilionCatalog({
+    todayIso,
+    pavilionConfig: settings.pavilion,
+    sectContribution: Number(accountState.sect_contribution ?? 0),
+    stoneBalance: Number(accountState.stone_balance ?? 0),
+    activeEffects,
+    recentPurchases,
+    effectiveDaoHeartScore: effectiveDaoHeart.effectiveScorePct,
+    activeTribulationDebuff: effectiveDaoHeart.activeDebuff,
+  });
+
+  const chronicleRows = chronicleRes.data ?? [];
+  const tribulationRows = tribulationsRes.data ?? [];
+  const breakthroughDates = new Set<string>(
+    chronicleRows.map((c) => formatIsoDateInTimezone(Date.parse(String(c.reached_at)), tz))
+  );
+  const penalizedDates = new Set<string>(
+    tribulationRows.filter((t) => t.status === 'penalized').map((t) => String(t.eval_date))
+  );
+
+  const journeyHeatmap = buildJourneyHeatmap({
+    todayIso,
+    daysCount: 120,
+    blocks: blocks120d.map((b) => ({
+      effective_date: String(b.effective_date),
+      active_seconds: Number(b.active_seconds ?? 0),
+    })),
+    breakthroughDates,
+    penalizedDates,
+  });
+
+  const staminaBadges = evaluateStaminaBadges({
+    verifiedPbSeconds: verifiedTogglPbSec,
+    currentRealmRank: accountState.current_realm_rank,
+    effectiveDaoHeartScore: effectiveDaoHeart.effectiveScorePct,
+    totalSectClaims: claimedKeys.size,
+  });
+
+  const todayActiveSeconds = todayBlocks.reduce((sum, b) => sum + Number(b.active_seconds ?? 0), 0);
+  const isRestDayToday = settings.tribulation.rest_days.includes(getIsoDayOfWeek(todayIso));
+  const pausedYesterdayByQuarantine = (pendingQuarantineRowsRes.data ?? []).some((q) => {
+    const ms = Date.parse(String(q.start_at));
+    return Number.isFinite(ms) && formatIsoDateInTimezone(ms, tz) === yesterdayIso;
+  });
+
   return {
     serverNow: new Date().toISOString(),
     authRequired: getEnv().AUTH_REQUIRED,
     todayIso,
     accountState,
+    effectiveDaoHeart,
+    activeEffects,
+    todayPavilionFlags: {
+      hasLeaveTalismanToday,
+      hasExtendedSandglassToday,
+      hasBountyScrollToday,
+    },
     realmProgress,
     settings,
     settingsVersion: latestSettings.version_num,
@@ -297,6 +455,22 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     },
     activeSeclusion: accountState.toggl_active_entry_json,
     pendingQuarantineCount: quarantineCountRes.count ?? 0,
+    sectSnapshot,
+    pavilionCatalog,
+    journeyHeatmap,
+    staminaBadges,
+    breakthroughChronicle: chronicleRows,
+    tribulationStatus: {
+      enabled: settings.tribulation.enabled,
+      dailyMinMinutes: settings.tribulation.daily_min_minutes,
+      todayActiveSeconds,
+      isRestDayToday,
+      hasLeaveTalismanToday,
+      innerDemonWardActive: activeEffects.inner_demon_ward_active,
+      pausedYesterdayByQuarantine,
+      yesterdayEvaluation: tribulationRows.find((t) => String(t.eval_date) === yesterdayIso) ?? null,
+      recentEvaluations: tribulationRows.slice(0, 7),
+    },
     novelGateQuickState: {
       novelSlug: settings.novel_gate.novel_slug,
       grandfatheredUntil: settings.novel_gate.grandfathered_until_chapter,

@@ -1,5 +1,6 @@
 import type {
   AccountStateRow,
+  ActiveEffectsState,
   ActiveSeclusionSnapshot,
   BundleOffer,
   ConnectorSource,
@@ -10,10 +11,15 @@ import type {
   RealmDefinition,
   SettingsConfig,
   SyncRunStatus,
+  TribulationEvalStatus,
 } from '@/domain/types';
+import type { EffectiveDaoHeartSnapshot } from '@/domain/dao-heart';
+import type { JourneyHeatmapDay, StaminaBadgeStatus } from '@/domain/gamification';
+import type { PavilionItemStatus } from '@/domain/pavilion';
 import type { RealmProgressSnapshot } from '@/domain/realms';
+import type { SectMissionEvaluation, SectRankProgress } from '@/domain/sect';
 
-export type AppTab = 'sanctum' | 'shop' | 'ledger' | 'settings';
+export type AppTab = 'sanctum' | 'sect' | 'shop' | 'ledger' | 'settings';
 export type AtlasState = 'expanded' | 'collapsed' | 'hidden';
 export type NavPosition = 'bottom' | 'top';
 
@@ -27,11 +33,60 @@ export interface SeclusionBlockRow {
   active_seconds: number;
   excluded_gap_seconds: number;
   constituent_entry_ids: number[];
-  base_qi: number;
-  target_stones: number;
+  dao_heart_bonus_pct?: number;
+  qi_multiplier?: number;
+  net_qi: number;
+  net_stones: number;
   is_frozen: boolean;
   is_active: boolean;
   updated_at: string;
+}
+
+export interface BreakthroughChronicleRow {
+  id: number;
+  from_rank: number;
+  to_rank: number;
+  realm_name_ar: string;
+  realm_name_en: string;
+  tier: string;
+  cumulative_qi_at: number;
+  dao_heart_at: number;
+  longest_block_sec_at: number;
+  days_since_prev: number | null;
+  reached_at: string;
+}
+
+export interface TribulationEvaluationRow {
+  eval_date: string;
+  status: TribulationEvalStatus;
+  required_minutes: number;
+  actual_minutes: number;
+  shortfall_ratio: number;
+  ward_applied: boolean;
+  qi_penalty: number;
+  stone_penalty: number;
+  dao_heart_debuff: number;
+  evaluated_at: string;
+}
+
+export interface SectSnapshot {
+  sectName: string;
+  rank: SectRankProgress;
+  missions: SectMissionEvaluation[];
+  claimableCount: number;
+  totalClaims: number;
+}
+
+export interface TribulationBootstrapStatus {
+  enabled: boolean;
+  dailyMinMinutes: number;
+  todayActiveSeconds: number;
+  isRestDayToday: boolean;
+  hasLeaveTalismanToday: boolean;
+  innerDemonWardActive: boolean;
+  pausedYesterdayByQuarantine: boolean;
+  yesterdayEvaluation: TribulationEvaluationRow | null;
+  recentEvaluations: TribulationEvaluationRow[];
 }
 
 export interface SyncRunRow {
@@ -153,6 +208,13 @@ export interface BootstrapSnapshot {
   authRequired?: boolean;
   todayIso: string;
   accountState: AccountStateRow;
+  effectiveDaoHeart?: EffectiveDaoHeartSnapshot;
+  activeEffects?: ActiveEffectsState;
+  todayPavilionFlags?: {
+    hasLeaveTalismanToday: boolean;
+    hasExtendedSandglassToday: boolean;
+    hasBountyScrollToday: boolean;
+  };
   realmProgress: RealmProgressSnapshot;
   settings: SettingsConfig;
   settingsVersion: number;
@@ -167,6 +229,12 @@ export interface BootstrapSnapshot {
   };
   activeSeclusion: ActiveSeclusionSnapshot | null;
   pendingQuarantineCount: number;
+  sectSnapshot?: SectSnapshot;
+  pavilionCatalog?: PavilionItemStatus[];
+  journeyHeatmap?: JourneyHeatmapDay[];
+  staminaBadges?: StaminaBadgeStatus[];
+  breakthroughChronicle?: BreakthroughChronicleRow[];
+  tribulationStatus?: TribulationBootstrapStatus;
   novelGateQuickState: {
     novelSlug: string;
     grandfatheredUntil: number;

@@ -2,6 +2,7 @@ import {
   addDaysIso,
   buildMohasbaActionNameMap,
   computeDaoHeart,
+  formatIsoDateInTimezone,
   resolveMohasbaLogicalDate,
   type MohasbaActionLike,
   type MohasbaDailyLogLike,
@@ -274,6 +275,7 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
     settingsVersions: versions,
   });
 
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
   const rpcRes = await dbRpc.applyMohasbaSync({
     lockOwnerId,
     daoHeartScore: dh.scorePct,
@@ -282,6 +284,7 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
     catalogActions: actions,
     catalogSettings: mohasbaSettings,
     stateOps: ops,
+    todayIso,
   });
 
   if (rpcRes.status !== 200) {
@@ -300,7 +303,7 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
     fetchedCount: dailyLogs.length,
     qiDelta: Number(rpcRes.body.qiDelta ?? 0),
     stoneDelta: Number(rpcRes.body.stoneDelta ?? 0),
-    daoHeartScore: dh.scorePct,
-    daoHeartBonusPct: dh.bonusPct,
+    daoHeartScore: Number(rpcRes.body.effectiveDaoHeartScore ?? dh.scorePct),
+    daoHeartBonusPct: Number(rpcRes.body.effectiveDaoHeartBonusPct ?? dh.bonusPct),
   };
 }

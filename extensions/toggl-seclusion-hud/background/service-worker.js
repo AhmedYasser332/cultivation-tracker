@@ -1,0 +1,332 @@
+import '../shared/seclusion-math.js';
+
+const MATH = globalThis.SeclusionHudMath;
+const DEFAULT_SERVER_URL = 'https://cult.medolingo.me';
+
+const DEFAULT_PREFS = {
+  serverUrl: DEFAULT_SERVER_URL,
+  notifyPreMilestone: true,
+  notifyMilestoneReached: true,
+};
+
+async function loadState() {
+  const res = await chrome.storage.local.get([
+    'prefs',
+    'hudConfig',
+    'authNeeded',
+    'activeTimer',
+    'lastStopped',
+    'notifiedKeys',
+  ]);
+  return {
+    prefs: { ...DEFAULT_PREFS, ...(res.prefs || {}) },
+    hudConfig: res.hudConfig || null,
+    authNeeded: Boolean(res.authNeeded),
+    activeTimer: res.activeTimer || null,
+    lastStopped: res.lastStopped || null,
+    notifiedKeys: Array.isArray(res.notifiedKeys) ? res.notifiedKeys : [],
+  };
+}
+
+async function refreshHudConfig() {
+  const { prefs } = await loadState();
+  const baseUrl = String(prefs.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${baseUrl}/api/hud/config`, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (res.status === 401 || res.status === 403) {
+      await chrome.storage.local.set({ authNeeded: true });
+      return { ok: false, authNeeded: true };
+    }
+    if (!res.ok) return { ok: false, status: res.status };
+    const cfg = await res.json();
+    await chrome.storage.local.set({
+      hudConfig: cfg,
+      authNeeded: false,
+      configSyncedAt: Date.now(),
+    });
+    broadcastConfigToTogglTabs(cfg);
+    return { ok: true, config: cfg };
+  } catch {
+    return { ok: false, offline: true };
+  }
+}
+
+async function broadcastConfigToTogglTabs(config) {
+  try {
+    const tabs = await chrome.tabs.query({ url: 'https://track.toggl.com/*' });
+    for (const tab of tabs) {
+      if (tab.id !== undefined) {
+        chrome.tabs.sendMessage(tab.id, { type: 'HUD_CONFIG_UPDATED', config }).catch(() => {});
+      }
+    }
+  } catch {
+    // ignore if no matching tabs
+  }
+}
+
+async function updateBadgeAndNotifications() {
+  const state = await loadState();
+  const timer = state.activeTimer;
+  const nowMs = Date.now();
+
+  if (!timer || !timer.running || !timer.effectiveStartMs) {
+    await chrome.action.setBadgeText({ text: '' });
+    return;
+  }
+
+  // Expire stale timer if Toggl tab was closed or inactive > 2 minutes
+  if (timer.updatedAtMs && nowMs - timer.updatedAtMs > 120_000) {
+    await chrome.storage.local.set({ activeTimer: null });
+    await chrome.action.setBadgeText({ text: '' });
+    return;
+  }
+
+  const elapsedSeconds = Math.max(0, Math.floor((nowMs - timer.effectiveStartMs) / 1000));
+  const cfg = state.hudConfig || {};
+  const progress = MATH.computeHudProgress({
+    elapsedSeconds,
+    qiBrackets: cfg.qi_brackets,
+    stoneBrackets: cfg.stone_brackets,
+    projectWeight: MATH.resolveProjectWeightByName(timer.projectName, cfg),
+    stoneWeightCap: cfg.stone_project_weight_cap,
+    daoHeartBonusPct: cfg.dao_heart_bonus_pct,
+    qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 ? 1.25 : 1.0,
+  });
+
+  const mins = Math.floor(elapsedSeconds / 60);
+  const badgeText = progress.isUrgentPush
+    ? `-${Math.ceil((progress.secondsToNextMilestone || 60) / 60)}m`
+    : mins >= 60
+      ? `${(mins / 60).toFixed(1)}h`
+      : `${mins}m`;
+
+  await chrome.action.setBadgeText({ text: badgeText });
+  await chrome.action.setBadgeBackgroundColor({
+    color: progress.isUrgentPush ? '#C9A24D' : '#1D7A63',
+  });
+
+  const sessionKey = String(timer.sessionKey || timer.effectiveStartMs);
+  const notified = new Set(state.notifiedKeys);
+  let changed = false;
+
+  if (state.prefs.notifyPreMilestone && progress.isUrgentPush && progress.nextMilestoneMin) {
+    const key = `${sessionKey}:pre:${progress.nextMilestoneMin}`;
+    if (!notified.has(key)) {
+      notified.add(key);
+      changed = true;
+      chrome.notifications.create(key, {
+        type: 'basic',
+        iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+        title: 'شدّ حيلك — اقتربت من القفزة!',
+        message: `متبقي أقل من 10 دقائق على محطة ${progress.nextMilestoneLabel} (مضاعف ×${(progress.nextQiMult || 1).toFixed(2)})`,
+      });
+    }
+  }
+
+  if (state.prefs.notifyMilestoneReached) {
+    for (let i = 0; i < MATH.CHECKPOINTS_MIN.length; i += 1) {
+      const cp = MATH.CHECKPOINTS_MIN[i];
+      if (elapsedSeconds >= cp * 60 && elapsedSeconds < cp * 60 + 180) {
+        const key = `${sessionKey}:hit:${cp}`;
+        if (!notified.has(key)) {
+          notified.add(key);
+          changed = true;
+          chrome.notifications.create(key, {
+            type: 'basic',
+            iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+            title: `مبارك! بلغت محطة ${MATH.CHECKPOINT_LABELS[i]}`,
+            message: `المضاعف الحالي ×${progress.currentQiMult.toFixed(2)} — واصل الخلوة بثبات.`,
+          });
+        }
+      }
+    }
+  }
+
+  if (changed) {
+    const trimmed = Array.from(notified).slice(-40);
+    await chrome.storage.local.set({ notifiedKeys: trimmed });
+  }
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
+  chrome.alarms.create('config-refresh', { periodInMinutes: 30 });
+  void refreshHudConfig();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
+  chrome.alarms.create('config-refresh', { periodInMinutes: 30 });
+  void refreshHudConfig();
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'config-refresh') {
+    void refreshHudConfig();
+  } else if (alarm.name === 'hud-tick') {
+    void updateBadgeAndNotifications();
+  }
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  (async () => {
+    if (!msg || typeof msg.type !== 'string') {
+      sendResponse({ ok: false });
+      return;
+    }
+
+    if (msg.type === 'GET_HUD_STATE') {
+      const state = await loadState();
+      sendResponse({ ok: true, ...state });
+      return;
+    }
+
+    if (msg.type === 'REFRESH_CONFIG') {
+      const res = await refreshHudConfig();
+      sendResponse(res);
+      return;
+    }
+
+    if (msg.type === 'RESET_STITCH') {
+      const state = await loadState();
+      const nextTimer = state.activeTimer
+        ? {
+            ...state.activeTimer,
+            carryoverSeconds: 0,
+            effectiveStartMs: Date.now() - (state.activeTimer.rawElapsedSeconds || 0) * 1000,
+          }
+        : null;
+      await chrome.storage.local.set({ lastStopped: null, activeTimer: nextTimer });
+      await updateBadgeAndNotifications();
+      sendResponse({ ok: true });
+      return;
+    }
+
+    if (msg.type === 'TIMER_HEARTBEAT') {
+      const state = await loadState();
+      const cfg = state.hudConfig || {};
+      const nowMs = Date.now();
+      const senderTabId = sender && sender.tab && typeof sender.tab.id === 'number' ? sender.tab.id : null;
+
+      if (msg.running) {
+        const rawElapsedSeconds = Math.max(0, Math.floor(msg.rawElapsedSeconds || 0));
+        const incomingRawStartMs = nowMs - rawElapsedSeconds * 1000;
+        const graceMin = cfg.micro_break_grace_minutes ?? 7;
+        const contextRule = cfg.context_rule || 'same_project';
+        const incomingProj = String(msg.projectName || '').trim();
+        let carryover = 0;
+        let sessionKey = String(nowMs);
+
+        if (state.activeTimer && state.activeTimer.running) {
+          const prevRawStartMs = state.activeTimer.rawStartMs || 0;
+          const switchedInPlace = prevRawStartMs > 0 && incomingRawStartMs - prevRawStartMs > 15_000;
+          if (switchedInPlace) {
+            const prevTotal = Math.max(
+              0,
+              Math.floor((incomingRawStartMs - state.activeTimer.effectiveStartMs) / 1000)
+            );
+            const syntheticStopped = {
+              stoppedAtMs: incomingRawStartMs,
+              totalSeconds: prevTotal,
+              projectName: state.activeTimer.projectName || '',
+              sessionKey: state.activeTimer.sessionKey || String(nowMs),
+            };
+            carryover = MATH.computeStitchedCarryover(
+              syntheticStopped,
+              incomingProj,
+              incomingRawStartMs,
+              graceMin,
+              contextRule
+            );
+            sessionKey = carryover > 0 ? syntheticStopped.sessionKey : String(nowMs);
+          } else {
+            const prevProjNorm = String(state.activeTimer.projectName || '').trim().toLowerCase();
+            const nextProjNorm = incomingProj.toLowerCase();
+            const projectChanged = contextRule === 'same_project' && prevProjNorm !== nextProjNorm;
+            carryover = projectChanged ? 0 : state.activeTimer.carryoverSeconds || 0;
+            sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
+          }
+        } else if (state.lastStopped) {
+          // Only stitch carryover if the incoming timer genuinely started AFTER the previous stop
+          const isNewTimerEntry = incomingRawStartMs >= state.lastStopped.stoppedAtMs - 15_000;
+          if (isNewTimerEntry) {
+            carryover = MATH.computeStitchedCarryover(
+              state.lastStopped,
+              incomingProj,
+              incomingRawStartMs,
+              graceMin,
+              contextRule
+            );
+            if (carryover > 0) {
+              sessionKey = state.lastStopped.sessionKey || sessionKey;
+            }
+          } else if (state.lastStopped.carryoverSeconds) {
+            carryover = state.lastStopped.carryoverSeconds;
+            sessionKey = state.lastStopped.sessionKey || sessionKey;
+          }
+        }
+
+        const totalSeconds = rawElapsedSeconds + carryover;
+        const effectiveStartMs = nowMs - totalSeconds * 1000;
+
+        const nextTimer = {
+          running: true,
+          tabId: senderTabId,
+          rawStartMs: incomingRawStartMs,
+          rawElapsedSeconds,
+          carryoverSeconds: carryover,
+          effectiveStartMs,
+          projectName: msg.projectName || '',
+          description: msg.description || '',
+          sessionKey,
+          updatedAtMs: nowMs,
+        };
+        await chrome.storage.local.set({ activeTimer: nextTimer });
+        await updateBadgeAndNotifications();
+        sendResponse({ ok: true, activeTimer: nextTimer, hudConfig: state.hudConfig });
+        return;
+      }
+
+      // Timer reported stopped: ignore non-owning tabs while owner heartbeat is fresh (< 15s)
+      if (state.activeTimer && state.activeTimer.running) {
+        const isDifferentTab =
+          senderTabId !== null &&
+          state.activeTimer.tabId !== null &&
+          senderTabId !== state.activeTimer.tabId;
+        const isOwnerFresh =
+          state.activeTimer.updatedAtMs && nowMs - state.activeTimer.updatedAtMs < 15_000;
+
+        if (isDifferentTab && isOwnerFresh) {
+          sendResponse({ ok: true, activeTimer: state.activeTimer, hudConfig: state.hudConfig });
+          return;
+        }
+
+        const finalTotal = Math.max(
+          0,
+          Math.floor((nowMs - state.activeTimer.effectiveStartMs) / 1000)
+        );
+        await chrome.storage.local.set({
+          activeTimer: null,
+          lastStopped: {
+            stoppedAtMs: nowMs,
+            totalSeconds: finalTotal,
+            carryoverSeconds: state.activeTimer.carryoverSeconds || 0,
+            rawStartMs: state.activeTimer.rawStartMs || null,
+            projectName: state.activeTimer.projectName || '',
+            sessionKey: state.activeTimer.sessionKey || String(nowMs),
+          },
+        });
+        await updateBadgeAndNotifications();
+      }
+      sendResponse({ ok: true, activeTimer: null, hudConfig: state.hudConfig });
+      return;
+    }
+
+    sendResponse({ ok: false });
+  })();
+  return true;
+});

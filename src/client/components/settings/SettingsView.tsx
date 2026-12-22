@@ -8,6 +8,7 @@ import { SettingsConnectorsSection } from '@/client/components/settings/Settings
 import { SettingsGateEconomySection } from '@/client/components/settings/SettingsGateEconomySection';
 import { SettingsRealmsBackupSection } from '@/client/components/settings/SettingsRealmsBackupSection';
 import { SettingsSeclusionSection } from '@/client/components/settings/SettingsSeclusionSection';
+import { SettingsWave1Section } from '@/client/components/settings/SettingsWave1Section';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { DEFAULT_SETTINGS_CONFIG } from '@/domain/defaults';
 import { matchesArabicQuery } from '@/domain/i18n/ar';
@@ -141,6 +142,10 @@ export function SettingsView() {
     'بوابة الرواية الاقتصاد الباقات الاسعار الفصول التهدئة الاختراق وتيرة المراتب الحد اليومي اليدوي',
     searchQuery
   );
+  const showWave1 = matchesArabicQuery(
+    'الطائفة المهام المحنة العقوبة الكسل الراحة الخزانة الحبوب الكنوز البخور الدرع الاكسير',
+    searchQuery
+  );
   const showBackup = matchesArabicQuery(
     'المراتب ال39 النسخ الاحتياطي التصدير الاستيراد الاستعادة JSON',
     searchQuery
@@ -232,6 +237,9 @@ export function SettingsView() {
           saving={saving}
         />
       ) : null}
+      {showWave1 ? (
+        <SettingsWave1Section draft={activeDraft} updateDraft={updateDraft} />
+      ) : null}
       {showConnectors ? (
         <SettingsConnectorsSection draft={activeDraft} updateDraft={updateDraft} />
       ) : null}
@@ -239,12 +247,14 @@ export function SettingsView() {
         <SettingsSeclusionSection
           draft={activeDraft}
           updateDraft={updateDraft}
-          daoHeartBonusPct={data.accountState.dao_heart_bonus_pct}
+          daoHeartBonusPct={
+            data.effectiveDaoHeart?.effectiveBonusPct ?? data.accountState.dao_heart_bonus_pct
+          }
         />
       ) : null}
       {showBackup ? <SettingsRealmsBackupSection /> : null}
 
-      {!showAppearance && !showConnectors && !showSeclusion && !showGate && !showBackup ? (
+      {!showAppearance && !showConnectors && !showSeclusion && !showGate && !showWave1 && !showBackup ? (
         <div
           className="rounded-2xl border p-8 text-center text-sm"
           style={{

@@ -6,6 +6,8 @@ export type LedgerFilter =
   | 'timestripe'
   | 'mohasba'
   | 'manual'
+  | 'sect'
+  | 'tribulation'
   | 'spend'
   | 'audit';
 
@@ -75,10 +77,22 @@ export async function queryLedgerFeed(params: {
 
   if (filter === 'toggl') {
     q = q.in('source', ['toggl', 'quarantine']);
-  } else if (filter === 'timestripe' || filter === 'mohasba' || filter === 'manual') {
+  } else if (
+    filter === 'timestripe' ||
+    filter === 'mohasba' ||
+    filter === 'manual' ||
+    filter === 'sect' ||
+    filter === 'tribulation'
+  ) {
     q = q.eq('source', filter);
   } else if (filter === 'spend') {
-    q = q.in('kind', ['spend_stones', 'buy_bundle', 'unlock_chapter', 'redeem_custom']);
+    q = q.in('kind', [
+      'spend_stones',
+      'buy_bundle',
+      'unlock_chapter',
+      'redeem_custom',
+      'buy_pavilion_item',
+    ]);
   }
 
   const { data, error } = await q;

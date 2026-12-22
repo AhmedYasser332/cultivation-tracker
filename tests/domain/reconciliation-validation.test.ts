@@ -151,6 +151,60 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
     expect(delOps[0]!.stone_delta).toBe(-10);
   });
 
+  it('reconciles past-day QADAA_DONE (0.85x) up to 30 days back at updated_at without reversing old normal DONE', () => {
+    const cfgOld = cloneDefaultSettings();
+    cfgOld.mohasba.action_rules['act-q'] = { mode: 'OFF', base_qi: 0, base_stones: 0, dao_heart_enabled: false };
+    const cfgNew = cloneDefaultSettings();
+    cfgNew.mohasba.action_rules['act-q'] = { mode: 'QI_AND_STONES', base_qi: 100, base_stones: 20, dao_heart_enabled: true };
+
+    const versions: SettingsVersionRow[] = [
+      { ...v1, id: 1, version_num: 1, effective_from: '-infinity', config_json: cfgOld },
+      { ...v1, id: 2, version_num: 2, effective_from: '2026-12-16T00:00:00Z', config_json: cfgNew },
+    ];
+
+    const ops = planMohasbaReconciliation({
+      currentLogicalDate: '2026-12-22',
+      baselineDate: '2026-12-16',
+      ianaTimezone: 'Africa/Cairo',
+      dailyLogs: [
+        // 15 days old missed deed made up today (2026-12-22) as QADAA_DONE -> earns 0.85x under v2!
+        {
+          action_id: 'act-q',
+          log_date: '2026-12-07',
+          status: 'QADAA_DONE',
+          updated_at: '2026-12-22T08:00:00Z',
+        },
+        // 15 days old normal DONE before baseline -> must NOT be credited
+        {
+          action_id: 'act-q',
+          log_date: '2026-12-06',
+          status: 'DONE',
+          updated_at: '2026-12-06T20:00:00Z',
+        },
+      ],
+      actionNames: new Map([['act-q', 'ورد القرآن']]),
+      persistedStates: [
+        // Older frozen normal DONE row (>7d ago) absent from dailyLogs -> must NOT be reversed
+        {
+          external_key: 'act-q:2026-12-10',
+          action_id: 'act-q',
+          log_date: '2026-12-10',
+          settings_version_id: 2,
+          status: 'credited',
+          net_qi: 100,
+          net_stones: 20,
+        },
+      ],
+      settingsVersions: versions,
+    });
+
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.external_key).toBe('act-q:2026-12-07');
+    expect(ops[0]!.settings_version_id).toBe(2);
+    expect(ops[0]!.qi_delta).toBe(85);
+    expect(ops[0]!.stone_delta).toBe(17);
+  });
+
   it('validates SettingsConfig, manual [yesterday, today] Stone policy, Arabic normalization & shortcuts', () => {
     expect(SettingsConfigSchema.safeParse(cloneDefaultSettings()).success).toBe(true);
 
