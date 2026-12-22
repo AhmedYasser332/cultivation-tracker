@@ -1,6 +1,5 @@
 export type ShortcutAction =
   | 'nav:sanctum'
-  | 'nav:inner-world'
   | 'nav:sect'
   | 'nav:shop'
   | 'nav:ledger'
@@ -15,18 +14,18 @@ export type ShortcutAction =
 export interface ShortcutDefinition {
   action: ShortcutAction;
   code?: string;
+  altCodes?: readonly string[];
   keys?: readonly string[];
   displayKey: string;
   label_ar: string;
 }
 
 export const DESKTOP_SHORTCUTS: readonly ShortcutDefinition[] = [
-  { action: 'nav:sanctum', code: 'Digit1', displayKey: '1', label_ar: 'الانتقال إلى المحراب' },
-  { action: 'nav:shop', code: 'Digit2', displayKey: '2', label_ar: 'الانتقال إلى السوق' },
-  { action: 'nav:ledger', code: 'Digit3', displayKey: '3', label_ar: 'الانتقال إلى السجل' },
-  { action: 'nav:settings', code: 'Digit4', displayKey: '4', label_ar: 'الانتقال إلى الإعدادات' },
-  { action: 'nav:inner-world', code: 'Digit5', displayKey: '5', label_ar: 'الانتقال إلى العالم الداخلي' },
-  { action: 'nav:sect', code: 'Digit6', displayKey: '6', label_ar: 'الانتقال إلى قاعة الطائفة' },
+  { action: 'nav:sanctum', code: 'Digit1', altCodes: ['Numpad1'], displayKey: '1', label_ar: 'الانتقال إلى المحراب والعالم الداخلي' },
+  { action: 'nav:sect', code: 'Digit2', altCodes: ['Numpad2'], displayKey: '2', label_ar: 'الانتقال إلى قاعة الطائفة' },
+  { action: 'nav:shop', code: 'Digit3', altCodes: ['Numpad3'], displayKey: '3', label_ar: 'الانتقال إلى المتجر وبوابة الرواية' },
+  { action: 'nav:ledger', code: 'Digit4', altCodes: ['Numpad4'], displayKey: '4', label_ar: 'الانتقال إلى السجل' },
+  { action: 'nav:settings', code: 'Digit5', altCodes: ['Numpad5'], displayKey: '5', label_ar: 'الانتقال إلى الإعدادات' },
   { action: 'open:manual', code: 'KeyM', displayKey: 'M', label_ar: 'فتح نافذة التسجيل اليدوي' },
   { action: 'action:sync', code: 'KeyS', displayKey: 'S', label_ar: 'تشغيل المزامنة الآن' },
   { action: 'open:themes', code: 'KeyT', displayKey: 'T', label_ar: 'فتح منتقي الثيمات (12)' },
@@ -56,7 +55,7 @@ export function resolveKeyboardShortcut(ev: ShortcutKeyEventLike): ShortcutActio
   if (ev.key === '?' || ev.key === '؟') return 'open:help';
 
   for (const def of DESKTOP_SHORTCUTS) {
-    if (def.code && def.code === ev.code) {
+    if ((def.code && def.code === ev.code) || def.altCodes?.includes(ev.code)) {
       return def.action;
     }
   }

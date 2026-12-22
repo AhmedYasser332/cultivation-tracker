@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import {
   IconBook,
   IconCompass,
-  IconGlobe,
   IconScroll,
   IconShield,
   IconSliders,
@@ -12,13 +11,12 @@ import {
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { AppTab } from '@/client/types/bootstrap';
 
-const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: ReactNode }> = [
-  { id: 'sanctum', label: 'المحراب', icon: <IconCompass size={17} /> },
-  { id: 'inner-world', label: 'العالم', icon: <IconGlobe size={17} /> },
-  { id: 'sect', label: 'الطائفة', icon: <IconShield size={17} /> },
-  { id: 'shop', label: 'المتجر', icon: <IconBook size={17} /> },
-  { id: 'ledger', label: 'السجل', icon: <IconScroll size={17} /> },
-  { id: 'settings', label: 'الإعدادات', icon: <IconSliders size={17} /> },
+const NAV_ITEMS: Array<{ id: AppTab; label: string; shortcut: string; icon: ReactNode }> = [
+  { id: 'sanctum', label: 'المحراب', shortcut: '1', icon: <IconCompass size={17} /> },
+  { id: 'sect', label: 'الطائفة', shortcut: '2', icon: <IconShield size={17} /> },
+  { id: 'shop', label: 'المتجر', shortcut: '3', icon: <IconBook size={17} /> },
+  { id: 'ledger', label: 'السجل', shortcut: '4', icon: <IconScroll size={17} /> },
+  { id: 'settings', label: 'الإعدادات', shortcut: '5', icon: <IconSliders size={17} /> },
 ];
 
 export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
@@ -45,10 +43,23 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 aria-current={active ? 'page' : undefined}
+                title={`${item.label} (اختصار لوحة المفاتيح: ${item.shortcut})`}
                 className="ct-nav-btn tap-target relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold sm:flex-none sm:px-3.5 sm:text-sm"
               >
                 {item.icon}
                 <span className="truncate">{item.label}</span>
+                <kbd
+                  dir="ltr"
+                  aria-hidden="true"
+                  className="tabular hidden rounded border px-1 py-0 text-[10px] font-semibold lg:inline-flex"
+                  style={{
+                    borderColor: active ? 'var(--jade-border)' : 'var(--hairline)',
+                    background: active ? 'var(--surface-lift)' : 'var(--surface)',
+                    color: active ? 'var(--jade)' : 'var(--ink-muted)',
+                  }}
+                >
+                  {item.shortcut}
+                </kbd>
                 {item.id === 'sect' && claimableSectCount > 0 ? (
                   <span
                     className="tabular rounded-full px-1.5 text-[10px] font-bold"
@@ -96,10 +107,23 @@ export function PrimaryNav({ position }: { position: 'bottom' | 'top' }) {
               type="button"
               onClick={() => setActiveTab(item.id)}
               aria-current={active ? 'page' : undefined}
+              title={`${item.label} (اختصار لوحة المفاتيح: ${item.shortcut})`}
               className="ct-dock-btn tap-target relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-semibold sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs"
             >
               {item.icon}
               <span className="truncate">{item.label}</span>
+              <kbd
+                dir="ltr"
+                aria-hidden="true"
+                className="tabular hidden rounded border px-1 py-0 text-[10px] font-semibold lg:inline-flex"
+                style={{
+                  borderColor: active ? 'rgba(255,255,255,0.32)' : 'var(--hairline)',
+                  background: active ? 'rgba(255,255,255,0.14)' : 'var(--surface)',
+                  color: active ? 'var(--jade-contrast)' : 'var(--ink-muted)',
+                }}
+              >
+                {item.shortcut}
+              </kbd>
               {item.id === 'sect' && claimableSectCount > 0 ? (
                 <span
                   className="tabular absolute end-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"

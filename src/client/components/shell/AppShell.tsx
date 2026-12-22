@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from 'react';
 import { IconX } from '@/client/components/icons';
-import { InnerWorldView } from '@/client/components/inner-world/InnerWorldView';
 import { LedgerView } from '@/client/components/ledger/LedgerView';
 import { BreakthroughModal } from '@/client/components/overlays/BreakthroughModal';
 import { ManualEntryModal } from '@/client/components/overlays/ManualEntryModal';
@@ -46,9 +45,6 @@ export function AppShell() {
       switch (action) {
         case 'nav:sanctum':
           setActiveTab('sanctum');
-          break;
-        case 'nav:inner-world':
-          setActiveTab('inner-world');
           break;
         case 'nav:sect':
           setActiveTab('sect');
@@ -155,7 +151,6 @@ export function AppShell() {
           }}
         >
           {activeTab === 'sanctum' ? <SanctumView /> : null}
-          {activeTab === 'inner-world' ? <InnerWorldView /> : null}
           {activeTab === 'sect' ? <SectHallView /> : null}
           {activeTab === 'shop' ? <ShopView /> : null}
           {activeTab === 'ledger' ? <LedgerView /> : null}

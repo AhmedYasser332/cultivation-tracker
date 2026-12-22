@@ -12,6 +12,7 @@ import {
   IconUnlock,
   IconWifiOff,
 } from '@/client/components/icons';
+import { InnerWorldView } from '@/client/components/inner-world/InnerWorldView';
 import { LiveSeclusionCard } from '@/client/components/sanctum/LiveSeclusionCard';
 import { TribulationBanner } from '@/client/components/sanctum/TribulationBanner';
 import { useCultivation } from '@/client/store/cultivation-provider';
@@ -476,6 +477,15 @@ export function SanctumView() {
             </button>
           </div>
         </section>
+      </div>
+
+      {/* Unified Inner World & 50 Trillion Cells Section */}
+      <div
+        id="inner-world-section"
+        className="scroll-mt-6 border-t pt-6"
+        style={{ borderColor: 'var(--hairline)' }}
+      >
+        <InnerWorldView />
       </div>
     </div>
   );

@@ -264,14 +264,37 @@ export function SkyHero({
                 />
               </svg>
 
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
                 <span className="tabular text-2xl font-bold" style={{ color: 'var(--sky-ink)' }}>
                   <bdi dir="ltr">{pct}%</bdi>
                 </span>
-                <span className="tabular text-xs" style={{ color: 'var(--sky-muted)' }}>
-                  <bdi dir="ltr">{formatNumber(accountState.cumulative_qi)} Qi</bdi>
-                </span>
+                {!isApexRank && realmProgress.stepDelta !== null ? (
+                  <span className="tabular text-[11px] font-medium" style={{ color: 'var(--sky-muted)' }}>
+                    <bdi dir="ltr">
+                      {formatNumber(realmProgress.currentInRealm)} / {formatNumber(realmProgress.stepDelta)}
+                    </bdi>
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-medium" style={{ color: 'var(--sky-gold)' }}>
+                    قمة المراتب
+                  </span>
+                )}
               </div>
+            </div>
+
+            <div
+              className="tabular mt-2 text-xs"
+              style={{ color: 'var(--sky-muted)' }}
+              title={
+                realmProgress.nextThreshold !== null
+                  ? `التشي التراكمي: ${formatNumber(accountState.cumulative_qi)} من أصل ${formatNumber(realmProgress.nextThreshold)} Qi`
+                  : undefined
+              }
+            >
+              الإجمالي:{' '}
+              <bdi dir="ltr" className="font-semibold" style={{ color: 'var(--sky-ink)' }}>
+                {formatNumber(accountState.cumulative_qi)} Qi
+              </bdi>
             </div>
 
             {fledglingSpectrum ? (

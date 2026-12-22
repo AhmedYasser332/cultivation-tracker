@@ -124,7 +124,7 @@ function BreakthroughModalContent() {
 
       let foundationNote: string | undefined;
       if (res.blockedReason) {
-        foundationNote = 'توقف الصعود المتعدد عند سقف الأساس الحالي — يمكنك إعادة صقل الأساس من تبويب «العالم».';
+        foundationNote = 'توقف الصعود المتعدد عند سقف الأساس الحالي — يمكنك إعادة صقل الأساس من قسم العالم الداخلي في المحراب.';
       } else if ((res.fromRank ?? 0) < 33 && (res.toRank ?? 0) >= 33 && res.immortalPotentialTier) {
         const pot = IMMORTAL_POTENTIALS.find((p) => p.tier === res.immortalPotentialTier);
         if (pot) foundationNote = `تم تثبيت إمكانية الخالد: ${pot.labelAr} (${pot.tier}/9) — السقف: ${pot.ceilingLabelAr}`;
@@ -154,10 +154,10 @@ function BreakthroughModalContent() {
         if (err.payload.error === 'HORIZON_LOCKED') {
           if (isMountedRef.current) {
             setHorizonLockedMsg(
-              'الطريق إلى هذه المرتبة مغلق بسقف أساسك الحالي. انتقل إلى تبويب «العالم» لتنفيذ «إعادة صقل الأساس» وفتح الآفاق التالية.'
+              'الطريق إلى هذه المرتبة مغلق بسقف أساسك الحالي. انتقل إلى قسم «العالم الداخلي» في المحراب لتنفيذ «إعادة صقل الأساس» وفتح الآفاق التالية.'
             );
           }
-          pushToast('المرتبة مغلقة بسقف الأساس — أعد صقل الأساس من تبويب العالم', 'warning');
+          pushToast('المرتبة مغلقة بسقف الأساس — أعد صقل الأساس من قسم العالم الداخلي', 'warning');
         } else if (err.payload.error === 'DAO_HEART_TOO_LOW') {
           pushToast('قلب الداو أقل من الحد الأدنى المطلوب للاختراق', 'warning');
         } else if (err.payload.error === 'RANK_CONFLICT') {
@@ -335,12 +335,17 @@ function BreakthroughModalContent() {
                 onClick={() => {
                   setHorizonLockedMsg(null);
                   setOverlay(null);
-                  setActiveTab('inner-world');
+                  setActiveTab('sanctum');
+                  window.requestAnimationFrame(() => {
+                    document
+                      .getElementById('inner-world-section')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  });
                 }}
                 className="tap-target rounded-lg px-3 py-1.5 text-xs font-bold"
                 style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
               >
-                الانتقال إلى تبويب العالم لصقل الأساس
+                الانتقال إلى العالم الداخلي لصقل الأساس
               </button>
             </div>
           ) : null}
@@ -353,7 +358,7 @@ function BreakthroughModalContent() {
                 بوابة الناشئ الطيفية: ستُثبّت اللون «{eligibleFledglingDef.nameAr}» ({eligibleFledglingDef.level}/8)
               </div>
               <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                السقف المتاح بهذا الأساس: {eligibleFledglingDef.ceilingLabelAr} (يمكنك لاحقاً إعادة صقل الأساس من تبويب العالم).
+                السقف المتاح بهذا الأساس: {eligibleFledglingDef.ceilingLabelAr} (يمكنك لاحقاً إعادة صقل الأساس من قسم العالم الداخلي في المحراب).
               </div>
             </div>
           ) : null}

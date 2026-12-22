@@ -241,5 +241,28 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
     expect(
       resolveKeyboardShortcut({ code: 'Slash', key: '؟', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
     ).toBe('open:help');
+
+    // 5-tab aligned shortcuts (Digit1..Digit5 & Numpad1..Numpad5)
+    expect(
+      resolveKeyboardShortcut({ code: 'Digit1', key: '1', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBe('nav:sanctum');
+    expect(
+      resolveKeyboardShortcut({ code: 'Digit2', key: '2', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBe('nav:sect');
+    expect(
+      resolveKeyboardShortcut({ code: 'Digit3', key: '3', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBe('nav:shop');
+    expect(
+      resolveKeyboardShortcut({ code: 'Digit4', key: '4', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBe('nav:ledger');
+    expect(
+      resolveKeyboardShortcut({ code: 'Digit5', key: '5', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBe('nav:settings');
+    expect(
+      resolveKeyboardShortcut({ code: 'Numpad2', key: '2', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBe('nav:sect');
+    expect(
+      resolveKeyboardShortcut({ code: 'Digit6', key: '6', ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false })
+    ).toBeNull();
   });
 });
