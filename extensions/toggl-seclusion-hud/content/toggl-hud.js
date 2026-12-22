@@ -1,13 +1,26 @@
-/* Native Inline Shadow-DOM Arabic RTL Seclusion HUD docked directly inside track.toggl.com header (0 Toggl API calls). */
+/* Native Inline Shadow-DOM Arabic RTL Seclusion HUD docked cleanly inside track.toggl.com (0 Toggl API calls). */
 (function () {
   const MATH = globalThis.SeclusionHudMath;
   if (!MATH || document.getElementById('cultivation-seclusion-hud-host')) return;
 
   const HMS_RE = /\b(\d{1,2}):([0-5]\d):([0-5]\d)\b/;
+  const WEEK_TOTAL_RE = /^week\s*total\b/i;
+  const VIEW_BTN_RE = /^(Calendar|List view|Timesheet|Day view|Week view)$/i;
+
   let hudConfig = null;
   let activeTimer = null;
+  let liveDomState = { running: false, hasTimerBar: false, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+  let lastValidDomSeconds = 0;
+  let lastDomCandidateSec = null;
+  let lastDomCandidateChangedMs = 0;
+  let lastTitleSec = null;
+  let lastTitleChangedMs = 0;
   let collapsed = false;
+  let mountMode = 'inline-bar'; // 'inline-bar' | 'inline-pill' | 'corner-pill'
+  let isMounting = false;
   let lastHeartbeatSentMs = 0;
+  let lastSentRawElapsed = -1;
+  let lastSentProject = '';
   let lastDomRunning = null;
   let missStreak = 0;
   let currentTheme = 'light';
@@ -21,20 +34,132 @@
     return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   }
 
-  function findLeafHmsSeconds(rootEl) {
-    const candidates = rootEl.querySelectorAll('span, time, input, button, div');
-    for (const el of candidates) {
-      if (el.children.length > 0 && el.tagName !== 'BUTTON') continue;
-      const val = el.tagName === 'INPUT' ? el.value : el.textContent;
-      const sec = parseHmsToSeconds(val);
-      if (sec !== null) return sec;
-    }
-    return null;
+  function isVisibleRect(rect) {
+    return Boolean(rect && rect.width > 0 && rect.height > 0);
   }
 
-  function detectProjectInTimerBar(searchRoot) {
-    if (!searchRoot) return '';
-    // 1. Exact normalized match against known Toggl projects from /api/hud/config (strips "• " prefix cleanly)
+  function isElementTrulyVisible(el) {
+    if (!el || !el.isConnected) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 12 || rect.height < 10) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    if (parseFloat(cs.opacity || '1') <= 0.08) return false;
+    return true;
+  }
+
+  function findVisibleTopStopButton() {
+    const btns = document.querySelectorAll(
+      'button[aria-label*="Stop" i], button[title*="Stop" i], [data-testid*="stop-timer" i]'
+    );
+    let fallback = null;
+    for (const btn of btns) {
+      const rect = btn.getBoundingClientRect();
+      if (!isVisibleRect(rect)) continue;
+      if (rect.top >= -5 && rect.top <= 140) return btn;
+      if (!fallback) fallback = btn;
+    }
+    return fallback;
+  }
+
+  function findFullTopTimerBar(seedEl) {
+    const startEl =
+      seedEl ||
+      findVisibleTopStopButton() ||
+      document.querySelector(
+        'button[aria-label*="Start" i], button[title*="Start" i], [data-testid*="start-timer" i], input[placeholder*="working on" i], input[placeholder*="description" i]'
+      );
+    if (!startEl) return null;
+
+    let best = null;
+    let node = startEl.parentElement;
+    for (let depth = 0; node && depth < 10 && node !== document.body; depth += 1) {
+      const rect = node.getBoundingClientRect();
+      if (rect.height > 125) break;
+      if (rect.width >= 480 && rect.height >= 40 && rect.top >= -5 && rect.top <= 140) {
+        best = node;
+      }
+      node = node.parentElement;
+    }
+    return best;
+  }
+
+  function findLiveTimerSecondsNear(stopBtn, timerBar) {
+    const now = Date.now();
+    const titleSec = parseHmsToSeconds(document.title);
+    if (titleSec !== null && titleSec !== lastTitleSec) {
+      lastTitleSec = titleSec;
+      lastTitleChangedMs = now;
+    }
+    const titleIsActivelyTicking = titleSec !== null && now - lastTitleChangedMs < 2500;
+
+    // 1. If user is actively typing inside a duration <input>, honor their live typing without flashing 00:00:00
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.tagName === 'INPUT' && timerBar && timerBar.contains(activeEl)) {
+      const ph = String(activeEl.getAttribute('placeholder') || '');
+      const aria = String(activeEl.getAttribute('aria-label') || '');
+      if (!/description|working/i.test(ph + ' ' + aria)) {
+        const activeSec = parseHmsToSeconds(activeEl.value);
+        if (activeSec !== null) return { seconds: activeSec, editing: true };
+        if (/\d/.test(String(activeEl.value || ''))) {
+          return { seconds: lastValidDomSeconds, editing: true };
+        }
+      }
+    }
+
+    // 2. Collect ALL visibly rendered HMS nodes inside the top timer bar, scored by proximity to Stop button
+    const stopRect = stopBtn.getBoundingClientRect();
+    const root = timerBar || stopBtn.parentElement;
+    const candidates = [];
+
+    if (root) {
+      const nodes = root.querySelectorAll('span, time, div, button, input');
+      for (const el of nodes) {
+        if (el.tagName !== 'INPUT' && el.children.length > 3) continue;
+        if (!isElementTrulyVisible(el)) continue;
+        const val = String(el.tagName === 'INPUT' ? el.value : el.textContent || '').trim();
+        if (!val || val.length > 20) continue;
+        const sec = parseHmsToSeconds(val);
+        if (sec === null) continue;
+
+        const rect = el.getBoundingClientRect();
+        const dx = Math.abs(stopRect.left - rect.right);
+        const dy = Math.abs(stopRect.top + stopRect.height / 2 - (rect.top + rect.height / 2));
+        const fontSize = parseFloat(getComputedStyle(el).fontSize || '12');
+        const isUnfocusedInput = el.tagName === 'INPUT' && document.activeElement !== el;
+        // Prefer visible non-input text closest to Stop button with larger font size (and matching ticking title)
+        const matchesTitleBonus = titleSec !== null && Math.abs(sec - titleSec) <= 2 ? -200 : 0;
+        const score = dx + dy * 4 - fontSize * 3 + (isUnfocusedInput ? 120 : 0) + matchesTitleBonus;
+        candidates.push({ sec, score, isUnfocusedInput });
+      }
+    }
+
+    candidates.sort((a, b) => a.score - b.score);
+    let pickedSec = candidates.length > 0 ? candidates[0].sec : null;
+
+    if (pickedSec !== null) {
+      if (pickedSec !== lastDomCandidateSec) {
+        lastDomCandidateSec = pickedSec;
+        lastDomCandidateChangedMs = now;
+      }
+      // Guard against stale/static DOM input (e.g. 0:25:00) while document.title is actively ticking every second
+      const domLooksFrozen = now - lastDomCandidateChangedMs >= 2500;
+      if (domLooksFrozen && titleIsActivelyTicking && titleSec !== null) {
+        pickedSec = titleSec;
+      }
+      return { seconds: pickedSec, editing: false };
+    }
+
+    if (titleSec !== null) {
+      return { seconds: titleSec, editing: false };
+    }
+    return { seconds: lastValidDomSeconds, editing: false };
+  }
+
+  function detectProjectInTimerBar(timerBar) {
+    if (!timerBar) return '';
+
+    // 1. Exact normalized match against known Toggl projects from /api/hud/config (strips "• " cleanly)
     const known = hudConfig && Array.isArray(hudConfig.toggl_projects) ? hudConfig.toggl_projects : [];
     if (known.length > 0) {
       const knownByNorm = new Map();
@@ -42,9 +167,9 @@
         const norm = MATH.normalizeProjectName(p && p.name);
         if (norm) knownByNorm.set(norm, String(p.name).trim());
       }
-      const pills = searchRoot.querySelectorAll('button, [role="button"], span, a, div');
+      const pills = timerBar.querySelectorAll('button, [role="button"], span, a, div');
       for (const el of pills) {
-        if (el.children.length > 3) continue;
+        if (el.children.length > 4) continue;
         const txt = String(el.textContent || '').trim();
         if (!txt || txt.length > 90) continue;
         const norm = MATH.normalizeProjectName(txt);
@@ -54,67 +179,72 @@
       }
     }
 
-    // 2. Fallback to semantic project button selector
-    const projEl = searchRoot.querySelector(
+    // 2. Semantic project button selector inside top timer bar
+    const projEl = timerBar.querySelector(
       '[data-testid*="project" i], button[aria-label*="project" i]'
     );
-    const rawProj = projEl ? String(projEl.textContent || '').trim() : '';
-    const cleaned = rawProj.replace(/^[\s\u2022\u00B7\u25CF\u25AA\u25B8\-–—]+/, '').trim();
-    if (!cleaned || cleaned === '+ Project' || cleaned === 'Project' || cleaned === 'Create a project') {
-      return '';
+    if (projEl) {
+      const cleaned = String(projEl.textContent || '')
+        .replace(/^[\s\u2022\u00B7\u25CF\u25AA\u25B8\-–—]+/, '')
+        .trim();
+      if (cleaned && !/^(?:\+?\s*project|create a project|add a description)$/i.test(cleaned)) {
+        return cleaned;
+      }
     }
-    return cleaned;
+
+    // 3. Fallback: Toggl's "• Project Name" pill button inside the top timer bar
+    const buttons = timerBar.querySelectorAll('button, [role="button"]');
+    for (const btn of buttons) {
+      const txt = String(btn.textContent || '').trim();
+      if (!txt || txt.length < 2 || txt.length > 70) continue;
+      if (HMS_RE.test(txt)) continue;
+      if (/^(?:\+?\s*project|create a project|add a description|stop|start|\$)$/i.test(txt)) continue;
+      const hasBulletPrefix = /^[\u2022\u00B7\u25CF\u25AA]/.test(txt);
+      const hasColorDot = Boolean(btn.querySelector('span[style*="background"], div[style*="background"], svg circle'));
+      if (hasBulletPrefix || hasColorDot) {
+        return txt.replace(/^[\s\u2022\u00B7\u25CF\u25AA\u25B8\-–—]+/, '').trim();
+      }
+    }
+
+    return '';
   }
 
   function detectTogglDomTimer() {
-    const stopBtn = document.querySelector(
-      'button[aria-label*="Stop" i], button[title*="Stop" i], [data-testid*="stop-timer" i]'
-    );
+    const stopBtn = findVisibleTopStopButton();
     if (!stopBtn) {
-      return { running: false, rawElapsedSeconds: 0, projectName: '', description: '' };
+      const hasTimerBar = Boolean(findFullTopTimerBar(null));
+      return { running: false, hasTimerBar, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
     }
 
-    let container = stopBtn.closest('header, form, [data-testid*="timer" i]') || stopBtn.parentElement;
-    let rawElapsedSeconds = null;
-    let probe = stopBtn.parentElement;
-    for (let depth = 0; probe && depth < 6 && probe !== document.body; depth += 1) {
-      const sec = findLeafHmsSeconds(probe);
-      if (sec !== null) {
-        rawElapsedSeconds = sec;
-        container = probe;
-        break;
-      }
-      probe = probe.parentElement;
+    const timerBar = findFullTopTimerBar(stopBtn) || stopBtn.parentElement;
+    const { seconds, editing } = findLiveTimerSecondsNear(stopBtn, timerBar);
+    if (!editing && typeof seconds === 'number' && Number.isFinite(seconds)) {
+      lastValidDomSeconds = seconds;
     }
 
-    if (rawElapsedSeconds === null && container) {
-      rawElapsedSeconds = findLeafHmsSeconds(container);
-    }
-    if (rawElapsedSeconds === null) {
-      const fallback = parseHmsToSeconds(document.title);
-      rawElapsedSeconds = fallback !== null ? fallback : 0;
-    }
-
-    const searchRoot =
-      (container && container.closest('header, form, [data-testid*="timer" i]')) ||
-      (stopBtn.parentElement && stopBtn.parentElement.parentElement) ||
-      container;
-    const descInput = searchRoot
-      ? searchRoot.querySelector(
-          'input[placeholder*="working on" i], input[aria-label*="description" i], [data-testid*="description" i]'
+    const descInput = timerBar
+      ? timerBar.querySelector(
+          'input[placeholder*="working on" i], input[placeholder*="description" i], input[aria-label*="description" i], [data-testid*="description" i]'
         )
       : null;
     const description = descInput ? String(descInput.value || descInput.textContent || '').trim() : '';
-    const projectName = detectProjectInTimerBar(searchRoot);
+    const projectName = detectProjectInTimerBar(timerBar);
 
-    return { running: true, rawElapsedSeconds, projectName, description };
+    return {
+      running: true,
+      hasTimerBar: true,
+      rawElapsedSeconds: Math.max(0, Math.floor(seconds || 0)),
+      projectName,
+      description,
+      editing,
+    };
   }
 
   function detectTogglTheme() {
     try {
-      const sampleEl = document.querySelector('main, [role="main"]') || document.body;
+      const sampleEl = findFullTopTimerBar(null) || document.querySelector('main, [role="main"]') || document.body;
       let el = sampleEl;
-      for (let i = 0; i < 4 && el; i += 1) {
+      for (let i = 0; i < 5 && el; i += 1) {
         const bg = getComputedStyle(el).backgroundColor;
         const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
         if (m) {
@@ -132,25 +262,122 @@
     return 'light';
   }
 
-  function findInlineAnchorRow() {
-    // Target Toggl's "Today · WEEK TOTAL · Calendar / List view" sub-header strip
-    const candidates = document.querySelectorAll('span, div, p');
-    for (const el of candidates) {
+  function isVerticalStackParent(el) {
+    if (!el || el === document.documentElement) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'flex' || cs.display === 'inline-flex') {
+      return cs.flexDirection === 'column' || cs.flexDirection === 'column-reverse';
+    }
+    return cs.display === 'block' || cs.display === 'grid';
+  }
+
+  function findDirectChildContaining(parent, descendant) {
+    let cur = descendant;
+    while (cur && cur.parentElement && cur.parentElement !== parent) {
+      cur = cur.parentElement;
+    }
+    return cur && cur.parentElement === parent ? cur : null;
+  }
+
+  function findWeekTotalAnchor() {
+    // 1. Find visible "Week total" text (case-insensitive)
+    let weekSeed = null;
+    const nodes = document.querySelectorAll('span, div, p');
+    for (const el of nodes) {
       if (el.children.length > 2) continue;
       const txt = String(el.textContent || '').trim();
-      if (txt === 'WEEK TOTAL' || txt.startsWith('WEEK TOTAL')) {
-        // Walk up to the full horizontal toolbar row (width >= 500px, height 36..96px)
-        let row = el.parentElement;
-        for (let depth = 0; row && depth < 6 && row !== document.body; depth += 1) {
-          const rect = row.getBoundingClientRect();
-          if (rect.width >= 480 && rect.height >= 36 && rect.height <= 96) {
-            return row;
-          }
-          row = row.parentElement;
+      if (WEEK_TOTAL_RE.test(txt)) {
+        const rect = el.getBoundingClientRect();
+        if (isVisibleRect(rect) && rect.top >= 40 && rect.top <= 240) {
+          weekSeed = el;
+          break;
         }
       }
     }
-    return null;
+
+    // 2. Find visible Calendar / List view / Day view button in the same sub-header zone
+    let viewSeed = null;
+    const btns = document.querySelectorAll('button, a, [role="tab"]');
+    for (const btn of btns) {
+      const txt = String(btn.textContent || '').trim();
+      if (VIEW_BTN_RE.test(txt)) {
+        const rect = btn.getBoundingClientRect();
+        if (isVisibleRect(rect) && rect.top >= 40 && rect.top <= 260) {
+          viewSeed = btn;
+          break;
+        }
+      }
+    }
+
+    const primarySeed = weekSeed || viewSeed;
+    if (!primarySeed) return null;
+
+    // 3. Find the FULL sub-header toolbar row (lowest common ancestor of weekSeed & viewSeed when both exist!)
+    let toolbarRow = null;
+    if (weekSeed && viewSeed) {
+      let node = weekSeed.parentElement;
+      for (let depth = 0; node && depth < 10 && node !== document.body; depth += 1) {
+        if (node.contains(viewSeed)) {
+          const rect = node.getBoundingClientRect();
+          if (rect.width >= 500 && rect.height <= 240) {
+            toolbarRow = node;
+          }
+          break;
+        }
+        node = node.parentElement;
+      }
+    }
+
+    if (!toolbarRow) {
+      let node = primarySeed.parentElement;
+      for (let depth = 0; node && depth < 10 && node !== document.body; depth += 1) {
+        const rect = node.getBoundingClientRect();
+        if (rect.height > 140) break;
+        if (rect.width >= 600 && rect.height >= 34 && rect.top >= 40 && rect.top <= 240) {
+          toolbarRow = node;
+        }
+        node = node.parentElement;
+      }
+    }
+    if (!toolbarRow) return null;
+
+    // 4. Walk up from toolbarRow until its parent is STRICTLY a vertical stack (never insert full-width bar into a flex-row!)
+    let stackRow = toolbarRow;
+    for (let up = 0; up < 5 && stackRow.parentElement && stackRow.parentElement !== document.body; up += 1) {
+      if (isVerticalStackParent(stackRow.parentElement)) break;
+      const pRect = stackRow.parentElement.getBoundingClientRect();
+      if (pRect.height <= 260) {
+        stackRow = stackRow.parentElement;
+      } else {
+        break;
+      }
+    }
+    if (!stackRow.parentElement || !isVerticalStackParent(stackRow.parentElement)) {
+      stackRow = null;
+    }
+
+    // 5. Measure actual empty gap between leftSlot (WEEK TOTAL) and rightSlot (Day view / Calendar) for collapsed pill
+    let leftSlot = null;
+    let freeGapPx = 0;
+    if (weekSeed && viewSeed && toolbarRow) {
+      const cs = getComputedStyle(toolbarRow);
+      const isHorizFlex = (cs.display === 'flex' || cs.display === 'inline-flex') && cs.flexDirection === 'row';
+      if (isHorizFlex) {
+        const lSlot = findDirectChildContaining(toolbarRow, weekSeed);
+        const rSlot = findDirectChildContaining(toolbarRow, viewSeed);
+        if (lSlot && rSlot && lSlot !== rSlot) {
+          const lRect = lSlot.getBoundingClientRect();
+          const rRect = rSlot.getBoundingClientRect();
+          // Only valid if leftSlot and rightSlot currently sit cleanly on the same horizontal row
+          if (Math.abs(lRect.top - rRect.top) < 28 && rRect.left > lRect.right) {
+            leftSlot = lSlot;
+            freeGapPx = rRect.left - lRect.right;
+          }
+        }
+      }
+    }
+
+    return { toolbarRow, stackRow, leftSlot, freeGapPx };
   }
 
   // Create Shadow-DOM host ONCE
@@ -162,42 +389,42 @@
   style.textContent = `
     :host {
       display: block;
-      width: 100%;
       direction: rtl;
       font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
       box-sizing: border-box;
     }
     .bar {
       --bg: #FFFFFF;
-      --bg-soft: #F7F8FA;
-      --border: #E5E7EB;
-      --ink: #1F2937;
-      --muted: #6B7280;
-      --jade: #146C55;
+      --bg-soft: #F7F6FA;
+      --border: #E8E6EE;
+      --ink: #2C1338;
+      --muted: #6E6778;
+      --jade: #126A54;
       --jade-bg: #ECFDF5;
       --jade-border: #A7F3D0;
-      --gold: #B45309;
+      --gold: #A15C07;
       --gold-bg: #FFFBEB;
       --gold-border: #FCD34D;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px 12px;
-      padding: 7px 14px;
+      gap: 6px 12px;
+      padding: 6px 18px;
+      min-height: 36px;
       background: var(--bg);
       color: var(--ink);
       border-bottom: 1px solid var(--border);
       font-size: 12px;
-      line-height: 1.35;
+      line-height: 1.3;
       box-sizing: border-box;
     }
     .bar.dark {
-      --bg: #151A19;
-      --bg-soft: #1D2523;
-      --border: #2A3834;
-      --ink: #F1F5F3;
-      --muted: #98ABA4;
+      --bg: #1B1920;
+      --bg-soft: #25222C;
+      --border: #34303D;
+      --ink: #F3F1F6;
+      --muted: #A39CAD;
       --jade: #3DD5A8;
       --jade-bg: #122E27;
       --jade-border: #1F5B4B;
@@ -205,43 +432,83 @@
       --gold-bg: #2C2412;
       --gold-border: #8C6D23;
     }
-    .bar.urgent {
-      background: var(--gold-bg);
-      border-bottom-color: var(--gold-border);
+    .bar.slim-collapsed {
+      padding: 4px 18px;
+      min-height: 30px;
+      background: var(--bg-soft);
     }
-    .bar.collapsed {
-      padding: 4px 14px;
+    .bar.compact-pill {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      min-height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-soft);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      max-width: 100%;
+    }
+    .bar.corner-pill {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      min-height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
     }
     .hidden { display: none !important; }
     .group {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px 8px;
+      gap: 6px;
       min-width: 0;
     }
+    .bar.compact-pill .group,
+    .bar.corner-pill .group {
+      flex-wrap: nowrap;
+      gap: 5px;
+    }
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 999px;
       background: var(--muted);
       flex-shrink: 0;
     }
     .dot.live { background: var(--jade); }
-    .urgent .dot.live { background: var(--gold); }
+    .dot.urgent { background: var(--gold); }
     .timer {
       font-variant-numeric: tabular-nums;
       font-weight: 800;
       font-size: 13px;
       direction: ltr;
+      unicode-bidi: isolate;
       color: var(--ink);
+      white-space: nowrap;
     }
-    .urgent .timer { color: var(--gold); }
+    .bar.compact-pill .timer { font-size: 12px; }
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+    }
+    .sep {
+      color: var(--muted);
+      opacity: 0.65;
+    }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
+      gap: 4px;
+      padding: 2px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-soft);
@@ -249,6 +516,12 @@
       font-size: 11px;
       font-weight: 600;
       white-space: nowrap;
+    }
+    .bar.compact-pill .pill,
+    .bar.slim-collapsed .pill {
+      padding: 1px 7px;
+      font-size: 10.5px;
+      background: var(--bg);
     }
     .pill.jade {
       background: var(--jade-bg);
@@ -275,6 +548,7 @@
       background: var(--bg-soft);
       color: var(--muted);
       border: 1px solid var(--border);
+      white-space: nowrap;
     }
     .cp.done {
       background: var(--jade);
@@ -289,23 +563,42 @@
       color: var(--gold);
       background: var(--gold-bg);
     }
-    .prompt {
+    .prompt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       color: var(--muted);
-      font-variant-numeric: tabular-nums;
+      background: transparent;
+      border: 1px solid transparent;
+      white-space: nowrap;
     }
-    .urgent .prompt { color: var(--gold); }
+    .prompt-pill.urgent {
+      color: var(--gold);
+      background: var(--gold-bg);
+      border-color: var(--gold-border);
+    }
     .btn {
       background: var(--bg-soft);
       color: var(--ink);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 3px 8px;
+      padding: 2px 9px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      line-height: 1.4;
+    }
+    .bar.compact-pill .btn,
+    .bar.slim-collapsed .btn {
+      background: var(--bg);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 10.5px;
     }
     .btn:hover { border-color: var(--jade); color: var(--jade); }
   `;
@@ -313,23 +606,26 @@
   const bar = document.createElement('div');
   bar.className = 'bar';
 
-  // Left/Start group: dot + timer + project pill + multiplier + estimated Qi/Stones
+  // Start group (RTL right): dot + live timer + stitch badge + project + multiplier + separate Qi & Stones pills
   const startGroup = document.createElement('div');
   startGroup.className = 'group';
   const dotEl = document.createElement('span');
   dotEl.className = 'dot';
   const timerEl = document.createElement('span');
   timerEl.className = 'timer';
+  const stitchPill = document.createElement('span');
+  stitchPill.className = 'pill gold hidden';
   const projPill = document.createElement('span');
   projPill.className = 'pill';
   const multPill = document.createElement('span');
   multPill.className = 'pill jade';
-  const estPill = document.createElement('span');
-  estPill.className = 'pill';
-  estPill.dir = 'ltr';
-  startGroup.append(dotEl, timerEl, projPill, multPill, estPill);
+  const qiPill = document.createElement('span');
+  qiPill.className = 'pill jade';
+  const stonesPill = document.createElement('span');
+  stonesPill.className = 'pill gold';
+  startGroup.append(dotEl, timerEl, stitchPill, projPill, multPill, qiPill, stonesPill);
 
-  // Middle group: 8 half-hour milestones + countdown prompt
+  // Middle group: 8 half-hour checkpoints + clean Arabic countdown pill
   const midGroup = document.createElement('div');
   midGroup.className = 'group';
   const cpStrip = document.createElement('div');
@@ -342,10 +638,10 @@
     return cell;
   });
   const promptEl = document.createElement('span');
-  promptEl.className = 'prompt';
+  promptEl.className = 'prompt-pill';
   midGroup.append(cpStrip, promptEl);
 
-  // End group: Tribulation daily progress + stitch reset + collapse button
+  // End group (RTL left): Tribulation daily progress + stitch reset + collapse/expand button
   const endGroup = document.createElement('div');
   endGroup.className = 'group';
   const tribPill = document.createElement('span');
@@ -353,13 +649,14 @@
   const stitchBtn = document.createElement('button');
   stitchBtn.type = 'button';
   stitchBtn.className = 'btn hidden';
+  stitchBtn.title = 'إلغاء دمج الجلسة السابقة والبدء بوقت المؤقت الحالي فقط';
   stitchBtn.addEventListener('click', () => {
     chrome.runtime.sendMessage({ type: 'RESET_STITCH' }, () => {
       if (activeTimer) {
         activeTimer.carryoverSeconds = 0;
-        activeTimer.effectiveStartMs = Date.now() - (activeTimer.rawElapsedSeconds || 0) * 1000;
-        render();
+        activeTimer.effectiveStartMs = Date.now() - (liveDomState.rawElapsedSeconds || 0) * 1000;
       }
+      render();
     });
   });
   const toggleBtn = document.createElement('button');
@@ -368,6 +665,12 @@
   toggleBtn.textContent = 'طي';
   toggleBtn.addEventListener('click', () => {
     collapsed = !collapsed;
+    try {
+      chrome.storage.local.set({ hudCollapsed: collapsed });
+    } catch {
+      // ignore
+    }
+    mountHostInPlace(true);
     render();
   });
   endGroup.append(tribPill, stitchBtn, toggleBtn);
@@ -375,20 +678,74 @@
   bar.append(startGroup, midGroup, endGroup);
   shadow.append(style, bar);
 
-  function mountHostInPlace() {
-    const anchorRow = findInlineAnchorRow();
-    if (anchorRow && anchorRow.parentElement) {
-      if (host.previousElementSibling !== anchorRow) {
-        host.style.cssText = 'position:relative;z-index:20;width:100%;';
-        anchorRow.insertAdjacentElement('afterend', host);
+  function mountHostInPlace(force) {
+    if (isMounting) return;
+    isMounting = true;
+    try {
+      const weekAnchor = findWeekTotalAnchor();
+
+      // 1. Collapsed + genuinely ample empty gap (>= 320px) between WEEK TOTAL and Day view: tuck micro-pill inside (0px height, zero wrapping!)
+      if (
+        collapsed &&
+        weekAnchor &&
+        weekAnchor.toolbarRow &&
+        weekAnchor.leftSlot &&
+        weekAnchor.freeGapPx >= 320
+      ) {
+        const alreadyInPlace =
+          mountMode === 'inline-pill' &&
+          host.parentElement === weekAnchor.toolbarRow &&
+          host.previousElementSibling === weekAnchor.leftSlot;
+        if (!alreadyInPlace || force) {
+          mountMode = 'inline-pill';
+          const maxW = Math.max(240, Math.floor(weekAnchor.freeGapPx - 24));
+          host.style.cssText =
+            `position:relative;z-index:10;display:inline-flex;align-items:center;flex:0 1 auto;margin-inline:10px auto;max-width:${maxW}px;overflow:hidden;`;
+          weekAnchor.leftSlot.insertAdjacentElement('afterend', host);
+        }
+        return;
       }
-      return;
-    }
-    // Fallback: slim sticky top strip inside main/body (never a floating bottom-left black popup)
-    const fallbackContainer = document.querySelector('main, [role="main"]') || document.body;
-    if (fallbackContainer && host.parentElement !== fallbackContainer) {
-      host.style.cssText = 'position:sticky;top:0;z-index:2147483640;width:100%;';
-      fallbackContainer.prepend(host);
+
+      // 2. Full-width Inline Bar strictly OUTSIDE & BELOW the entire "Today · WEEK TOTAL · Calendar" toolbar row (in vertical stack!)
+      if (weekAnchor && weekAnchor.stackRow && weekAnchor.stackRow.parentElement) {
+        const alreadyInPlace =
+          mountMode === 'inline-bar' &&
+          host.parentElement === weekAnchor.stackRow.parentElement &&
+          host.previousElementSibling === weekAnchor.stackRow;
+        if (!alreadyInPlace || force) {
+          mountMode = 'inline-bar';
+          host.style.cssText =
+            'position:relative;z-index:10;display:block;width:100%;flex:0 0 auto;';
+          weekAnchor.stackRow.insertAdjacentElement('afterend', host);
+        }
+        return;
+      }
+
+      // 3. Secondary Inline Bar directly below the Top Timer Bar (guaranteed vertical stack parent)
+      const topBar = findFullTopTimerBar(null);
+      if (topBar && topBar.parentElement && isVerticalStackParent(topBar.parentElement)) {
+        const alreadyInPlace =
+          mountMode === 'inline-bar' &&
+          host.parentElement === topBar.parentElement &&
+          host.previousElementSibling === topBar;
+        if (!alreadyInPlace || force) {
+          mountMode = 'inline-bar';
+          host.style.cssText =
+            'position:relative;z-index:10;display:block;width:100%;flex:0 0 auto;';
+          topBar.insertAdjacentElement('afterend', host);
+        }
+        return;
+      }
+
+      // 4. Non-Timer pages fallback (/reports, /projects, /settings): clean unobtrusive corner pill
+      if (mountMode !== 'corner-pill' || host.parentElement !== document.body || force) {
+        mountMode = 'corner-pill';
+        host.style.cssText =
+          'position:fixed;bottom:14px;right:16px;z-index:2147483640;display:inline-flex;width:auto;max-width:calc(100vw - 32px);';
+        document.body.appendChild(host);
+      }
+    } finally {
+      isMounting = false;
     }
   }
 
@@ -396,13 +753,14 @@
     if (mountDebounceId !== null) return;
     mountDebounceId = window.setTimeout(() => {
       mountDebounceId = null;
-      mountHostInPlace();
+      mountHostInPlace(false);
       currentTheme = detectTogglTheme();
       render();
-    }, 250);
+    }, 220);
   }
 
   const observer = new MutationObserver(() => {
+    if (isMounting) return;
     const hrefChanged = location.href !== lastHref;
     if (hrefChanged) {
       lastHref = location.href;
@@ -411,24 +769,49 @@
     }
     if (!document.contains(host)) {
       scheduleMount();
-    } else if (host.style.position === 'sticky' && Date.now() - lastAnchorRetryMs >= 4000) {
+    } else if (mountMode === 'corner-pill' && Date.now() - lastAnchorRetryMs >= 2000) {
       lastAnchorRetryMs = Date.now();
       scheduleMount();
     }
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  mountHostInPlace();
+  mountHostInPlace(true);
 
   function render() {
     currentTheme = detectTogglTheme();
-    const running = Boolean(activeTimer && activeTimer.running);
-    const elapsedSeconds = running
-      ? Math.max(0, Math.floor((Date.now() - activeTimer.effectiveStartMs) / 1000))
-      : 0;
+    const isMicroPill = mountMode === 'inline-pill' || mountMode === 'corner-pill';
+    const isSlimCollapsed = collapsed && mountMode === 'inline-bar';
+    const isCompact = collapsed || isMicroPill;
+
+    const domRunning = Boolean(liveDomState && liveDomState.running);
+    const bgRunning = Boolean(activeTimer && activeTimer.running && activeTimer.effectiveStartMs);
+    const running = domRunning || (mountMode === 'corner-pill' && bgRunning);
+
+    const rawSeconds = domRunning
+      ? liveDomState.rawElapsedSeconds
+      : running && activeTimer
+        ? Math.max(0, Math.floor((Date.now() - (activeTimer.rawStartMs || activeTimer.effectiveStartMs)) / 1000))
+        : 0;
+
     const cfg = hudConfig || {};
-    const projMeta = MATH.resolveProjectMetaByName(activeTimer?.projectName, cfg);
+    const liveProjName = (domRunning ? liveDomState.projectName : '') || (activeTimer && activeTimer.projectName) || '';
+    let carryoverSeconds = running && activeTimer ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
+    if (
+      carryoverSeconds > 0 &&
+      domRunning &&
+      (cfg.context_rule || 'same_project') === 'same_project' &&
+      liveDomState.projectName &&
+      activeTimer &&
+      activeTimer.projectName &&
+      MATH.normalizeProjectName(liveDomState.projectName) !== MATH.normalizeProjectName(activeTimer.projectName)
+    ) {
+      carryoverSeconds = 0;
+    }
+
+    const effectiveSeconds = running ? rawSeconds + carryoverSeconds : 0;
+    const projMeta = MATH.resolveProjectMetaByName(liveProjName, cfg);
     const prog = MATH.computeHudProgress({
-      elapsedSeconds,
+      elapsedSeconds: effectiveSeconds,
       qiBrackets: cfg.qi_brackets,
       stoneBrackets: cfg.stone_brackets,
       projectWeight: projMeta.weight,
@@ -436,81 +819,145 @@
       daoHeartBonusPct: cfg.dao_heart_bonus_pct,
       innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
       innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
-      qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && elapsedSeconds >= 900 ? 1.25 : 1.0,
+      qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && effectiveSeconds >= 900 ? 1.25 : 1.0,
       elixirQiCap: cfg.meridian_elixir_qi_cap,
     });
 
-    bar.className = `bar${currentTheme === 'dark' ? ' dark' : ''}${prog.isUrgentPush && running ? ' urgent' : ''}${collapsed ? ' collapsed' : ''}`;
-    dotEl.className = `dot${running ? ' live' : ''}`;
+    const modeClass =
+      mountMode === 'inline-pill'
+        ? ' compact-pill'
+        : mountMode === 'corner-pill'
+          ? ' corner-pill'
+          : isSlimCollapsed
+            ? ' slim-collapsed'
+            : '';
+    bar.className = `bar${modeClass}${currentTheme === 'dark' ? ' dark' : ''}`;
+    dotEl.className = `dot${running ? (prog.isUrgentPush ? ' urgent' : ' live') : ''}`;
     toggleBtn.textContent = collapsed ? 'توسيع' : 'طي';
+    toggleBtn.className = mountMode === 'corner-pill' ? 'btn hidden' : 'btn';
 
-    timerEl.textContent = running ? MATH.formatHms(elapsedSeconds) : '00:00:00';
+    // 1. Live Toggl timer (always matches Toggl 1-to-1)
+    timerEl.textContent = running ? MATH.formatHms(rawSeconds) : '00:00:00';
 
-    if (running) {
-      const label = projMeta.name || 'خلوة نشطة';
-      const wSuffix = projMeta.matched ? ` ×${projMeta.weight.toFixed(1)}` : '';
-      projPill.textContent = `${label}${wSuffix}`;
-      projPill.className = 'pill';
+    // 2. Stitch badge (only when genuinely stitched from a previous stopped session)
+    if (running && carryoverSeconds > 0 && !isCompact) {
+      stitchPill.className = 'pill gold';
+      stitchPill.innerHTML = `<span>مدمج</span><span class="ltr">+${MATH.formatHms(carryoverSeconds)}</span><span class="sep">·</span><span class="ltr">${MATH.formatHms(effectiveSeconds)}</span>`;
     } else {
-      projPill.textContent = 'محراب الصقل — في انتظار التايمر';
+      stitchPill.className = 'pill gold hidden';
+    }
+
+    // 3. Project + Weight pill (clean isolated LTR name + weight, never flipped)
+    if (running) {
+      if (isCompact) {
+        projPill.className = 'pill hidden';
+      } else {
+        projPill.className = 'pill';
+        projPill.textContent = '';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'ltr';
+        nameSpan.textContent = projMeta.name || 'خلوة نشطة';
+        projPill.appendChild(nameSpan);
+        if (projMeta.matched) {
+          const sepSpan = document.createElement('span');
+          sepSpan.className = 'sep';
+          sepSpan.textContent = '·';
+          const wSpan = document.createElement('span');
+          wSpan.className = 'ltr';
+          wSpan.textContent = `×${projMeta.weight.toFixed(1)}`;
+          projPill.append(sepSpan, wSpan);
+        }
+      }
+    } else {
+      projPill.textContent = isMicroPill ? 'متوقف' : 'محراب الصقل — في انتظار التايمر';
       projPill.className = 'pill';
     }
 
-    multPill.textContent = `×${prog.currentQiMult.toFixed(2)} Qi`;
-    estPill.textContent = running
-      ? `≈ +${prog.estimatedQi} Qi · +${prog.estimatedStones} حجر`
-      : `سماح الراحة: ${cfg.micro_break_grace_minutes ?? 7}د`;
+    // 4. Multiplier, Qi, and Stones as clean separate pills (zero RTL/LTR collision!)
+    if (running) {
+      multPill.className = isMicroPill ? 'pill jade hidden' : 'pill jade';
+      multPill.innerHTML = `<span>مضاعف</span><span class="ltr">×${prog.currentQiMult.toFixed(2)}</span>`;
 
-    midGroup.className = collapsed ? 'group hidden' : 'group';
+      qiPill.className = 'pill jade';
+      qiPill.innerHTML = `<span class="ltr">+${prog.estimatedQi} Qi</span>`;
 
-    if (!collapsed) {
+      stonesPill.className = isMicroPill ? 'pill gold hidden' : 'pill gold';
+      stonesPill.innerHTML = `<span class="ltr">+${prog.estimatedStones}</span><span>حجر</span>`;
+    } else {
+      multPill.className = 'pill jade hidden';
+      qiPill.className = 'pill jade hidden';
+      if (isCompact) {
+        stonesPill.className = 'pill hidden';
+      } else {
+        stonesPill.className = 'pill';
+        stonesPill.textContent = `سماح الراحة: ${cfg.micro_break_grace_minutes ?? 7}د`;
+      }
+    }
+
+    // 5. Middle group: 8 checkpoints + natural Arabic countdown pill (no awkward arrows or flipped parens)
+    const urgent = running && prog.isUrgentPush;
+    if (isMicroPill) {
+      midGroup.className = 'group hidden';
+    } else if (isSlimCollapsed) {
+      cpStrip.className = 'cp-strip hidden';
+      if (running && !prog.isPastFourHours && prog.secondsToNextMilestone !== null) {
+        midGroup.className = 'group';
+        promptEl.className = `prompt-pill${urgent ? ' urgent' : ''}`;
+        promptEl.innerHTML = `<span>${urgent ? 'شدّ شوية · باقي' : 'باقي'}</span><span class="ltr">${MATH.formatHms(prog.secondsToNextMilestone)}</span><span>على ${prog.nextMilestoneLabel}</span>`;
+      } else {
+        midGroup.className = 'group hidden';
+      }
+    } else {
+      midGroup.className = 'group';
+      cpStrip.className = 'cp-strip';
       MATH.CHECKPOINTS_MIN.forEach((cpMin, idx) => {
-        const done = running && elapsedSeconds >= cpMin * 60;
+        const done = running && effectiveSeconds >= cpMin * 60;
         const isNext = running && prog.nextMilestoneMin === cpMin;
         cpCells[idx].className = `cp${done ? ' done' : isNext ? ' next' : ''}`;
       });
 
+      promptEl.className = `prompt-pill${urgent ? ' urgent' : ''}`;
       if (!running) {
         promptEl.textContent = 'ابدأ مؤقت Toggl لمتابعة المحطات تلقائياً';
       } else if (prog.isPastFourHours) {
         promptEl.textContent = 'تجاوزت 4 ساعات — يُنصح باستراحة قريباً';
       } else if (prog.secondsToNextMilestone !== null) {
-        const prefix = prog.isUrgentPush ? 'شدّ شوية! ' : '';
-        promptEl.textContent = `${prefix}${MATH.formatHms(prog.secondsToNextMilestone)} ← ${prog.nextMilestoneLabel} (×${(prog.nextQiMult || 1).toFixed(2)})`;
+        const lead = urgent ? 'شدّ شوية · باقي' : 'باقي';
+        promptEl.innerHTML = `<span>${lead}</span><span class="ltr">${MATH.formatHms(prog.secondsToNextMilestone)}</span><span>على ${prog.nextMilestoneLabel}</span><span class="ltr">(×${(prog.nextQiMult || 1).toFixed(2)})</span>`;
       }
     }
 
-    // Daily Focus Tribulation progress (synced completed + live active seconds, respecting disabled/rest/leave)
+    // 6. Daily Focus Tribulation progress
     const reqMin = Number(cfg.tribulation_daily_min_minutes || 0);
-    if (cfg.tribulation_enabled !== false && reqMin > 0 && !collapsed) {
+    if (cfg.tribulation_enabled !== false && reqMin > 0 && !isMicroPill) {
       if (cfg.tribulation_is_rest_day || cfg.tribulation_leave_active) {
         tribPill.className = 'pill jade';
         tribPill.textContent = cfg.tribulation_leave_active
-          ? 'المحنة: إجازة تاليسمان ✓'
-          : 'المحنة: يوم راحة ✓';
+          ? isSlimCollapsed
+            ? 'إجازة ✓'
+            : 'المحنة: إجازة ✓'
+          : isSlimCollapsed
+            ? 'راحة ✓'
+            : 'المحنة: يوم راحة ✓';
       } else {
         const baseTodaySec =
           cfg.today_active_seconds !== undefined
             ? Number(cfg.today_active_seconds || 0)
             : Number(cfg.today_focus_minutes || 0) * 60;
-        // Add only current unsynced raw timer seconds (avoid double-counting stitched carryover already synced)
-        const liveUnsyncedSec = running
-          ? Math.max(0, Math.floor((Date.now() - (activeTimer.rawStartMs || activeTimer.effectiveStartMs)) / 1000))
-          : 0;
-        const liveTotalMin = Math.floor((baseTodaySec + liveUnsyncedSec) / 60);
+        const liveTotalMin = Math.floor((baseTodaySec + rawSeconds) / 60);
         const met = liveTotalMin >= reqMin;
         tribPill.className = `pill ${met ? 'jade' : 'gold'}`;
-        tribPill.textContent = met
-          ? `المحنة: ${liveTotalMin}/${reqMin}د ✓`
-          : `المحنة: ${liveTotalMin}/${reqMin}د`;
+        tribPill.innerHTML = met
+          ? `<span>المحنة</span><span class="ltr">${liveTotalMin}/${reqMin}د</span><span>✓</span>`
+          : `<span>المحنة</span><span class="ltr">${liveTotalMin}/${reqMin}د</span>`;
       }
     } else {
       tribPill.className = 'pill hidden';
     }
 
-    if (running && (activeTimer.carryoverSeconds || 0) > 0 && !collapsed) {
+    if (running && carryoverSeconds > 0 && !isCompact) {
       stitchBtn.className = 'btn';
-      stitchBtn.textContent = `تصفير الدمج (+${MATH.formatHms(activeTimer.carryoverSeconds)})`;
+      stitchBtn.textContent = 'تصفير الدمج';
     } else {
       stitchBtn.className = 'btn hidden';
     }
@@ -518,15 +965,23 @@
 
   function tick() {
     if (!document.contains(host)) {
-      mountHostInPlace();
+      mountHostInPlace(true);
     }
+
     const domState = detectTogglDomTimer();
     const now = Date.now();
+
+    // On non-Timer pages (/reports, /projects) without a timer bar, never falsely report the timer as stopped
+    if (!domState.running && !domState.hasTimerBar) {
+      render();
+      return;
+    }
 
     // Anti-flicker 3s debounce on running -> stopped transitions without freezing live render
     let effectiveDomRunning = domState.running;
     if (domState.running) {
       missStreak = 0;
+      liveDomState = domState;
     } else if (lastDomRunning === true) {
       missStreak += 1;
       if (missStreak < 3) {
@@ -534,13 +989,30 @@
         return;
       }
       effectiveDomRunning = false;
+      liveDomState = domState;
+    } else {
+      liveDomState = domState;
     }
 
     const runningChanged = lastDomRunning !== null && lastDomRunning !== effectiveDomRunning;
     lastDomRunning = effectiveDomRunning;
 
-    if (runningChanged || now - lastHeartbeatSentMs >= 5000) {
+    // Detect live manual timer edit (jump > 3s from expected 1s progression) or project change -> sync immediately
+    const expectedSec =
+      lastSentRawElapsed >= 0
+        ? lastSentRawElapsed + Math.round((now - lastHeartbeatSentMs) / 1000)
+        : domState.rawElapsedSeconds;
+    const manualEditDetected =
+      effectiveDomRunning &&
+      !domState.editing &&
+      lastSentRawElapsed >= 0 &&
+      Math.abs(domState.rawElapsedSeconds - expectedSec) > 3;
+    const projectChanged = effectiveDomRunning && domState.projectName !== lastSentProject;
+
+    if (runningChanged || manualEditDetected || projectChanged || now - lastHeartbeatSentMs >= 5000) {
       lastHeartbeatSentMs = now;
+      lastSentRawElapsed = effectiveDomRunning ? domState.rawElapsedSeconds : -1;
+      lastSentProject = effectiveDomRunning ? domState.projectName : '';
       try {
         chrome.runtime.sendMessage(
           { type: 'TIMER_HEARTBEAT', ...domState, running: effectiveDomRunning },
@@ -566,13 +1038,19 @@
     }
   });
 
-  chrome.runtime.sendMessage({ type: 'GET_HUD_STATE' }, (res) => {
-    if (!chrome.runtime.lastError && res && res.ok) {
-      hudConfig = res.hudConfig;
-      activeTimer = res.activeTimer;
+  chrome.storage.local.get(['hudCollapsed'], (stored) => {
+    if (!chrome.runtime.lastError && stored && typeof stored.hudCollapsed === 'boolean') {
+      collapsed = stored.hudCollapsed;
     }
-    render();
-    tick();
+    chrome.runtime.sendMessage({ type: 'GET_HUD_STATE' }, (res) => {
+      if (!chrome.runtime.lastError && res && res.ok) {
+        hudConfig = res.hudConfig;
+        activeTimer = res.activeTimer;
+      }
+      mountHostInPlace(true);
+      render();
+      tick();
+    });
   });
 
   window.setInterval(tick, 1000);

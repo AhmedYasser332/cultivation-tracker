@@ -158,6 +158,8 @@ async function updateBadgeAndNotifications() {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
   chrome.alarms.create('config-refresh', { periodInMinutes: 30 });
+  // Clear any legacy phantom stitch carryover when upgrading/reloading the extension
+  chrome.storage.local.set({ lastStopped: null, activeTimer: null }).catch(() => {});
   void refreshHudConfig();
 });
 
@@ -225,35 +227,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         let sessionKey = String(nowMs);
 
         if (state.activeTimer && state.activeTimer.running) {
-          const prevRawStartMs = state.activeTimer.rawStartMs || 0;
-          const switchedInPlace = prevRawStartMs > 0 && incomingRawStartMs - prevRawStartMs > 15_000;
-          if (switchedInPlace) {
-            const prevTotal = Math.max(
-              0,
-              Math.floor((incomingRawStartMs - state.activeTimer.effectiveStartMs) / 1000)
-            );
-            const syntheticStopped = {
-              stoppedAtMs: incomingRawStartMs,
-              totalSeconds: prevTotal,
-              projectName: state.activeTimer.projectName || '',
-              sessionKey: state.activeTimer.sessionKey || String(nowMs),
-            };
-            carryover = MATH.computeStitchedCarryover(
-              syntheticStopped,
-              incomingProj,
-              incomingRawStartMs,
-              graceMin,
-              contextRule,
-              incomingRawStartMs
-            );
-            sessionKey = carryover > 0 ? syntheticStopped.sessionKey : String(nowMs);
-          } else {
-            const prevProjNorm = MATH.normalizeProjectName(state.activeTimer.projectName);
-            const nextProjNorm = MATH.normalizeProjectName(incomingProj);
-            const projectChanged = contextRule === 'same_project' && prevProjNorm !== nextProjNorm;
-            carryover = projectChanged ? 0 : state.activeTimer.carryoverSeconds || 0;
-            sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
-          }
+          // While timer stays running, any jump up or down in rawElapsedSeconds is a live manual edit
+          // (never falsely stitch trimmed time back onto the active timer).
+          const prevProjNorm = MATH.normalizeProjectName(state.activeTimer.projectName);
+          const nextProjNorm = MATH.normalizeProjectName(incomingProj);
+          const projectChanged =
+            contextRule === 'same_project' &&
+            Boolean(prevProjNorm) &&
+            Boolean(nextProjNorm) &&
+            prevProjNorm !== nextProjNorm;
+          carryover = projectChanged ? 0 : state.activeTimer.carryoverSeconds || 0;
+          sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
         } else if (state.lastStopped) {
           // Strict same-timer reload detection vs genuinely new post-stop entry
           const isSameTimerReload =

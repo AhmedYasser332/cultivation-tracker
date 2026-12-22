@@ -11,19 +11,25 @@ function render() {
     ? Math.max(0, Math.floor((Date.now() - timer.effectiveStartMs) / 1000))
     : 0;
 
+  const projMeta = MATH.resolveProjectMetaByName(timer?.projectName, cfg);
   const prog = MATH.computeHudProgress({
     elapsedSeconds,
     qiBrackets: cfg.qi_brackets,
     stoneBrackets: cfg.stone_brackets,
-    projectWeight: MATH.resolveProjectWeightByName(timer?.projectName, cfg),
+    projectWeight: projMeta.weight,
     stoneWeightCap: cfg.stone_project_weight_cap,
     daoHeartBonusPct: cfg.dao_heart_bonus_pct,
-    qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 ? 1.25 : 1.0,
+    innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
+    innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
+    qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && elapsedSeconds >= 900 ? 1.25 : 1.0,
+    elixirQiCap: cfg.meridian_elixir_qi_cap,
   });
 
   document.getElementById('timer-display').textContent = running ? MATH.formatHms(elapsedSeconds) : '00:00:00';
   document.getElementById('status-sub').textContent = running
-    ? timer.projectName || 'خلوة تركيز نشطة'
+    ? projMeta.name
+      ? `${projMeta.name}${projMeta.matched ? ` (×${projMeta.weight.toFixed(1)})` : ''}`
+      : 'خلوة تركيز نشطة'
     : 'لا يوجد مؤقت نشط على Toggl الآن';
 
   const authBanner = document.getElementById('auth-banner');
