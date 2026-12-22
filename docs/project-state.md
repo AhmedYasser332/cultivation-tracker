@@ -4,11 +4,11 @@
 
 - **Lifecycle Mode:** `post_mvp` (Baseline: `active` v1.0.0)
 - **Classification:** Rigor `focused` | Governance `balanced` | Risk Overlays: external_dependencies, concurrency_inventory
-- **Active Track:** `none`
-- **Last Action:** Archived completed track "Show HH:MM:SS duration and Toggl project name in Ledger" (lane2-ledger-toggl-duration-and-project).
+- **Active Track:** `lane3-gamification-wave1-sect-hall`
+- **Last Action:** User approved gate design_review (approved) on lane3-gamification-wave1-sect-hall; advanced to implement.
 
 ## Active Tracks
-- None (ready to launch a new Post-MVP lane).
+- **`lane3-gamification-wave1-sect-hall`** [lane3] — Gamification Wave 1: 30m Seclusion Curve, Live Card, Sect Hall, Chronicle & Heatmap *(active)* | Stage: `implement` | Branch: `sfs/lane3/gamification-wave1-sect-hall`
 
 ## Shipped & Archived Tracks
 - `mvp` (shipped) — MVP Build (0 -> Launch)
