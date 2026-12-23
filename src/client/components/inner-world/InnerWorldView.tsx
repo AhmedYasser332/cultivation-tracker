@@ -38,6 +38,7 @@ export function InnerWorldView() {
   const [scope, setScope] = useState<'total' | 'primary' | 'cells'>('total');
   const [unitOverride, setUnitOverride] = useState<InnerWorldUnitMode | null>(null);
   const [actionEvent, setActionEvent] = useState<InnerWorldActionEvent | null>(null);
+  const [previewRank, setPreviewRank] = useState<number | null>(null);
 
   if (!data || !data.innerWorld) {
     return (
@@ -54,8 +55,11 @@ export function InnerWorldView() {
     );
   }
 
-  const { accountState, effectiveDaoHeart, realmProgress, innerWorld } = data;
+  const { accountState, effectiveDaoHeart, realmProgress, innerWorld, realms } = data;
   const rank = accountState.current_realm_rank;
+  const effectiveStageRank =
+    previewRank !== null ? Math.max(1, Math.min(rank, previewRank)) : rank;
+  const stageRealm = realms.find((r) => r.rank === effectiveStageRank) ?? realmProgress.currentRealm;
   const daoHeartScore = effectiveDaoHeart?.effectiveScorePct ?? accountState.dao_heart_score;
   const tribulationActive = (effectiveDaoHeart?.activeDebuff ?? 0) > 0;
   const unitMode = unitOverride ?? innerWorld.preferredUnitMode;
@@ -80,6 +84,11 @@ export function InnerWorldView() {
 
   function handleScopeChange(nextScope: 'total' | 'primary' | 'cells') {
     setScope(nextScope);
+    emitAction('scope');
+  }
+
+  function handlePreviewRankChange(nextRank: number | null) {
+    setPreviewRank(nextRank);
     emitAction('scope');
   }
 
@@ -160,9 +169,11 @@ export function InnerWorldView() {
       {/* Hero Stage (3D Animated Cultivator) + Three-Path Equilibrium & Foundation Panel */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_1fr]">
         <InnerWorld3DStage
-          rank={rank}
-          realmNameAr={realmProgress.currentRealm.name_ar}
-          realmTier={realmProgress.currentRealm.tier}
+          rank={effectiveStageRank}
+          currentRank={rank}
+          onPreviewRankChange={handlePreviewRankChange}
+          realmNameAr={stageRealm.name_ar}
+          realmTier={stageRealm.tier}
           daoHeartScore={daoHeartScore}
           tribulationActive={tribulationActive}
           weatherLabelAr={innerWorld.weather.labelAr}

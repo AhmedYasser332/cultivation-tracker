@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   IconAlert,
   IconPalette,
@@ -29,6 +30,8 @@ export function SkyHero({
     setOverlay,
     isOffline,
   } = useCultivation();
+
+  const [curveMode, setCurveMode] = useState<'qi' | 'stones'>('qi');
 
   if (!data) return null;
 
@@ -64,26 +67,23 @@ export function SkyHero({
   const fledglingSpectrum = realmProgress.fledglingSpectrum;
   const isApexRank = realmProgress.isApex;
 
-  // Build 8-bar half-hour stamina ladder matching the 8 escalating qi_brackets (30m..4h)
-  const checkpoints = [
-    { label: '30د', min: 15 },
-    { label: '1س', min: 45 },
-    { label: '1.5س', min: 75 },
-    { label: '2س', min: 105 },
-    { label: '2.5س', min: 135 },
-    { label: '3س', min: 165 },
-    { label: '3.5س', min: 195 },
-    { label: '4س', min: 225 },
-  ];
-  const brackets = settings.toggl.qi_brackets;
-  const ladderBars = checkpoints.map((cp) => {
-    const match = brackets.find(
-      (b) => cp.min >= b.start_min && (b.end_min === null || cp.min < b.end_min)
-    );
-    return { label: cp.label, mult: match?.mult ?? 1 };
-  });
+  const formatMult = (m: number) => String(Number(m.toFixed(2)));
+  const formatBracketMark = (minutes: number) =>
+    minutes < 60 ? `${minutes}د` : `${Number((minutes / 60).toFixed(1))}س`;
+
+  // Dynamically derive ladder bars straight from active settings (Qi or Stones)
+  const activeBrackets =
+    curveMode === 'qi' ? settings.toggl.qi_brackets : settings.toggl.stone_brackets;
+  const ladderBars = activeBrackets
+    .filter((b) => b.end_min !== null)
+    .map((b) => ({
+      key: `${b.start_min}-${b.end_min}`,
+      label: formatBracketMark(b.end_min!),
+      rangeLabel: `${formatBracketMark(b.start_min)}–${formatBracketMark(b.end_min!)}`,
+      mult: b.mult,
+    }));
   const maxMult = Math.max(...ladderBars.map((b) => b.mult), 1);
-  const taperBracket = brackets.find((b) => b.end_min === null);
+  const taperBracket = activeBrackets.find((b) => b.end_min === null);
 
   return (
     <header
@@ -419,47 +419,82 @@ export function SkyHero({
             </div>
           </div>
 
-          {/* 8-Bar Half-Hour Stamina Mini-Ladder + Taper Pill */}
+          {/* Dynamic Stamina Ladder (Qi & Stones from live settings) + Open-Ended Taper Pill */}
           <div
-            className="mx-auto w-full max-w-sm rounded-2xl border p-4 md:mx-0 md:w-72"
+            className="mx-auto w-full max-w-sm rounded-2xl border p-4 md:mx-0 md:w-80"
             style={{
               background: 'var(--sky-surface)',
               borderColor: 'var(--sky-border)',
             }}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold" style={{ color: 'var(--sky-muted)' }}>
-                منحنى الخلوة (كل 30د)
-              </span>
-              <span
-                className="tabular inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium"
-                style={{ background: 'var(--sky-bg)', color: 'var(--sky-gold)' }}
-                title="مضاعف التركيز بعد تجاوز 4 ساعات متواصلة"
-              >
-                <span>بعد 4س</span>
-                <bdi dir="ltr">×{(taperBracket?.mult ?? 1).toFixed(1)}</bdi>
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold" style={{ color: 'var(--sky-muted)' }}>
+                  منحنى الخلوة
+                </span>
+                <div
+                  role="group"
+                  aria-label="نوع مضاعف المنحنى"
+                  className="inline-flex rounded-lg border p-0.5 text-[10px]"
+                  style={{ background: 'var(--sky-bg)', borderColor: 'var(--sky-border)' }}
+                >
+                  {([
+                    { id: 'qi', label: 'تشي' },
+                    { id: 'stones', label: 'أحجار' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={curveMode === opt.id}
+                      onClick={() => setCurveMode(opt.id)}
+                      className="rounded-md px-2 py-0.5 font-semibold"
+                      style={{
+                        background:
+                          curveMode === opt.id
+                            ? opt.id === 'qi'
+                              ? 'var(--sky-accent)'
+                              : 'var(--sky-gold)'
+                            : 'transparent',
+                        color: curveMode === opt.id ? 'var(--sky-bg)' : 'var(--sky-muted)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {taperBracket ? (
+                <span
+                  className="tabular inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium"
+                  style={{ background: 'var(--sky-bg)', color: 'var(--sky-gold)' }}
+                  title={`مضاعف التركيز بعد تجاوز ${formatBracketMark(taperBracket.start_min)}`}
+                >
+                  <span>بعد {formatBracketMark(taperBracket.start_min)}</span>
+                  <bdi dir="ltr">×{formatMult(taperBracket.mult)}</bdi>
+                </span>
+              ) : null}
             </div>
             <div className="flex min-h-[88px] items-end justify-between gap-1 pt-2">
               {ladderBars.map((bar) => {
                 const heightPx = Math.max(10, Math.round((bar.mult / maxMult) * 42));
+                const barColor = curveMode === 'qi' ? 'var(--sky-accent)' : 'var(--sky-gold)';
                 return (
                   <div
-                    key={bar.label}
+                    key={bar.key}
                     className="group flex min-w-0 flex-1 flex-col items-center gap-1"
-                    title={`جلسة حتى ${bar.label}: مضاعف ×${bar.mult.toFixed(2)}`}
+                    title={`الشريحة ${bar.rangeLabel}: مضاعف ×${formatMult(bar.mult)}`}
                   >
                     <span
                       className="tabular text-[9px] leading-none"
                       style={{ color: 'var(--sky-muted)' }}
                     >
-                      <bdi dir="ltr">×{bar.mult.toFixed(1)}</bdi>
+                      <bdi dir="ltr">×{formatMult(bar.mult)}</bdi>
                     </span>
                     <div
                       className="w-full rounded-t-md transition-opacity group-hover:opacity-100"
                       style={{
                         height: `${heightPx}px`,
-                        background: 'var(--sky-accent)',
+                        background: barColor,
                         opacity: 0.5 + (bar.mult / maxMult) * 0.5,
                       }}
                     />

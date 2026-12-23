@@ -14,6 +14,8 @@ export interface InnerWorldActionEvent {
 
 export interface InnerWorld3DStageProps {
   rank: number;
+  currentRank?: number;
+  onPreviewRankChange?: (nextRank: number | null) => void;
   realmNameAr: string;
   realmTier: string;
   daoHeartScore: number;
@@ -453,6 +455,8 @@ export function InnerWorld3DStage(props: InnerWorld3DStageProps) {
   useLayoutEffect(() => { scene.current?.update(props); }, [props]);
 
   const rankLabel = <span dir="ltr" className="inline-block whitespace-nowrap">{displayRank}/39</span>;
+  const liveRank = props.currentRank ?? props.rank;
+  const isPreviewingHistory = !cinematic && props.rank < liveRank;
 
   return (
     <section dir="rtl" lang="ar" aria-label="العالم الداخلي" data-realm-tier={props.realmTier}
@@ -473,6 +477,11 @@ export function InnerWorld3DStage(props: InnerWorld3DStageProps) {
               <span>
                 رتبة {rankLabel}
               </span>
+              {isPreviewingHistory && (
+                <span className="rounded-md border border-amber-300/40 bg-amber-300/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                  معاينة مرتبة سابقة
+                </span>
+              )}
               {PIVOTAL_RANKS.has(displayRank) && <span className="rounded-md bg-amber-300/10 px-2 py-0.5 text-xs text-amber-200">تحول محوري</span>}
             </div>
           </div>
@@ -493,8 +502,8 @@ export function InnerWorld3DStage(props: InnerWorld3DStageProps) {
         <canvas className="pointer-events-none absolute inset-0 size-full" />
       </div>
       {!cinematic && (
-        <footer className="px-2 pb-3 @lg:px-4">
-          <p aria-live="polite" className="mb-3 text-center text-sm text-[#ffdfa1]">{notes[displayRank - 1]}</p>
+        <footer className="space-y-2.5 px-2 pb-3 @lg:px-4">
+          <p aria-live="polite" className="m-0 text-center text-sm text-[#ffdfa1]">{notes[displayRank - 1]}</p>
           <div role="group" aria-label="نطاق العالم" className="grid grid-cols-3 gap-1 rounded-xl border border-sky-200/20 bg-black/25 p-1">
             {scopes.map(([key, label]) =>
               <button key={key} type="button" aria-pressed={scope === key} onClick={() => props.onScopeChange?.(key)}
@@ -502,6 +511,63 @@ export function InnerWorld3DStage(props: InnerWorld3DStageProps) {
                 {label}
               </button>)}
           </div>
+          {liveRank > 1 && props.onPreviewRankChange && (
+            <div className="rounded-xl border border-sky-200/20 bg-black/30 px-2.5 py-2">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-sky-100">
+                  أرشيف تطور الشكل (رتبة <bdi dir="ltr">1–{liveRank}</bdi>)
+                </span>
+                {isPreviewingHistory ? (
+                  <button
+                    type="button"
+                    onClick={() => props.onPreviewRankChange?.(null)}
+                    className="min-h-[32px] cursor-pointer rounded-lg border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[11px] font-bold text-amber-100 hover:bg-amber-300/25"
+                  >
+                    العودة لمرتبتي (<bdi dir="ltr">#{liveRank}</bdi>)
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-[#c2d9ee]">مرتبتك الحالية</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={props.rank <= 1}
+                  onClick={() => props.onPreviewRankChange?.(Math.max(1, props.rank - 1))}
+                  aria-label="المرتبة السابقة"
+                  className="min-h-[44px] min-w-[44px] shrink-0 cursor-pointer rounded-lg border border-sky-200/25 bg-black/30 px-2 text-xs font-bold text-sky-100 hover:bg-sky-200/15 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  السابق
+                </button>
+                <input
+                  type="range"
+                  dir="ltr"
+                  min={1}
+                  max={liveRank}
+                  step={1}
+                  value={props.rank}
+                  aria-label="استعراض شكل المراتب السابقة"
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    props.onPreviewRankChange?.(next >= liveRank ? null : next);
+                  }}
+                  className="min-h-[44px] min-w-0 flex-1 accent-[#56e4ac]"
+                />
+                <button
+                  type="button"
+                  disabled={props.rank >= liveRank}
+                  onClick={() => {
+                    const next = Math.min(liveRank, props.rank + 1);
+                    props.onPreviewRankChange?.(next >= liveRank ? null : next);
+                  }}
+                  aria-label="المرتبة التالية"
+                  className="min-h-[44px] min-w-[44px] shrink-0 cursor-pointer rounded-lg border border-sky-200/25 bg-black/30 px-2 text-xs font-bold text-sky-100 hover:bg-sky-200/15 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  التالي
+                </button>
+              </div>
+            </div>
+          )}
         </footer>
       )}
     </section>
