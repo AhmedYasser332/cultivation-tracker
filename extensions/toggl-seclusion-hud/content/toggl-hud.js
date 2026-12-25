@@ -66,23 +66,49 @@
 
   function readElementFillColorKind(el) {
     if (!el) return 'none';
-    const nodes = [el, ...Array.from(el.querySelectorAll('div, span, svg, circle, path')).slice(0, 6)];
+    const nodes = [
+      el,
+      ...Array.from(el.querySelectorAll('div, span, svg, circle, rect, path, polygon')).slice(0, 12),
+    ];
     for (const node of nodes) {
       const cs = getComputedStyle(node);
       const bgKind = MATH.classifyTimerButtonColor(cs.backgroundColor);
       if (bgKind !== 'none') return bgKind;
       const fillKind = MATH.classifyTimerButtonColor(cs.fill);
       if (fillKind !== 'none') return fillKind;
+      const colorKind = MATH.classifyTimerButtonColor(cs.color);
+      if (colorKind !== 'none') return colorKind;
     }
     return 'none';
   }
 
-  function scanTopBarTimerControls() {
+  function findTopBarPlaceholderState(topBar) {
+    const root = topBar || document.body;
+    let hasIdle = false;
+    let hasRunning = false;
+    const nodes = root.querySelectorAll('input, textarea, [data-placeholder], span, div, p');
+    for (const el of nodes) {
+      const rect = el.getBoundingClientRect();
+      if (!isVisibleRect(rect) || rect.top < -5 || rect.top > 110) continue;
+      const ph = String(el.getAttribute('placeholder') || el.getAttribute('data-placeholder') || '').trim();
+      const txt = el.children.length === 0 ? String(el.textContent || '').trim() : '';
+      const combined = ph || txt;
+      if (!combined || combined.length > 50) continue;
+      if (/^what are you working on\??$/i.test(combined)) hasIdle = true;
+      if (/^add a description$/i.test(combined)) hasRunning = true;
+    }
+    return { hasIdle, hasRunning };
+  }
+
+  function scanTopBarTimerControls(topBar) {
     let stopBtn = null;
     let startBtn = null;
     let colorStopBtn = null;
     let colorStartBtn = null;
-    const btns = document.querySelectorAll('button, [role="button"]');
+    const root = topBar || document;
+    const btns = root.querySelectorAll(
+      'button, [role="button"], [data-testid*="timer" i], [data-testid*="stop" i], [data-testid*="start" i]'
+    );
     for (const btn of btns) {
       if (!isElementTrulyVisible(btn)) continue;
       const rect = btn.getBoundingClientRect();
@@ -120,24 +146,35 @@
     return { stopBtn: resolvedStop, startBtn: resolvedStart };
   }
 
-  function findVisibleTopStopButton() {
-    const { stopBtn, startBtn } = scanTopBarTimerControls();
-    if (startBtn && !stopBtn) return null;
-    return stopBtn;
-  }
+  function findTopBarAnchorElement() {
+    const inputs = document.querySelectorAll(
+      'input[placeholder*="working on" i], input[placeholder*="description" i], textarea[placeholder*="working on" i], textarea[placeholder*="description" i], [data-placeholder*="working on" i], [data-placeholder*="description" i]'
+    );
+    for (const input of inputs) {
+      const rect = input.getBoundingClientRect();
+      if (isVisibleRect(rect) && rect.top >= -5 && rect.top <= 110) return input;
+    }
 
-  function findVisibleTopStartButton() {
-    return scanTopBarTimerControls().startBtn;
+    const nodes = document.querySelectorAll('span, div, time, button, input');
+    for (const el of nodes) {
+      if (el.tagName !== 'INPUT' && el.children.length > 1) continue;
+      const rect = el.getBoundingClientRect();
+      if (!isVisibleRect(rect) || rect.top < -5 || rect.top > 100) continue;
+      const val = String(el.tagName === 'INPUT' ? el.value : el.textContent || '').trim();
+      if (!val || val.length > 40) continue;
+      if (
+        /^what are you working on\??$/i.test(val) ||
+        /^add a description$/i.test(val) ||
+        (rect.left > 240 && HMS_RE.test(val))
+      ) {
+        return el;
+      }
+    }
+    return null;
   }
 
   function findFullTopTimerBar(seedEl) {
-    const controls = seedEl ? null : scanTopBarTimerControls();
-    const startEl =
-      seedEl ||
-      (controls && (controls.stopBtn || controls.startBtn)) ||
-      document.querySelector(
-        'input[placeholder*="working on" i], input[placeholder*="description" i], textarea[placeholder*="description" i], [aria-label*="description" i], [data-placeholder*="description" i], [data-testid*="timer-bar" i], [data-testid*="timer-form" i]'
-      );
+    const startEl = seedEl || findTopBarAnchorElement();
     if (!startEl) return null;
 
     let best = null;
@@ -145,7 +182,7 @@
     for (let depth = 0; node && depth < 10 && node !== document.body; depth += 1) {
       const rect = node.getBoundingClientRect();
       if (rect.height > 125) break;
-      if (rect.width >= 480 && rect.height >= 40 && rect.top >= -5 && rect.top <= 140) {
+      if (rect.width >= 480 && rect.height >= 40 && rect.top >= -5 && rect.top <= 120) {
         best = node;
       }
       node = node.parentElement;
@@ -176,9 +213,16 @@
       }
     }
 
-    // 2. Collect ALL visibly rendered HMS nodes inside the top timer bar, scored by proximity to Stop button
-    const stopRect = stopBtn.getBoundingClientRect();
-    const root = timerBar || stopBtn.parentElement;
+    // 2. Collect ALL visibly rendered HMS nodes inside the top timer bar, scored by proximity to Stop button / right edge
+    const stopRect = stopBtn ? stopBtn.getBoundingClientRect() : null;
+    const barRect = timerBar ? timerBar.getBoundingClientRect() : null;
+    const targetX = stopRect ? stopRect.left : barRect ? barRect.right - 95 : window.innerWidth - 110;
+    const targetY = stopRect
+      ? stopRect.top + stopRect.height / 2
+      : barRect
+        ? barRect.top + barRect.height / 2
+        : 34;
+    const root = timerBar || (stopBtn ? stopBtn.parentElement : null);
     const candidates = [];
 
     if (root) {
@@ -192,11 +236,12 @@
         if (sec === null) continue;
 
         const rect = el.getBoundingClientRect();
-        const dx = Math.abs(stopRect.left - rect.right);
-        const dy = Math.abs(stopRect.top + stopRect.height / 2 - (rect.top + rect.height / 2));
+        if (rect.top > 110) continue;
+        const dx = Math.abs(targetX - rect.right);
+        const dy = Math.abs(targetY - (rect.top + rect.height / 2));
         const fontSize = parseFloat(getComputedStyle(el).fontSize || '12');
         const isUnfocusedInput = el.tagName === 'INPUT' && document.activeElement !== el;
-        // Prefer visible non-input text closest to Stop button with larger font size (and matching ticking title)
+        // Prefer visible non-input text closest to right-side timer control with larger font size (and matching ticking title)
         const matchesTitleBonus = titleSec !== null && Math.abs(sec - titleSec) <= 2 ? -200 : 0;
         const score = dx + dy * 4 - fontSize * 3 + (isUnfocusedInput ? 120 : 0) + matchesTitleBonus;
         candidates.push({ sec, score, isUnfocusedInput });
@@ -222,7 +267,7 @@
     if (titleSec !== null) {
       return { seconds: titleSec, editing: false };
     }
-    return { seconds: lastValidDomSeconds, editing: false };
+    return { seconds: 0, editing: false };
   }
 
   function detectProjectInTimerBar(timerBar) {
@@ -287,36 +332,46 @@
   }
 
   function detectTogglDomTimer() {
-    const { stopBtn, startBtn } = scanTopBarTimerControls();
-    const idleInput = document.querySelector(
-      'input[placeholder*="What are you working on" i], textarea[placeholder*="What are you working on" i], [data-placeholder*="What are you working on" i]'
-    );
-    const hasIdlePrompt = Boolean(idleInput && isElementTrulyVisible(idleInput));
-
-    // Unmistakably stopped: visible Start/Play button (and no stronger Stop button) OR idle prompt without active Stop
-    if (!stopBtn || (startBtn && hasIdlePrompt)) {
-      const hasStartBtn = Boolean(startBtn || hasIdlePrompt);
-      const hasTimerBar = hasStartBtn || isOnTimerPage();
-      return { running: false, hasTimerBar, hasStartBtn, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+    const timerBar = findFullTopTimerBar(null);
+    if (!timerBar) {
+      const hasTimerBar = isOnTimerPage();
+      return { running: false, hasTimerBar, hasStartBtn: false, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
     }
 
-    const timerBar = findFullTopTimerBar(stopBtn) || stopBtn.parentElement;
+    const { stopBtn, startBtn } = scanTopBarTimerControls(timerBar);
+    const { hasIdle: hasIdlePlaceholder, hasRunning: hasRunningPlaceholder } = findTopBarPlaceholderState(timerBar);
     const { seconds, editing } = findLiveTimerSecondsNear(stopBtn, timerBar);
+    const titleSeconds = parseHmsToSeconds(document.title);
 
-    // Final cross-check: if idle placeholder is visible AND timer reads 0:00:00 with no HMS in title, it is stopped
-    if (hasIdlePrompt && !editing && (seconds || 0) === 0 && parseHmsToSeconds(document.title) === null) {
-      return { running: false, hasTimerBar: true, hasStartBtn: true, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+    const isRunning = MATH.resolveTopTimerRunningState({
+      hasIdlePlaceholder,
+      hasRunningPlaceholder,
+      topBarSeconds: seconds,
+      titleSeconds,
+      hasStopBtn: Boolean(stopBtn),
+      hasStartBtn: Boolean(startBtn),
+      editing,
+    });
+
+    if (!isRunning) {
+      return {
+        running: false,
+        hasTimerBar: true,
+        hasStartBtn: Boolean(startBtn || hasIdlePlaceholder),
+        rawElapsedSeconds: 0,
+        projectName: '',
+        description: '',
+        editing: false,
+      };
     }
 
     if (!editing && typeof seconds === 'number' && Number.isFinite(seconds)) {
       lastValidDomSeconds = seconds;
     }
 
-    const descInput = timerBar
-      ? timerBar.querySelector(
-          'input[placeholder*="working on" i], input[placeholder*="description" i], input[aria-label*="description" i], [data-testid*="description" i]'
-        )
-      : null;
+    const descInput = timerBar.querySelector(
+      'input[placeholder*="working on" i], input[placeholder*="description" i], input[aria-label*="description" i], [data-testid*="description" i]'
+    );
     const description = descInput ? String(descInput.value || descInput.textContent || '').trim() : '';
     const projectName = detectProjectInTimerBar(timerBar);
 
@@ -1335,25 +1390,21 @@
     }
   }
 
-  // Capture stop clicks BEFORE Toggl React unmounts the Stop button & duration text
+  // Trigger rapid re-check when user clicks inside Toggl's top timer bar (instant stop/start feedback)
   document.addEventListener(
     'click',
     (ev) => {
       if (contextInvalidated) return;
-      const stopBtn = findVisibleTopStopButton();
-      if (!stopBtn) return;
-      const target = ev.target;
-      if (target && (target === stopBtn || stopBtn.contains(target))) {
-        const snapNow = Date.now();
-        const curDom = detectTogglDomTimer();
-        if (curDom.running) {
-          lastKnownSession = buildSessionSnapshot(curDom, snapNow);
-          lastDomRunning = true;
-        }
-        pendingStopClickAtMs = snapNow;
-        window.setTimeout(tick, 180);
-        window.setTimeout(tick, 550);
+      const timerBar = findFullTopTimerBar(null);
+      if (!timerBar || !ev.target || !timerBar.contains(ev.target)) return;
+      const snapNow = Date.now();
+      const curDom = detectTogglDomTimer();
+      if (curDom.running) {
+        lastKnownSession = buildSessionSnapshot(curDom, snapNow);
+        lastDomRunning = true;
       }
+      window.setTimeout(tick, 180);
+      window.setTimeout(tick, 500);
     },
     true
   );

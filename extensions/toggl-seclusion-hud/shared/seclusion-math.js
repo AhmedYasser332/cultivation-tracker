@@ -295,6 +295,27 @@
     return 'none';
   }
 
+  function resolveTopTimerRunningState(signals) {
+    const s = signals || {};
+    const hasIdle = Boolean(s.hasIdlePlaceholder);
+    const hasRunningPh = Boolean(s.hasRunningPlaceholder);
+    const topSec = typeof s.topBarSeconds === 'number' && Number.isFinite(s.topBarSeconds) ? s.topBarSeconds : 0;
+    const titleSec = typeof s.titleSeconds === 'number' && Number.isFinite(s.titleSeconds) ? s.titleSeconds : null;
+    const hasStop = Boolean(s.hasStopBtn);
+    const hasStart = Boolean(s.hasStartBtn);
+    const editing = Boolean(s.editing);
+
+    // 1. Tab title actively carries live H:MM:SS (Toggl only puts HMS in document.title while a timer runs)
+    if (titleSec !== null && !hasIdle) return true;
+    // 2. Top timer bar displays non-zero duration without idle "What are you working on?" prompt
+    if (topSec > 0 && !hasIdle) return true;
+    // 3. First second (0:00:00) right after Start: "Add a description" / explicit Stop / active duration edit
+    if (!hasIdle && (hasRunningPh || (hasStop && !hasStart) || editing)) return true;
+    // 4. Unmistakably idle ("What are you working on?" or Start button at 0:00:00)
+    if (hasIdle || (hasStart && !hasStop)) return false;
+    return false;
+  }
+
   function formatMmSs(totalSeconds) {
     const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
     const mins = Math.floor(safe / 60);
@@ -322,6 +343,7 @@
     resolveEffectiveLastStopped,
     classifyTimerControlLabel,
     classifyTimerButtonColor,
+    resolveTopTimerRunningState,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

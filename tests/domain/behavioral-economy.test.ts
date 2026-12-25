@@ -34,6 +34,15 @@ const extMath = require('../../extensions/toggl-seclusion-hud/shared/seclusion-m
   ) => { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null;
   classifyTimerControlLabel: (rawLabel: string) => 'stop' | 'start' | 'ambiguous' | 'none';
   classifyTimerButtonColor: (cssColor: string) => 'stop' | 'start' | 'none';
+  resolveTopTimerRunningState: (signals: {
+    hasIdlePlaceholder?: boolean;
+    hasRunningPlaceholder?: boolean;
+    topBarSeconds?: number;
+    titleSeconds?: number | null;
+    hasStopBtn?: boolean;
+    hasStartBtn?: boolean;
+    editing?: boolean;
+  }) => boolean;
 };
 
 describe('behavioral economy, borrowing, grace day, and extension grace countdown', () => {
@@ -221,5 +230,47 @@ describe('behavioral economy, borrowing, grace day, and extension grace countdow
     expect(extMath.classifyTimerButtonColor('rgb(201, 92, 230)')).toBe('start');
     expect(extMath.classifyTimerButtonColor('rgb(110, 103, 120)')).toBe('none');
     expect(extMath.classifyTimerButtonColor('rgba(0, 0, 0, 0)')).toBe('none');
+
+    // Multi-signal running state decision (works even when Toggl uses React-only tooltips / custom SVG buttons)
+    expect(
+      extMath.resolveTopTimerRunningState({
+        hasIdlePlaceholder: true,
+        hasRunningPlaceholder: false,
+        topBarSeconds: 0,
+        titleSeconds: null,
+        hasStopBtn: false,
+        hasStartBtn: false,
+      })
+    ).toBe(false);
+    expect(
+      extMath.resolveTopTimerRunningState({
+        hasIdlePlaceholder: false,
+        hasRunningPlaceholder: true,
+        topBarSeconds: 0,
+        titleSeconds: null,
+        hasStopBtn: false,
+        hasStartBtn: false,
+      })
+    ).toBe(true);
+    expect(
+      extMath.resolveTopTimerRunningState({
+        hasIdlePlaceholder: false,
+        hasRunningPlaceholder: false,
+        topBarSeconds: 1801,
+        titleSeconds: 1801,
+        hasStopBtn: false,
+        hasStartBtn: false,
+      })
+    ).toBe(true);
+    expect(
+      extMath.resolveTopTimerRunningState({
+        hasIdlePlaceholder: true,
+        hasRunningPlaceholder: false,
+        topBarSeconds: 0,
+        titleSeconds: null,
+        hasStopBtn: true,
+        hasStartBtn: true,
+      })
+    ).toBe(false);
   });
 });
