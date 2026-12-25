@@ -1,8 +1,29 @@
-import { computeBundleOffers } from '@/domain/i18n/ar';
+import { formatIsoDateInTimezone } from '@/domain/dao-heart';
+import { computeBundleOffers, computeDebtGateStatus } from '@/domain/i18n/ar';
 import { getEnv } from '@/server/config/env';
 import { fetchAllTableRows, getSupabaseAdmin } from '@/server/db/supabase';
 import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 import { purchaseBundle, unlockNovelChapter } from '@/server/services/shop-service';
+
+async function getDailyBorrowedStones(todayIso: string): Promise<number> {
+  const db = getSupabaseAdmin();
+  const { data, error } = await db
+    .from('ledger_entries')
+    .select('stone_delta, metadata_json')
+    .eq('source', 'novel_gate')
+    .eq('kind', 'unlock_chapter')
+    .eq('effective_date', todayIso);
+  if (error || !data) return 0;
+  let total = 0;
+  for (const row of data) {
+    const meta = (row.metadata_json ?? {}) as Record<string, unknown>;
+    if (meta.payment_method === 'debt') {
+      const borrowed = Number(meta.borrowed_amount);
+      total += Number.isFinite(borrowed) ? borrowed : Math.abs(Number(row.stone_delta ?? 0));
+    }
+  }
+  return total;
+}
 
 export async function verifyNovelSessionEpoch(
   req: Request
@@ -51,15 +72,22 @@ export async function getNovelGateState(novelSlug: string): Promise<Record<strin
   }
 
   const gate = latestSettings.config_json.novel_gate;
+  const tz = latestSettings.config_json.account.iana_timezone || 'Africa/Cairo';
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+  const dailyBorrowed = await getDailyBorrowedStones(todayIso);
+  const stoneBalance = Number(acctRes.data.stone_balance);
+  const debtStatus = computeDebtGateStatus(gate, stoneBalance, dailyBorrowed);
+
   return {
     novelSlug,
     grandfatheredUntil: gate.grandfathered_until_chapter,
     unlockedChapters: unlockedRows.map((r) => r.chapter_id),
     singleChapterCost: gate.single_chapter_cost,
-    stoneBalance: Number(acctRes.data.stone_balance),
+    stoneBalance,
     creditBalance: Number(acctRes.data.credit_balance),
+    debtStatus,
     bundles: computeBundleOffers(gate),
-    stateVersion: `${acctRes.data.settings_version}:${acctRes.data.stone_balance}:${acctRes.data.credit_balance}:${unlockedRows.length}`,
+    stateVersion: `${acctRes.data.settings_version}:${acctRes.data.stone_balance}:${acctRes.data.credit_balance}:${unlockedRows.length}:${dailyBorrowed}`,
   };
 }
 
@@ -102,14 +130,21 @@ export async function authorizeNovelChapter(
     };
   }
 
+  const tz = latestSettings.config_json.account.iana_timezone || 'Africa/Cairo';
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+  const dailyBorrowed = await getDailyBorrowedStones(todayIso);
+  const stoneBalance = Number(acctRes.data.stone_balance);
+  const debtStatus = computeDebtGateStatus(gate, stoneBalance, dailyBorrowed);
+
   return {
     status: 403,
     body: {
       locked: true,
       chapterId,
       singleChapterCost: gate.single_chapter_cost,
-      stoneBalance: Number(acctRes.data.stone_balance),
+      stoneBalance,
       creditBalance: Number(acctRes.data.credit_balance),
+      debtStatus,
       bundles: computeBundleOffers(gate),
     },
   };

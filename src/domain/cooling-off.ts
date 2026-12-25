@@ -211,6 +211,57 @@ export function classifySettingsDiff(
     cancelledPendingKeys.push('novel_gate.bundle_10_cost');
   }
 
+  // 2b. Controlled Emergency Borrowing guardrails (loosening requires 24h cooling-off)
+  const oldDebtEnabled = oldCfg.novel_gate.debt_enabled ?? true;
+  const newDebtEnabled = proposedCfg.novel_gate.debt_enabled ?? true;
+  if (!oldDebtEnabled && newDebtEnabled) {
+    immediateConfig.novel_gate.debt_enabled = false;
+    queueLeaf('novel_gate.debt_enabled', true, false, 'enable_emergency_borrowing');
+  } else if (oldDebtEnabled && !newDebtEnabled) {
+    appliedImmediately.push('novel_gate.debt_enabled');
+    cancelledPendingKeys.push('novel_gate.debt_enabled');
+  }
+
+  const oldDebtMax = oldCfg.novel_gate.debt_max_total ?? 240;
+  const newDebtMax = proposedCfg.novel_gate.debt_max_total ?? 240;
+  if (newDebtMax > oldDebtMax) {
+    immediateConfig.novel_gate.debt_max_total = oldDebtMax;
+    queueLeaf('novel_gate.debt_max_total', newDebtMax, oldDebtMax, 'raise_debt_max_total');
+  } else if (newDebtMax < oldDebtMax) {
+    appliedImmediately.push('novel_gate.debt_max_total');
+    cancelledPendingKeys.push('novel_gate.debt_max_total');
+  }
+
+  const oldDebtDaily = oldCfg.novel_gate.debt_daily_limit ?? 80;
+  const newDebtDaily = proposedCfg.novel_gate.debt_daily_limit ?? 80;
+  if (newDebtDaily > oldDebtDaily) {
+    immediateConfig.novel_gate.debt_daily_limit = oldDebtDaily;
+    queueLeaf('novel_gate.debt_daily_limit', newDebtDaily, oldDebtDaily, 'raise_debt_daily_limit');
+  } else if (newDebtDaily < oldDebtDaily) {
+    appliedImmediately.push('novel_gate.debt_daily_limit');
+    cancelledPendingKeys.push('novel_gate.debt_daily_limit');
+  }
+
+  const oldDebtSur = oldCfg.novel_gate.debt_surcharge_pct ?? 20;
+  const newDebtSur = proposedCfg.novel_gate.debt_surcharge_pct ?? 20;
+  if (newDebtSur < oldDebtSur) {
+    immediateConfig.novel_gate.debt_surcharge_pct = oldDebtSur;
+    queueLeaf('novel_gate.debt_surcharge_pct', newDebtSur, oldDebtSur, 'lower_debt_surcharge_pct');
+  } else if (newDebtSur > oldDebtSur) {
+    appliedImmediately.push('novel_gate.debt_surcharge_pct');
+    cancelledPendingKeys.push('novel_gate.debt_surcharge_pct');
+  }
+
+  const oldWarmupMin = oldCfg.novel_gate.debt_warmup_minutes ?? 30;
+  const newWarmupMin = proposedCfg.novel_gate.debt_warmup_minutes ?? 30;
+  if (newWarmupMin < oldWarmupMin) {
+    immediateConfig.novel_gate.debt_warmup_minutes = oldWarmupMin;
+    queueLeaf('novel_gate.debt_warmup_minutes', newWarmupMin, oldWarmupMin, 'lower_debt_warmup_minutes');
+  } else if (newWarmupMin > oldWarmupMin) {
+    appliedImmediately.push('novel_gate.debt_warmup_minutes');
+    cancelledPendingKeys.push('novel_gate.debt_warmup_minutes');
+  }
+
   // 3. Manual daily stone cap
   if (proposedCfg.manual.daily_stone_cap > oldCfg.manual.daily_stone_cap) {
     immediateConfig.manual.daily_stone_cap = oldCfg.manual.daily_stone_cap;
@@ -315,6 +366,37 @@ export function classifySettingsDiff(
   } else if (!bracketsEqual(oldCfg.toggl.stone_brackets, proposedCfg.toggl.stone_brackets)) {
     appliedImmediately.push('toggl.stone_brackets');
     cancelledPendingKeys.push('toggl.stone_brackets');
+  }
+
+  // 4d. Ice-Breaker Bonus guardrails (loosening queues 24h)
+  const oldIbEnabled = oldCfg.toggl.ice_breaker_enabled ?? true;
+  const newIbEnabled = proposedCfg.toggl.ice_breaker_enabled ?? true;
+  if (!oldIbEnabled && newIbEnabled) {
+    immediateConfig.toggl.ice_breaker_enabled = false;
+    queueLeaf('toggl.ice_breaker_enabled', true, false, 'enable_ice_breaker_bonus');
+  } else if (oldIbEnabled && !newIbEnabled) {
+    appliedImmediately.push('toggl.ice_breaker_enabled');
+    cancelledPendingKeys.push('toggl.ice_breaker_enabled');
+  }
+
+  const oldIbMin = oldCfg.toggl.ice_breaker_min_minutes ?? 25;
+  const newIbMin = proposedCfg.toggl.ice_breaker_min_minutes ?? 25;
+  if (newIbMin < oldIbMin) {
+    immediateConfig.toggl.ice_breaker_min_minutes = oldIbMin;
+    queueLeaf('toggl.ice_breaker_min_minutes', newIbMin, oldIbMin, 'lower_ice_breaker_min_minutes');
+  } else if (newIbMin > oldIbMin) {
+    appliedImmediately.push('toggl.ice_breaker_min_minutes');
+    cancelledPendingKeys.push('toggl.ice_breaker_min_minutes');
+  }
+
+  const oldIbStones = oldCfg.toggl.ice_breaker_stones ?? 15;
+  const newIbStones = proposedCfg.toggl.ice_breaker_stones ?? 15;
+  if (newIbStones > oldIbStones) {
+    immediateConfig.toggl.ice_breaker_stones = oldIbStones;
+    queueLeaf('toggl.ice_breaker_stones', newIbStones, oldIbStones, 'raise_ice_breaker_stones');
+  } else if (newIbStones < oldIbStones) {
+    appliedImmediately.push('toggl.ice_breaker_stones');
+    cancelledPendingKeys.push('toggl.ice_breaker_stones');
   }
 
   // 5. Timestripe horizon stone bonuses (leaf-isolated from .qi) & duration fallback
@@ -483,6 +565,16 @@ export function classifySettingsDiff(
   } else if (newTrib.max_dao_heart_debuff > oldTrib.max_dao_heart_debuff) {
     appliedImmediately.push('tribulation.max_dao_heart_debuff');
     cancelledPendingKeys.push('tribulation.max_dao_heart_debuff');
+  }
+
+  const oldGraceMax = oldTrib.grace_pass_max_bank ?? DEFAULT_TRIBULATION_CONFIG.grace_pass_max_bank;
+  const newGraceMax = newTrib.grace_pass_max_bank ?? DEFAULT_TRIBULATION_CONFIG.grace_pass_max_bank;
+  if (newGraceMax > oldGraceMax) {
+    immediateConfig.tribulation.grace_pass_max_bank = oldGraceMax;
+    queueLeaf('tribulation.grace_pass_max_bank', newGraceMax, oldGraceMax, 'raise_grace_pass_max_bank');
+  } else if (newGraceMax < oldGraceMax) {
+    appliedImmediately.push('tribulation.grace_pass_max_bank');
+    cancelledPendingKeys.push('tribulation.grace_pass_max_bank');
   }
 
   // 9. Pavilion costs & Meridian Elixir Qi cap

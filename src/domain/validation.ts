@@ -165,6 +165,7 @@ const TribulationConfigSchema = z
     max_stone_penalty: z.number().int().min(0).max(200).default(DEFAULT_TRIBULATION_CONFIG.max_stone_penalty),
     max_qi_penalty: z.number().int().min(0).max(1500).default(DEFAULT_TRIBULATION_CONFIG.max_qi_penalty),
     max_dao_heart_debuff: z.number().int().min(0).max(30).default(DEFAULT_TRIBULATION_CONFIG.max_dao_heart_debuff),
+    grace_pass_max_bank: z.number().int().min(1).max(5).default(DEFAULT_TRIBULATION_CONFIG.grace_pass_max_bank),
   })
   .default(DEFAULT_TRIBULATION_CONFIG);
 
@@ -292,6 +293,9 @@ export const SettingsConfigSchema = z.object({
       .min(1)
       .max(12)
       .refine(validateContiguousBrackets, 'stone_brackets must be contiguous [0, ..., null)'),
+    ice_breaker_enabled: z.boolean().default(true),
+    ice_breaker_min_minutes: z.number().int().min(5).max(90).default(25),
+    ice_breaker_stones: z.number().int().min(0).max(100).default(15),
   }),
   timestripe: z.object({
     enabled: z.boolean(),
@@ -328,6 +332,11 @@ export const SettingsConfigSchema = z.object({
     single_chapter_cost: z.number().int().min(1).max(1000),
     bundle_5_cost: z.number().int().min(1).max(5000),
     bundle_10_cost: z.number().int().min(1).max(10000),
+    debt_enabled: z.boolean().default(true),
+    debt_max_total: z.number().int().min(0).max(2000).default(240),
+    debt_daily_limit: z.number().int().min(0).max(500).default(80),
+    debt_surcharge_pct: z.number().int().min(0).max(100).default(20),
+    debt_warmup_minutes: z.number().int().min(5).max(180).default(30),
   }),
   progression: z.object({
     realm_pacing_scale: z.number().min(0.5).max(3.0),

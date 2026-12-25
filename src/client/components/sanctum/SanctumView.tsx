@@ -13,6 +13,7 @@ import {
   IconWifiOff,
 } from '@/client/components/icons';
 import { InnerWorldView } from '@/client/components/inner-world/InnerWorldView';
+import { BehavioralBoostersPanel } from '@/client/components/sanctum/BehavioralBoostersPanel';
 import { LiveSeclusionCard } from '@/client/components/sanctum/LiveSeclusionCard';
 import { TribulationBanner } from '@/client/components/sanctum/TribulationBanner';
 import { useCultivation } from '@/client/store/cultivation-provider';
@@ -74,11 +75,16 @@ export function SanctumView() {
   const hijriDate = settings.account.show_hijri_date ? formatHijriDateAr(nowDate, tz) : '';
 
   const hasDebt = accountState.stone_balance < 0;
+  const debtStatus = novelGateQuickState.debtStatus;
+  const willBorrowQuickUnlock =
+    accountState.credit_balance < 1 &&
+    accountState.stone_balance < novelGateQuickState.singleChapterCost &&
+    Boolean(debtStatus?.canBorrowNextChapter);
   const canQuickUnlock =
     !isOffline &&
-    !hasDebt &&
     (accountState.credit_balance >= 1 ||
-      accountState.stone_balance >= novelGateQuickState.singleChapterCost);
+      accountState.stone_balance >= novelGateQuickState.singleChapterCost ||
+      willBorrowQuickUnlock);
 
   async function handleQuickUnlock() {
     if (unlocking || !canQuickUnlock) return;
@@ -86,16 +92,28 @@ export function SanctumView() {
     try {
       const chId = novelGateQuickState.nextLockedChapter;
       const slug = novelGateQuickState.novelSlug;
-      await apiFetchJson(`/api/shop/chapters/${encodeURIComponent(slug)}/${chId}/unlock`, {
-        method: 'POST',
-        idempotencyIntent: `unlock:${slug}:${chId}`,
-      });
+      const res = await apiFetchJson<{ paymentMethod?: string; charged?: number }>(
+        `/api/shop/chapters/${encodeURIComponent(slug)}/${chId}/unlock`,
+        {
+          method: 'POST',
+          idempotencyIntent: `unlock:${slug}:${chId}`,
+        }
+      );
       playFeedbackSound();
-      pushToast(`تم فتح الفصل ${chId} بنجاح`, 'success');
+      pushToast(
+        res.paymentMethod === 'debt'
+          ? `تم فتح الفصل ${chId} بالاستدانة الطارئة (-${res.charged ?? debtStatus?.debtCost ?? 22} حجر)`
+          : `تم فتح الفصل ${chId} بنجاح`,
+        res.paymentMethod === 'debt' ? 'warning' : 'success'
+      );
       await refreshBootstrap(true);
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        if (err.payload.error === 'RECONCILIATION_DEBT') {
+        if (err.payload.error === 'DEBT_LIMIT_REACHED') {
+          pushToast('بلغت سقف الاستدانة الكلي — ذاكر 30د لتسديد جزء واستلام تذكرة إحماء', 'danger');
+        } else if (err.payload.error === 'DEBT_DAILY_LIMIT_REACHED') {
+          pushToast('بلغت الحد اليومي للاستدانة — ارجع بعد جلسة مذاكرة أو غداً', 'warning');
+        } else if (err.payload.error === 'RECONCILIATION_DEBT') {
           pushToast('يوجد دين تسوية سالب في الأحجار — سدد الرصيد أولاً', 'danger');
         } else if (err.payload.error === 'INSUFFICIENT_FUNDS') {
           pushToast('الأحجار الروحية غير كافية لفتح هذا الفصل', 'warning');
@@ -233,6 +251,9 @@ export function SanctumView() {
         />
       ) : null}
 
+      {/* Behavioral Boosters & Anti-Relapse Explainer Strip */}
+      <BehavioralBoostersPanel />
+
       {/* 4-Cell Hairline KPI Strip — flat editorial grid, zero nested boxes */}
       <section
         aria-label="ملخص الأرصدة"
@@ -255,7 +276,11 @@ export function SanctumView() {
             <bdi dir="ltr">{formatNumber(accountState.stone_balance)}</bdi>
           </div>
           <div className="mt-0.5 text-[11px]" style={{ color: hasDebt ? 'var(--crimson-text)' : 'var(--ink-muted)' }}>
-            {hasDebt ? 'دين تسوية — الإنفاق موقوف مؤقتاً' : 'متاحة للبوابة والمتجر'}
+            {hasDebt
+              ? debtStatus?.debtEnabled
+                ? `رصيد استدانة (سقف -${debtStatus.debtMaxTotal}) — التشي بلا عقوبة`
+                : 'دين تسوية — الإنفاق موقوف مؤقتاً'
+              : 'متاحة للبوابة والمتجر'}
           </div>
         </div>
 
@@ -453,8 +478,8 @@ export function SanctumView() {
               disabled={!canQuickUnlock || unlocking}
               className="tap-target flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
               style={{
-                background: 'var(--jade)',
-                color: 'var(--jade-contrast)',
+                background: willBorrowQuickUnlock ? 'var(--gold)' : 'var(--jade)',
+                color: willBorrowQuickUnlock ? '#111827' : 'var(--jade-contrast)',
               }}
             >
               <IconUnlock size={16} />
@@ -463,7 +488,9 @@ export function SanctumView() {
                   ? 'جارٍ فتح الفصل...'
                   : accountState.credit_balance >= 1
                     ? `فتح الفصل ${novelGateQuickState.nextLockedChapter} (1 رصيد فصل)`
-                    : `فتح الفصل ${novelGateQuickState.nextLockedChapter} (${novelGateQuickState.singleChapterCost} حجر)`}
+                    : willBorrowQuickUnlock
+                      ? `استدانة طارئة للفصل ${novelGateQuickState.nextLockedChapter} (${debtStatus?.debtCost ?? 22} حجر، +${debtStatus?.debtSurchargePct ?? 20}%)`
+                      : `فتح الفصل ${novelGateQuickState.nextLockedChapter} (${novelGateQuickState.singleChapterCost} حجر)`}
               </span>
             </button>
 

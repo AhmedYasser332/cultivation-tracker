@@ -16,7 +16,10 @@ export function TribulationBanner({ tribulation, activeDebuff, onGoToShop }: Pro
   const requiredSec = tribulation.dailyMinMinutes * 60;
   const pct = Math.min(100, Math.round((tribulation.todayActiveSeconds / Math.max(1, requiredSec)) * 100));
   const metToday = tribulation.todayActiveSeconds >= requiredSec;
-  const exemptToday = tribulation.isRestDayToday || tribulation.hasLeaveTalismanToday;
+  const exemptToday =
+    tribulation.isRestDayToday ||
+    tribulation.hasLeaveTalismanToday ||
+    Boolean(tribulation.hasGraceDayToday);
   const yEval = tribulation.yesterdayEvaluation;
 
   return (
@@ -113,7 +116,14 @@ export function TribulationBanner({ tribulation, activeDebuff, onGoToShop }: Pro
             <span className="font-bold" style={{ color: 'var(--ink)' }}>
               الحد اليومي للخلوة
             </span>
-            {tribulation.hasLeaveTalismanToday ? (
+            {tribulation.hasGraceDayToday ? (
+              <span
+                className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
+              >
+                يوم تنفّس طارئ مفعّل اليوم (معفى)
+              </span>
+            ) : tribulation.hasLeaveTalismanToday ? (
               <span
                 className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                 style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}

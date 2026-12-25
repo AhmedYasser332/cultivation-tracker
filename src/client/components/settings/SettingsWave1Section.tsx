@@ -296,6 +296,93 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
               style={inputStyle}
             />
           </div>
+
+          <div>
+            <label htmlFor="trib-grace-max" className="mb-1 block text-xs font-semibold">
+              أقصى رصيد لبطاقات يوم التنفّس (1–5)
+            </label>
+            <input
+              id="trib-grace-max"
+              type="number"
+              min={1}
+              max={5}
+              value={draft.tribulation.grace_pass_max_bank ?? 2}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  tribulation: {
+                    ...p.tribulation,
+                    grace_pass_max_bank: Math.max(1, Math.min(5, Number(e.target.value) || 2)),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ib-min" className="mb-1 block text-xs font-semibold">
+              كسر الجليد: دقائق القعدة الأولى (5–90)
+            </label>
+            <input
+              id="ib-min"
+              type="number"
+              min={5}
+              max={90}
+              value={draft.toggl.ice_breaker_min_minutes ?? 25}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  toggl: {
+                    ...p.toggl,
+                    ice_breaker_min_minutes: Math.max(5, Math.min(90, Number(e.target.value) || 25)),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ib-stones" className="mb-1 block text-xs font-semibold">
+              كسر الجليد: مكافأة الأحجار اليومية
+            </label>
+            <input
+              id="ib-stones"
+              type="number"
+              min={0}
+              max={100}
+              value={draft.toggl.ice_breaker_stones ?? 15}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  toggl: {
+                    ...p.toggl,
+                    ice_breaker_stones: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                  },
+                }))
+              }
+              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+              style={inputStyle}
+            />
+          </div>
+
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 self-end text-xs font-bold">
+            <input
+              type="checkbox"
+              checked={draft.toggl.ice_breaker_enabled ?? true}
+              onChange={(e) =>
+                updateDraft((p) => ({
+                  ...p,
+                  toggl: { ...p.toggl, ice_breaker_enabled: e.target.checked },
+                }))
+              }
+              className="h-5 w-5 accent-[var(--jade)]"
+            />
+            <span>تفعيل بونص كسر الجليد</span>
+          </label>
         </div>
 
         <div className="space-y-2">

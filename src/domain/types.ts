@@ -52,7 +52,9 @@ export type LedgerKind =
   | 'sect_mission'
   | 'buy_pavilion_item'
   | 'tribulation_penalty'
-  | 'breakthrough_bonus';
+  | 'breakthrough_bonus'
+  | 'ice_breaker_bonus'
+  | 'debt_warmup_ticket';
 
 export type PavilionItemId =
   | 'qi_gathering_pill'
@@ -72,6 +74,7 @@ export type TribulationEvalStatus =
   | 'passed'
   | 'exempt_rest_day'
   | 'exempt_talisman'
+  | 'exempt_grace_day'
   | 'exempt_disabled'
   | 'penalized';
 
@@ -94,6 +97,9 @@ export type ApiErrorCode =
   | 'RATE_LIMITED'
   | 'VALIDATION_ERROR'
   | 'RECONCILIATION_DEBT'
+  | 'DEBT_LIMIT_REACHED'
+  | 'DEBT_DAILY_LIMIT_REACHED'
+  | 'ALREADY_REST_DAY'
   | 'INSUFFICIENT_FUNDS'
   | 'INSUFFICIENT_QI'
   | 'IDEMPOTENCY_KEY_REQUIRED'
@@ -193,6 +199,7 @@ export interface TribulationConfig {
   max_stone_penalty: number;
   max_qi_penalty: number;
   max_dao_heart_debuff: number;
+  grace_pass_max_bank: number;
 }
 
 export interface PavilionItemOverride {
@@ -235,6 +242,9 @@ export interface SettingsConfig {
     project_weights: Record<string, number>;
     qi_brackets: SeclusionBracket[];
     stone_brackets: SeclusionBracket[];
+    ice_breaker_enabled: boolean;
+    ice_breaker_min_minutes: number;
+    ice_breaker_stones: number;
   };
   timestripe: {
     enabled: boolean;
@@ -260,6 +270,11 @@ export interface SettingsConfig {
     single_chapter_cost: number;
     bundle_5_cost: number;
     bundle_10_cost: number;
+    debt_enabled: boolean;
+    debt_max_total: number;
+    debt_daily_limit: number;
+    debt_surcharge_pct: number;
+    debt_warmup_minutes: number;
   };
   progression: {
     realm_pacing_scale: number;
@@ -315,6 +330,9 @@ export interface AccountStateRow {
   dao_heart_incense_bonus: number;
   dao_heart_incense_date: string | null;
   active_effects_json: Partial<ActiveEffectsState>;
+  grace_passes_available?: number;
+  grace_pass_last_refill_week?: string | null;
+  grace_pass_weekly_bonus_week?: string | null;
   updated_at: string;
 }
 

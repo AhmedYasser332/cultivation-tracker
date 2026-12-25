@@ -45,6 +45,7 @@ export const DEFAULT_TRIBULATION_CONFIG: TribulationConfig = {
   max_stone_penalty: 50,
   max_qi_penalty: 300,
   max_dao_heart_debuff: 15,
+  grace_pass_max_bank: 2,
 };
 
 export const DEFAULT_PAVILION_CONFIG: PavilionConfig = {
@@ -118,6 +119,9 @@ export const DEFAULT_SETTINGS_CONFIG: SettingsConfig = {
       { start_min: 210, end_min: 240, mult: 1.7 },
       { start_min: 240, end_min: null, mult: 0.8 },
     ],
+    ice_breaker_enabled: true,
+    ice_breaker_min_minutes: 25,
+    ice_breaker_stones: 15,
   },
   timestripe: {
     enabled: false,
@@ -147,9 +151,14 @@ export const DEFAULT_SETTINGS_CONFIG: SettingsConfig = {
   novel_gate: {
     novel_slug: 'fantasy-simulator',
     grandfathered_until_chapter: 0,
-    single_chapter_cost: 12,
-    bundle_5_cost: 55,
-    bundle_10_cost: 100,
+    single_chapter_cost: 18,
+    bundle_5_cost: 80,
+    bundle_10_cost: 145,
+    debt_enabled: true,
+    debt_max_total: 240,
+    debt_daily_limit: 80,
+    debt_surcharge_pct: 20,
+    debt_warmup_minutes: 30,
   },
   progression: {
     realm_pacing_scale: 1.0,

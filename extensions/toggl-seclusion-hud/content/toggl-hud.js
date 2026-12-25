@@ -9,6 +9,8 @@
 
   let hudConfig = null;
   let activeTimer = null;
+  let lastStopped = null;
+  let firstMissAtMs = null;
   let liveDomState = { running: false, hasTimerBar: false, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
   let lastValidDomSeconds = 0;
   let lastDomCandidateSec = null;
@@ -652,6 +654,7 @@
   stitchBtn.title = 'إلغاء دمج الجلسة السابقة والبدء بوقت المؤقت الحالي فقط';
   stitchBtn.addEventListener('click', () => {
     chrome.runtime.sendMessage({ type: 'RESET_STITCH' }, () => {
+      lastStopped = null;
       if (activeTimer) {
         activeTimer.carryoverSeconds = 0;
         activeTimer.effectiveStartMs = Date.now() - (liveDomState.rawElapsedSeconds || 0) * 1000;
@@ -794,12 +797,45 @@
         : 0;
 
     const cfg = hudConfig || {};
+    const nowMs = Date.now();
+    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const contextRule = cfg.context_rule || 'same_project';
     const liveProjName = (domRunning ? liveDomState.projectName : '') || (activeTimer && activeTimer.projectName) || '';
+
+    // Fallback to server's latest block if local lastStopped is empty (e.g. fresh tab within grace window)
+    let effectiveStopped = lastStopped;
+    if (!effectiveStopped && cfg.latest_block_end_at && Number(cfg.latest_block_active_seconds || 0) >= 10) {
+      const srvEndMs = Date.parse(cfg.latest_block_end_at);
+      if (Number.isFinite(srvEndMs) && nowMs - srvEndMs <= graceMin * 60_000) {
+        effectiveStopped = {
+          stoppedAtMs: srvEndMs,
+          totalSeconds: Math.floor(Number(cfg.latest_block_active_seconds)),
+          projectName: '',
+          rawStartMs: null,
+        };
+      }
+    }
+
     let carryoverSeconds = running && activeTimer ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
+    // Instant zero-lag carryover when user restarts within grace window before async heartbeat replies
+    if (running && carryoverSeconds === 0 && effectiveStopped) {
+      const incomingRawStartMs = nowMs - rawSeconds * 1000;
+      const instantCarry = MATH.computeStitchedCarryover(
+        effectiveStopped,
+        liveProjName,
+        nowMs,
+        graceMin,
+        contextRule,
+        incomingRawStartMs
+      );
+      if (instantCarry > 0) {
+        carryoverSeconds = instantCarry;
+      }
+    }
     if (
       carryoverSeconds > 0 &&
       domRunning &&
-      (cfg.context_rule || 'same_project') === 'same_project' &&
+      contextRule === 'same_project' &&
       liveDomState.projectName &&
       activeTimer &&
       activeTimer.projectName &&
@@ -807,6 +843,10 @@
     ) {
       carryoverSeconds = 0;
     }
+
+    const graceState = !running
+      ? MATH.computeGraceWindowState(effectiveStopped, nowMs, graceMin, cfg.qi_brackets)
+      : { active: false, remainingSeconds: 0, totalGraceSeconds: graceMin * 60, carryoverSeconds: 0, projectName: '', preservedQiMult: 1.0 };
 
     const effectiveSeconds = running ? rawSeconds + carryoverSeconds : 0;
     const projMeta = MATH.resolveProjectMetaByName(liveProjName, cfg);
@@ -832,17 +872,29 @@
             ? ' slim-collapsed'
             : '';
     bar.className = `bar${modeClass}${currentTheme === 'dark' ? ' dark' : ''}`;
-    dotEl.className = `dot${running ? (prog.isUrgentPush ? ' urgent' : ' live') : ''}`;
+    dotEl.className = `dot${running ? (prog.isUrgentPush ? ' urgent' : ' live') : graceState.active ? ' urgent' : ''}`;
     toggleBtn.textContent = collapsed ? 'توسيع' : 'طي';
     toggleBtn.className = mountMode === 'corner-pill' ? 'btn hidden' : 'btn';
 
-    // 1. Live Toggl timer (always matches Toggl 1-to-1)
-    timerEl.textContent = running ? MATH.formatHms(rawSeconds) : '00:00:00';
+    // 1. Live Toggl timer OR live Grace-Window countdown (MM:SS) right after stopping!
+    if (running) {
+      timerEl.textContent = MATH.formatHms(rawSeconds);
+      timerEl.style.color = '';
+    } else if (graceState.active) {
+      timerEl.textContent = `⏳ ${MATH.formatMmSs(graceState.remainingSeconds)}`;
+      timerEl.style.color = 'var(--gold)';
+    } else {
+      timerEl.textContent = '00:00:00';
+      timerEl.style.color = '';
+    }
 
-    // 2. Stitch badge (only when genuinely stitched from a previous stopped session)
+    // 2. Stitch badge (while running with carryover OR while in grace countdown)
     if (running && carryoverSeconds > 0 && !isCompact) {
       stitchPill.className = 'pill gold';
       stitchPill.innerHTML = `<span>مدمج</span><span class="ltr">+${MATH.formatHms(carryoverSeconds)}</span><span class="sep">·</span><span class="ltr">${MATH.formatHms(effectiveSeconds)}</span>`;
+    } else if (!running && graceState.active && !isCompact) {
+      stitchPill.className = 'pill gold';
+      stitchPill.innerHTML = `<span>استراحة مسموحة · الدمج محفوظ</span><span class="ltr">${MATH.formatHms(graceState.carryoverSeconds)}</span>`;
     } else {
       stitchPill.className = 'pill gold hidden';
     }
@@ -868,6 +920,13 @@
           projPill.append(sepSpan, wSpan);
         }
       }
+    } else if (graceState.active) {
+      projPill.className = 'pill gold';
+      projPill.textContent = isMicroPill
+        ? `استراحة ${MATH.formatMmSs(graceState.remainingSeconds)}`
+        : graceState.projectName
+          ? `السابق: ${graceState.projectName}`
+          : 'نافذة دمج نشطة';
     } else {
       projPill.textContent = isMicroPill ? 'متوقف' : 'محراب الصقل — في انتظار التايمر';
       projPill.className = 'pill';
@@ -883,6 +942,11 @@
 
       stonesPill.className = isMicroPill ? 'pill gold hidden' : 'pill gold';
       stonesPill.innerHTML = `<span class="ltr">+${prog.estimatedStones}</span><span>حجر</span>`;
+    } else if (graceState.active) {
+      multPill.className = isMicroPill ? 'pill jade hidden' : 'pill jade';
+      multPill.innerHTML = `<span>يُكمل على</span><span class="ltr">×${graceState.preservedQiMult.toFixed(2)}</span>`;
+      qiPill.className = 'pill jade hidden';
+      stonesPill.className = 'pill gold hidden';
     } else {
       multPill.className = 'pill jade hidden';
       qiPill.className = 'pill jade hidden';
@@ -890,12 +954,12 @@
         stonesPill.className = 'pill hidden';
       } else {
         stonesPill.className = 'pill';
-        stonesPill.textContent = `سماح الراحة: ${cfg.micro_break_grace_minutes ?? 7}د`;
+        stonesPill.textContent = `سماح الراحة: ${graceMin}د`;
       }
     }
 
     // 5. Middle group: 8 checkpoints + natural Arabic countdown pill (no awkward arrows or flipped parens)
-    const urgent = running && prog.isUrgentPush;
+    const urgent = (running && prog.isUrgentPush) || (!running && graceState.active && graceState.remainingSeconds <= 120);
     if (isMicroPill) {
       midGroup.className = 'group hidden';
     } else if (isSlimCollapsed) {
@@ -904,20 +968,27 @@
         midGroup.className = 'group';
         promptEl.className = `prompt-pill${urgent ? ' urgent' : ''}`;
         promptEl.innerHTML = `<span>${urgent ? 'شدّ شوية · باقي' : 'باقي'}</span><span class="ltr">${MATH.formatHms(prog.secondsToNextMilestone)}</span><span>على ${prog.nextMilestoneLabel}</span>`;
+      } else if (!running && graceState.active) {
+        midGroup.className = 'group';
+        promptEl.className = 'prompt-pill urgent';
+        promptEl.innerHTML = `<span>ابدأ قبل الصفر لإكمال</span><span class="ltr">${MATH.formatHms(graceState.carryoverSeconds)}</span>`;
       } else {
         midGroup.className = 'group hidden';
       }
     } else {
       midGroup.className = 'group';
       cpStrip.className = 'cp-strip';
+      const displaySecForCp = running ? effectiveSeconds : graceState.active ? graceState.carryoverSeconds : 0;
       MATH.CHECKPOINTS_MIN.forEach((cpMin, idx) => {
-        const done = running && effectiveSeconds >= cpMin * 60;
+        const done = displaySecForCp >= cpMin * 60;
         const isNext = running && prog.nextMilestoneMin === cpMin;
         cpCells[idx].className = `cp${done ? ' done' : isNext ? ' next' : ''}`;
       });
 
-      promptEl.className = `prompt-pill${urgent ? ' urgent' : ''}`;
-      if (!running) {
+      promptEl.className = `prompt-pill${urgent || (!running && graceState.active) ? ' urgent' : ''}`;
+      if (!running && graceState.active) {
+        promptEl.innerHTML = `<span>ابدأ جلسة قبل</span><span class="ltr">00:00</span><span>ليُكمل النمو من</span><span class="ltr">${MATH.formatHms(graceState.carryoverSeconds)}</span>`;
+      } else if (!running) {
         promptEl.textContent = 'ابدأ مؤقت Toggl لمتابعة المحطات تلقائياً';
       } else if (prog.isPastFourHours) {
         promptEl.textContent = 'تجاوزت 4 ساعات — يُنصح باستراحة قريباً';
@@ -955,7 +1026,7 @@
       tribPill.className = 'pill hidden';
     }
 
-    if (running && carryoverSeconds > 0 && !isCompact) {
+    if ((running && carryoverSeconds > 0 || !running && graceState.active) && !isCompact) {
       stitchBtn.className = 'btn';
       stitchBtn.textContent = 'تصفير الدمج';
     } else {
@@ -977,18 +1048,35 @@
       return;
     }
 
-    // Anti-flicker 3s debounce on running -> stopped transitions without freezing live render
+    // Anti-flicker 3s debounce on running -> stopped transitions while capturing exact stop timestamp
     let effectiveDomRunning = domState.running;
+    let stoppedAtMs = null;
     if (domState.running) {
       missStreak = 0;
+      firstMissAtMs = null;
       liveDomState = domState;
     } else if (lastDomRunning === true) {
+      if (firstMissAtMs === null) firstMissAtMs = now;
       missStreak += 1;
       if (missStreak < 3) {
         render();
         return;
       }
       effectiveDomRunning = false;
+      stoppedAtMs = firstMissAtMs;
+      // Immediately populate local lastStopped so grace countdown starts with zero lag
+      if (activeTimer && activeTimer.running && activeTimer.effectiveStartMs) {
+        const finalTotal = Math.max(0, Math.floor((stoppedAtMs - activeTimer.effectiveStartMs) / 1000));
+        lastStopped = {
+          stoppedAtMs,
+          totalSeconds: finalTotal,
+          carryoverSeconds: activeTimer.carryoverSeconds || 0,
+          rawStartMs: activeTimer.rawStartMs || null,
+          projectName: activeTimer.projectName || liveDomState.projectName || '',
+          sessionKey: activeTimer.sessionKey || String(stoppedAtMs),
+        };
+      }
+      firstMissAtMs = null;
       liveDomState = domState;
     } else {
       liveDomState = domState;
@@ -1015,11 +1103,12 @@
       lastSentProject = effectiveDomRunning ? domState.projectName : '';
       try {
         chrome.runtime.sendMessage(
-          { type: 'TIMER_HEARTBEAT', ...domState, running: effectiveDomRunning },
+          { type: 'TIMER_HEARTBEAT', ...domState, running: effectiveDomRunning, stoppedAtMs },
           (res) => {
             if (chrome.runtime.lastError || !res) return;
             if (res.hudConfig) hudConfig = res.hudConfig;
             activeTimer = res.activeTimer || null;
+            if ('lastStopped' in res) lastStopped = res.lastStopped || null;
             render();
           }
         );
@@ -1046,6 +1135,7 @@
       if (!chrome.runtime.lastError && res && res.ok) {
         hudConfig = res.hudConfig;
         activeTimer = res.activeTimer;
+        lastStopped = res.lastStopped || null;
       }
       mountHostInPlace(true);
       render();

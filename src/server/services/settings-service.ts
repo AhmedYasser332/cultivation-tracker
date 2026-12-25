@@ -1,9 +1,10 @@
 import { classifySettingsDiff } from '@/domain/cooling-off';
 import { addDaysIso, applyDaoHeartModifiers, formatIsoDateInTimezone, getIsoDayOfWeek } from '@/domain/dao-heart';
 import { buildJourneyHeatmap, evaluateStaminaBadges } from '@/domain/gamification';
-import { computeBundleOffers } from '@/domain/i18n/ar';
+import { computeBundleOffers, computeDebtGateStatus } from '@/domain/i18n/ar';
 import { evaluatePavilionCatalog, normalizeActiveEffects } from '@/domain/pavilion';
 import { computeRealmProgress, validateRealmsList } from '@/domain/realms';
+import { getIsoWeekBounds } from '@/domain/sect';
 import type {
   AccountStateRow,
   PendingSettingChangeRow,
@@ -209,6 +210,8 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     tribulationsRes,
     pavilionPurchasesRes,
     pendingQuarantineRowsRes,
+    todayBehavioralLedgerRes,
+    todayGraceActivationRes,
   ] = await Promise.all([
     db
       .from('seclusion_blocks')
@@ -239,6 +242,12 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     db.from('tribulation_evaluations').select('*').gte('eval_date', days120AgoIso).order('eval_date', { ascending: false }),
     db.from('pavilion_purchases').select('item_id, effective_date, period_week, cost_stones, purchased_at').gte('effective_date', days14AgoIso).order('purchased_at', { ascending: false }),
     db.from('toggl_quarantine').select('toggl_entry_id, start_at').eq('status', 'pending'),
+    db
+      .from('ledger_entries')
+      .select('kind, stone_delta, metadata_json')
+      .eq('effective_date', todayIso)
+      .in('kind', ['ice_breaker_bonus', 'debt_warmup_ticket', 'unlock_chapter']),
+    db.from('grace_day_activations').select('eval_date').eq('eval_date', todayIso).maybeSingle(),
   ]);
 
   for (const [name, res] of [
@@ -444,10 +453,37 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
 
   const todayActiveSeconds = todayBlocks.reduce((sum, b) => sum + Number(b.active_seconds ?? 0), 0);
   const isRestDayToday = settings.tribulation.rest_days.includes(getIsoDayOfWeek(todayIso));
+  const hasGraceDayToday = Boolean(todayGraceActivationRes.data);
   const pausedYesterdayByQuarantine = (pendingQuarantineRowsRes.data ?? []).some((q) => {
     const ms = Date.parse(String(q.start_at));
     return Number.isFinite(ms) && formatIsoDateInTimezone(ms, tz) === yesterdayIso;
   });
+
+  const behavioralLedger = todayBehavioralLedgerRes.data ?? [];
+  const iceBreakerEarnedToday = behavioralLedger.some((r) => r.kind === 'ice_breaker_bonus');
+  const debtWarmupClaimedToday = behavioralLedger.some((r) => r.kind === 'debt_warmup_ticket');
+  let dailyBorrowedStones = 0;
+  for (const r of behavioralLedger) {
+    if (r.kind === 'unlock_chapter') {
+      const meta = (r.metadata_json ?? {}) as Record<string, unknown>;
+      if (meta.payment_method === 'debt') {
+        const amt = Number(meta.borrowed_amount);
+        dailyBorrowedStones += Number.isFinite(amt) ? amt : Math.abs(Number(r.stone_delta ?? 0));
+      }
+    }
+  }
+  const debtStatus = computeDebtGateStatus(
+    settings.novel_gate,
+    Number(accountState.stone_balance ?? 0),
+    dailyBorrowedStones
+  );
+  const { weekKey: currentWeekKey } = getIsoWeekBounds(todayIso);
+  const gracePassMaxBank = Math.max(1, settings.tribulation.grace_pass_max_bank ?? 2);
+  const storedGracePasses = Math.max(0, Number(accountState.grace_passes_available ?? 1));
+  const effectiveGracePassesAvailable =
+    accountState.grace_pass_last_refill_week !== currentWeekKey
+      ? Math.min(gracePassMaxBank, storedGracePasses + 1)
+      : storedGracePasses;
 
   return {
     serverNow: new Date().toISOString(),
@@ -487,10 +523,27 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
       todayActiveSeconds,
       isRestDayToday,
       hasLeaveTalismanToday,
+      hasGraceDayToday,
+      gracePassesAvailable: effectiveGracePassesAvailable,
+      gracePassMaxBank,
       innerDemonWardActive: activeEffects.inner_demon_ward_active,
       pausedYesterdayByQuarantine,
       yesterdayEvaluation: tribulationRows.find((t) => String(t.eval_date) === yesterdayIso) ?? null,
       recentEvaluations: tribulationRows.slice(0, 7),
+    },
+    behavioralStatus: {
+      iceBreakerEnabled: settings.toggl.ice_breaker_enabled ?? true,
+      iceBreakerMinMinutes: settings.toggl.ice_breaker_min_minutes ?? 25,
+      iceBreakerStones: settings.toggl.ice_breaker_stones ?? 15,
+      heavyProjectMinWeight: settings.sect.heavy_project_min_weight ?? 2.0,
+      iceBreakerEarnedToday,
+      debtWarmupClaimedToday,
+      todayActiveSeconds,
+      gracePassesAvailable: effectiveGracePassesAvailable,
+      gracePassMaxBank,
+      hasGraceDayToday,
+      isRestDayToday,
+      debtStatus,
     },
     novelGateQuickState: {
       novelSlug: settings.novel_gate.novel_slug,
@@ -500,6 +553,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
       unlockedCount: unlockedRows.length,
       unlockedChapters: Array.from(unlockedSet).sort((a, b) => a - b),
       bundles: computeBundleOffers(settings.novel_gate),
+      debtStatus,
     },
     syncStatus: {
       lastSyncedAt: globalLastSyncedAt,

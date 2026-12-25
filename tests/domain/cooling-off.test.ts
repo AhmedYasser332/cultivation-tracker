@@ -112,11 +112,11 @@ describe('Full-Economy 24h Cooling-Off Classifier (FR-12 / Stage 3 Option A)', (
     const oldCfg = cloneDefaultSettings();
     const nextCfg = cloneDefaultSettings();
     nextCfg.account.iana_timezone = 'UTC';
-    nextCfg.novel_gate.single_chapter_cost = 15; // tightening -> immediate + auto-cancel
+    nextCfg.novel_gate.single_chapter_cost = 22; // tightening -> immediate + auto-cancel
     nextCfg.manual.daily_stone_cap = 36; // loosening -> queued
 
     const res = classifySettingsDiff(oldCfg, nextCfg, true);
-    expect(res.immediateConfig.novel_gate.single_chapter_cost).toBe(15);
+    expect(res.immediateConfig.novel_gate.single_chapter_cost).toBe(22);
     expect(res.immediateConfig.manual.daily_stone_cap).toBe(24);
     expect(res.immediateConfig.account.iana_timezone).toBe('Africa/Cairo');
     expect(res.cancelledPendingKeys).toContain('novel_gate.single_chapter_cost');

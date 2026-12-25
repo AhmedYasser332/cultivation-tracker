@@ -319,6 +319,151 @@ export function SettingsGateEconomySection({
           </div>
         </div>
 
+        {/* Emergency Borrowing & Anti-Paralysis Rules */}
+        <div
+          className="space-y-3 rounded-xl border p-4"
+          style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
+                وضع الاستدانة الطارئة وفك شلل السداد
+              </div>
+              <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
+                يتيح فتح فصول فردية فقط بالسالب مع ضريبة استعجال؛ توسيع الحدود يخضع لتهدئة 24 ساعة.
+              </p>
+            </div>
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-bold">
+              <input
+                type="checkbox"
+                checked={draft.novel_gate.debt_enabled ?? true}
+                onChange={(e) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    novel_gate: { ...p.novel_gate, debt_enabled: e.target.checked },
+                  }))
+                }
+                className="h-5 w-5 accent-[var(--jade)]"
+              />
+              <span>تفعيل الاستدانة</span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label htmlFor="debt-max" className="mb-1 block text-xs font-semibold">
+                سقف الدين الكلي (أحجار)
+              </label>
+              <input
+                id="debt-max"
+                type="number"
+                min={0}
+                max={2000}
+                value={draft.novel_gate.debt_max_total ?? 240}
+                onChange={(e) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    novel_gate: {
+                      ...p.novel_gate,
+                      debt_max_total: Math.max(0, Math.min(2000, Number(e.target.value) || 0)),
+                    },
+                  }))
+                }
+                className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="debt-daily" className="mb-1 block text-xs font-semibold">
+                الحد اليومي للاستدانة (أحجار)
+              </label>
+              <input
+                id="debt-daily"
+                type="number"
+                min={0}
+                max={500}
+                value={draft.novel_gate.debt_daily_limit ?? 80}
+                onChange={(e) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    novel_gate: {
+                      ...p.novel_gate,
+                      debt_daily_limit: Math.max(0, Math.min(500, Number(e.target.value) || 0)),
+                    },
+                  }))
+                }
+                className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="debt-surcharge" className="mb-1 block text-xs font-semibold">
+                ضريبة الاستعجال (%)
+              </label>
+              <input
+                id="debt-surcharge"
+                type="number"
+                min={0}
+                max={100}
+                value={draft.novel_gate.debt_surcharge_pct ?? 20}
+                onChange={(e) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    novel_gate: {
+                      ...p.novel_gate,
+                      debt_surcharge_pct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                    },
+                  }))
+                }
+                className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="debt-warmup" className="mb-1 block text-xs font-semibold">
+                دقائق تذكرة الإحماء أثناء الدين
+              </label>
+              <input
+                id="debt-warmup"
+                type="number"
+                min={5}
+                max={180}
+                value={draft.novel_gate.debt_warmup_minutes ?? 30}
+                onChange={(e) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    novel_gate: {
+                      ...p.novel_gate,
+                      debt_warmup_minutes: Math.max(5, Math.min(180, Number(e.target.value) || 30)),
+                    },
+                  }))
+                }
+                className="tap-target tabular w-full rounded-xl border px-3 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Progression & Breakthrough Gate */}
         <div
           className="grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2"

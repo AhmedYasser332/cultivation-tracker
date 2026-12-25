@@ -39,6 +39,12 @@ export function ShopView() {
 
   const { accountState, novelGateQuickState, customRewards } = data;
   const hasDebt = accountState.stone_balance < 0;
+  const debtStatus = novelGateQuickState.debtStatus;
+  const canDirectUnlock =
+    !isOffline &&
+    (accountState.credit_balance >= 1 ||
+      accountState.stone_balance >= novelGateQuickState.singleChapterCost ||
+      Boolean(debtStatus?.canBorrowNextChapter));
 
   async function handleBuyBundle(bundleId: BundleId) {
     if (busyKey || isOffline || hasDebt) return;
@@ -68,24 +74,37 @@ export function ShopView() {
   }
 
   async function handleUnlockChapter(chapterNum: number) {
-    if (busyKey || isOffline || hasDebt || !Number.isInteger(chapterNum) || chapterNum < 1) return;
+    if (busyKey || !canDirectUnlock || !Number.isInteger(chapterNum) || chapterNum < 1) return;
     setBusyKey(`unlock:${chapterNum}`);
     try {
       const slug = novelGateQuickState.novelSlug;
-      await apiFetchJson(`/api/shop/chapters/${encodeURIComponent(slug)}/${chapterNum}/unlock`, {
-        method: 'POST',
-        idempotencyIntent: `unlock:${slug}:${chapterNum}`,
-      });
+      const res = await apiFetchJson<{ paymentMethod?: string; charged?: number }>(
+        `/api/shop/chapters/${encodeURIComponent(slug)}/${chapterNum}/unlock`,
+        {
+          method: 'POST',
+          idempotencyIntent: `unlock:${slug}:${chapterNum}`,
+        }
+      );
       playFeedbackSound();
-      pushToast(`تم فتح الفصل ${chapterNum} بنجاح`, 'success');
+      pushToast(
+        res.paymentMethod === 'debt'
+          ? `تم فتح الفصل ${chapterNum} بالاستدانة الطارئة (-${res.charged ?? debtStatus?.debtCost ?? 22} حجر)`
+          : `تم فتح الفصل ${chapterNum} بنجاح`,
+        res.paymentMethod === 'debt' ? 'warning' : 'success'
+      );
       setChapterInput('');
       await refreshBootstrap(true);
     } catch (err) {
       if (err instanceof ApiRequestError) {
+        const code = err.payload.error;
         pushToast(
-          err.payload.error === 'INSUFFICIENT_FUNDS'
-            ? 'الرصيد غير كافٍ لفتح هذا الفصل'
-            : err.message,
+          code === 'DEBT_LIMIT_REACHED'
+            ? 'بلغت سقف الاستدانة الكلي — سدد جزءاً من الدين أولاً'
+            : code === 'DEBT_DAILY_LIMIT_REACHED'
+              ? 'بلغت الحد اليومي للاستدانة'
+              : code === 'INSUFFICIENT_FUNDS'
+                ? 'الرصيد غير كافٍ لفتح هذا الفصل'
+                : err.message,
           'danger'
         );
       }
@@ -207,13 +226,20 @@ export function ShopView() {
         >
           <IconAlert size={20} className="mt-0.5 shrink-0" style={{ color: 'var(--crimson-text)' }} />
           <div>
-            <div className="font-bold">الإنفاق موقوف مؤقتاً بسبب دين تسوية</div>
+            <div className="font-bold">
+              {debtStatus?.debtEnabled
+                ? 'وضع الاستدانة الطارئة نشط — الباقات ومتجر الطائفة موقوفة مؤقتاً'
+                : 'الإنفاق موقوف مؤقتاً بسبب دين تسوية'}
+            </div>
             <p className="m-0 mt-1 text-xs" style={{ color: 'var(--ink-soft)' }}>
               رصيدك الحالي{' '}
               <bdi dir="ltr" className="tabular font-bold">
                 {formatNumber(accountState.stone_balance)}
               </bdi>{' '}
-              حجر روحي. اكتسب أحجاراً إضافية لتغطية الرصيد السالب واستعادة الشراء والفتح.
+              حجر روحي.{' '}
+              {debtStatus?.debtEnabled
+                ? `يظل فتح الفصول الفردية بالاستدانة (+${debtStatus.debtSurchargePct}%) أو بتذاكر الإحماء متاحاً أدناه، وأول ${debtStatus.debtWarmupMinutes}د مذاكرة اليوم تمنحك تذكرة فصل فورية.`
+                : 'اكتسب أحجاراً إضافية لتغطية الرصيد السالب واستعادة الشراء والفتح.'}
             </p>
           </div>
         </div>
@@ -277,6 +303,15 @@ export function ShopView() {
                   </div>
                   <div className="tabular mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
                     <bdi dir="ltr">{b.per_chapter_cost}</bdi> حجر / فصل
+                    {b.credits > 1 && b.savings_pct > 0 ? (
+                      <span className="ms-1.5 font-semibold" style={{ color: 'var(--jade)' }}>
+                        • توفير{' '}
+                        <bdi dir="ltr">
+                          {novelGateQuickState.singleChapterCost * b.credits - b.cost_stones}
+                        </bdi>{' '}
+                        حجر{b.id === 'pack_10' ? ' (≈ فصلين مجاناً!)' : ''}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 
@@ -310,23 +345,20 @@ export function ShopView() {
             فتح فصل محدد مباشرة
           </h3>
         </div>
-        <p className="m-0 mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
+        <p className="m-0 mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
           الفصل المغلق التالي هو{' '}
           <strong className="tabular">#{novelGateQuickState.nextLockedChapter}</strong>. يُخصم أولاً من
-          أرصدة الفصول، وإذا لم يتوفر يُخصم{' '}
-          <strong className="tabular">{novelGateQuickState.singleChapterCost}</strong> حجر روحي.
+          أرصدة الفصول، ثم{' '}
+          <strong className="tabular">{novelGateQuickState.singleChapterCost}</strong> حجر روحي
+          {debtStatus?.debtEnabled
+            ? `، وعند عدم كفاية الرصيد يتاح الفتح بالاستدانة الطارئة بـ ${debtStatus.debtCost} حجر (+${debtStatus.debtSurchargePct}%) ضمن سقف -${debtStatus.debtMaxTotal} كلي و -${debtStatus.debtDailyLimit}/يوم.`
+            : '.'}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={
-              isOffline ||
-              hasDebt ||
-              busyKey !== null ||
-              (accountState.credit_balance < 1 &&
-                accountState.stone_balance < novelGateQuickState.singleChapterCost)
-            }
+            disabled={!canDirectUnlock || busyKey !== null}
             onClick={() => handleUnlockChapter(novelGateQuickState.nextLockedChapter)}
             className="tap-target inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-45"
             style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
@@ -362,7 +394,7 @@ export function ShopView() {
             />
             <button
               type="submit"
-              disabled={isOffline || hasDebt || busyKey !== null || !chapterInput.trim()}
+              disabled={!canDirectUnlock || busyKey !== null || !chapterInput.trim()}
               className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-sm font-semibold disabled:opacity-45"
             >
               فتح

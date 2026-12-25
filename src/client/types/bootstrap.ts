@@ -17,6 +17,7 @@ import type {
 } from '@/domain/types';
 import type { EffectiveDaoHeartSnapshot } from '@/domain/dao-heart';
 import type { JourneyHeatmapDay, StaminaBadgeStatus } from '@/domain/gamification';
+import type { DebtGateStatus } from '@/domain/i18n/ar';
 import type {
   CosmicMetricsBucket,
   CultivatorCensusRow,
@@ -134,10 +135,28 @@ export interface TribulationBootstrapStatus {
   todayActiveSeconds: number;
   isRestDayToday: boolean;
   hasLeaveTalismanToday: boolean;
+  hasGraceDayToday?: boolean;
+  gracePassesAvailable?: number;
+  gracePassMaxBank?: number;
   innerDemonWardActive: boolean;
   pausedYesterdayByQuarantine: boolean;
   yesterdayEvaluation: TribulationEvaluationRow | null;
   recentEvaluations: TribulationEvaluationRow[];
+}
+
+export interface BehavioralBootstrapStatus {
+  iceBreakerEnabled: boolean;
+  iceBreakerMinMinutes: number;
+  iceBreakerStones: number;
+  heavyProjectMinWeight: number;
+  iceBreakerEarnedToday: boolean;
+  debtWarmupClaimedToday: boolean;
+  todayActiveSeconds: number;
+  gracePassesAvailable: number;
+  gracePassMaxBank: number;
+  hasGraceDayToday: boolean;
+  isRestDayToday: boolean;
+  debtStatus: DebtGateStatus;
 }
 
 export interface SyncRunRow {
@@ -286,6 +305,7 @@ export interface BootstrapSnapshot {
   staminaBadges?: StaminaBadgeStatus[];
   breakthroughChronicle?: BreakthroughChronicleRow[];
   tribulationStatus?: TribulationBootstrapStatus;
+  behavioralStatus?: BehavioralBootstrapStatus;
   innerWorld?: InnerWorldSnapshot;
   novelGateQuickState: {
     novelSlug: string;
@@ -295,6 +315,7 @@ export interface BootstrapSnapshot {
     unlockedCount: number;
     unlockedChapters: number[];
     bundles: BundleOffer[];
+    debtStatus?: DebtGateStatus;
   };
   syncStatus: {
     lastSyncedAt: string | null;

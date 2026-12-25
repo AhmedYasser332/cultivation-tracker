@@ -1,10 +1,12 @@
 import { addDaysIso, formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { normalizeActiveEffects } from '@/domain/pavilion';
+import { getIsoWeekBounds } from '@/domain/sect';
 import { computeEndOfDayUtcMs, evaluateTribulationDay } from '@/domain/tribulation';
 import type { AccountStateRow } from '@/domain/types';
 import { dbRpc } from '@/server/db/rpc';
 import { getSupabaseAdmin } from '@/server/db/supabase';
-import { getLatestSettingsVersion } from '@/server/services/settings-service';
+import { sha256Hex } from '@/server/security/crypto';
+import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 export interface TribulationRunOutcome {
   evaluated: boolean;
@@ -93,7 +95,7 @@ export async function evaluateYesterdayTribulation(): Promise<TribulationRunOutc
     return { evaluated: false, reason: 'paused_pending_quarantine', evalDate };
   }
 
-  const [blocksRes, talismanRes, realmRes] = await Promise.all([
+  const [blocksRes, talismanRes, graceRes, realmRes] = await Promise.all([
     db
       .from('seclusion_blocks')
       .select('active_seconds')
@@ -106,6 +108,11 @@ export async function evaluateYesterdayTribulation(): Promise<TribulationRunOutc
       .eq('effective_date', evalDate)
       .limit(1),
     db
+      .from('grace_day_activations')
+      .select('eval_date')
+      .eq('eval_date', evalDate)
+      .limit(1),
+    db
       .from('realm_definitions')
       .select('base_qi_threshold')
       .eq('rank', acct.current_realm_rank)
@@ -114,12 +121,14 @@ export async function evaluateYesterdayTribulation(): Promise<TribulationRunOutc
 
   if (blocksRes.error) throw new Error(`Failed to read seclusion_blocks for tribulation: ${blocksRes.error.message}`);
   if (talismanRes.error) throw new Error(`Failed to read pavilion_purchases for tribulation: ${talismanRes.error.message}`);
+  if (graceRes.error) throw new Error(`Failed to read grace_day_activations for tribulation: ${graceRes.error.message}`);
   if (realmRes.error || !realmRes.data) {
     throw new Error(`Failed to read realm_definitions for tribulation: ${realmRes.error?.message}`);
   }
 
   const actualSeconds = (blocksRes.data ?? []).reduce((sum, b) => sum + Number(b.active_seconds ?? 0), 0);
   const hasLeaveTalisman = (talismanRes.data?.length ?? 0) > 0;
+  const hasGraceDay = (graceRes.data?.length ?? 0) > 0;
   const effects = normalizeActiveEffects(acct.active_effects_json);
   const realmFloorQi = Math.round(
     Number(realmRes.data?.base_qi_threshold ?? 0) * settings.progression.realm_pacing_scale
@@ -130,6 +139,7 @@ export async function evaluateYesterdayTribulation(): Promise<TribulationRunOutc
     config: settings.tribulation,
     actualSeconds,
     hasLeaveTalisman,
+    hasGraceDay,
     innerDemonWardActive: effects.inner_demon_ward_active,
     currentStoneBalance: Number(acct.stone_balance ?? 0),
     currentCumulativeQi: Number(acct.cumulative_qi ?? 0),
@@ -154,4 +164,24 @@ export async function evaluateYesterdayTribulation(): Promise<TribulationRunOutc
     evalDate,
     status: String(rpcRes.body.status ?? calc.status),
   };
+}
+
+export async function activateTodayGraceDay(params: {
+  idemKey: string;
+  route: string;
+}): Promise<{ status: number; body: Record<string, unknown> }> {
+  await promoteDuePendingIfNeeded();
+  const latest = await getLatestSettingsVersion();
+  const tz = latest.config_json.account.iana_timezone || 'Africa/Cairo';
+  const todayIso = formatIsoDateInTimezone(Date.now(), tz);
+  const { weekKey } = getIsoWeekBounds(todayIso);
+  const paramsHash = sha256Hex(JSON.stringify({ effectiveDate: todayIso, weekKey }));
+
+  return dbRpc.activateGraceDay({
+    effectiveDate: todayIso,
+    weekKey,
+    idemKey: params.idemKey,
+    route: params.route,
+    paramsHash,
+  });
 }

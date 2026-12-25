@@ -74,7 +74,20 @@ async function updateBadgeAndNotifications() {
   const nowMs = Date.now();
 
   if (!timer || !timer.running || !timer.effectiveStartMs) {
-    await chrome.action.setBadgeText({ text: '' });
+    const cfg = state.hudConfig || {};
+    const grace = MATH.computeGraceWindowState(
+      state.lastStopped,
+      nowMs,
+      cfg.micro_break_grace_minutes ?? 7,
+      cfg.qi_brackets
+    );
+    if (grace.active) {
+      const remMin = Math.max(1, Math.ceil(grace.remainingSeconds / 60));
+      await chrome.action.setBadgeText({ text: `${remMin}m` });
+      await chrome.action.setBadgeBackgroundColor({ color: '#C9A24D' });
+    } else {
+      await chrome.action.setBadgeText({ text: '' });
+    }
     return;
   }
 
@@ -240,15 +253,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
         } else if (state.lastStopped) {
           // Strict same-timer reload detection vs genuinely new post-stop entry
+          const incomingElapsedMs = Math.max(0, nowMs - incomingRawStartMs);
           const isSameTimerReload =
-            (state.lastStopped.rawStartMs &&
+            (incomingElapsedMs >= 10_000 &&
+              state.lastStopped.rawStartMs &&
               Math.abs(incomingRawStartMs - state.lastStopped.rawStartMs) < 5_000) ||
-            incomingRawStartMs < state.lastStopped.stoppedAtMs - 2_000;
+            incomingRawStartMs < state.lastStopped.stoppedAtMs - 4_000;
           if (!isSameTimerReload) {
             carryover = MATH.computeStitchedCarryover(
               state.lastStopped,
               incomingProj,
-              incomingRawStartMs,
+              nowMs,
               graceMin,
               contextRule,
               incomingRawStartMs
@@ -279,7 +294,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         };
         await chrome.storage.local.set({ activeTimer: nextTimer });
         await updateBadgeAndNotifications();
-        sendResponse({ ok: true, activeTimer: nextTimer, hudConfig: state.hudConfig });
+        sendResponse({
+          ok: true,
+          activeTimer: nextTimer,
+          lastStopped: state.lastStopped,
+          hudConfig: state.hudConfig,
+        });
         return;
       }
 
@@ -293,28 +313,40 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           state.activeTimer.updatedAtMs && nowMs - state.activeTimer.updatedAtMs < 15_000;
 
         if (isDifferentTab && isOwnerFresh) {
-          sendResponse({ ok: true, activeTimer: state.activeTimer, hudConfig: state.hudConfig });
+          sendResponse({
+            ok: true,
+            activeTimer: state.activeTimer,
+            lastStopped: state.lastStopped,
+            hudConfig: state.hudConfig,
+          });
           return;
         }
 
+        const effectiveStopMs =
+          typeof msg.stoppedAtMs === 'number' && Number.isFinite(msg.stoppedAtMs)
+            ? Math.min(nowMs, Math.max(state.activeTimer.effectiveStartMs, msg.stoppedAtMs))
+            : nowMs;
         const finalTotal = Math.max(
           0,
-          Math.floor((nowMs - state.activeTimer.effectiveStartMs) / 1000)
+          Math.floor((effectiveStopMs - state.activeTimer.effectiveStartMs) / 1000)
         );
+        const nextStopped = {
+          stoppedAtMs: effectiveStopMs,
+          totalSeconds: finalTotal,
+          carryoverSeconds: state.activeTimer.carryoverSeconds || 0,
+          rawStartMs: state.activeTimer.rawStartMs || null,
+          projectName: state.activeTimer.projectName || '',
+          sessionKey: state.activeTimer.sessionKey || String(effectiveStopMs),
+        };
         await chrome.storage.local.set({
           activeTimer: null,
-          lastStopped: {
-            stoppedAtMs: nowMs,
-            totalSeconds: finalTotal,
-            carryoverSeconds: state.activeTimer.carryoverSeconds || 0,
-            rawStartMs: state.activeTimer.rawStartMs || null,
-            projectName: state.activeTimer.projectName || '',
-            sessionKey: state.activeTimer.sessionKey || String(nowMs),
-          },
+          lastStopped: nextStopped,
         });
         await updateBadgeAndNotifications();
+        sendResponse({ ok: true, activeTimer: null, lastStopped: nextStopped, hudConfig: state.hudConfig });
+        return;
       }
-      sendResponse({ ok: true, activeTimer: null, hudConfig: state.hudConfig });
+      sendResponse({ ok: true, activeTimer: null, lastStopped: state.lastStopped, hudConfig: state.hudConfig });
       return;
     }
 

@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   const tz = cfg.account.iana_timezone || 'Africa/Cairo';
   const todayIso = formatIsoDateInTimezone(Date.now(), tz);
 
-  const [todayPurchasesRes, todayBlocksRes] = await Promise.all([
+  const [todayPurchasesRes, todayBlocksRes, todayGraceRes] = await Promise.all([
     db
       .from('pavilion_purchases')
       .select('item_id')
@@ -48,20 +48,28 @@ export async function GET(req: Request) {
       .eq('effective_date', todayIso),
     db
       .from('seclusion_blocks')
-      .select('active_seconds')
+      .select('active_seconds, end_at')
       .eq('is_active', true)
-      .eq('effective_date', todayIso),
+      .eq('effective_date', todayIso)
+      .order('end_at', { ascending: false }),
+    db
+      .from('grace_day_activations')
+      .select('eval_date')
+      .eq('eval_date', todayIso)
+      .maybeSingle(),
   ]);
 
-  if (todayPurchasesRes.error || todayBlocksRes.error) {
+  if (todayPurchasesRes.error || todayBlocksRes.error || todayGraceRes.error) {
     return jsonNoStore({ error: 'INTERNAL_ERROR' }, 500);
   }
 
   const todayItemSet = new Set((todayPurchasesRes.data ?? []).map((p) => String(p.item_id)));
   const extendedSandglassActive = todayItemSet.has('extended_sandglass');
-  const tribulationLeaveActive = todayItemSet.has('seclusion_leave_talisman');
+  const tribulationLeaveActive =
+    todayItemSet.has('seclusion_leave_talisman') || Boolean(todayGraceRes.data);
   const todayFocusSeconds = (todayBlocksRes.data ?? []).reduce((s, b) => s + Number(b.active_seconds ?? 0), 0);
   const todayFocusMinutes = Math.floor(todayFocusSeconds / 60);
+  const latestBlock = todayBlocksRes.data?.[0] ?? null;
 
   const effectiveGraceMin = extendedSandglassActive
     ? Math.max(cfg.toggl.micro_break_grace_minutes, 15)
@@ -106,6 +114,8 @@ export async function GET(req: Request) {
       inner_world_stones_bonus_pct: iwPassives.totalStonesBonusPct,
       today_active_seconds: todayFocusSeconds,
       today_focus_minutes: todayFocusMinutes,
+      latest_block_end_at: latestBlock ? String(latestBlock.end_at) : null,
+      latest_block_active_seconds: latestBlock ? Number(latestBlock.active_seconds ?? 0) : 0,
       tribulation_enabled: cfg.tribulation.enabled,
       tribulation_daily_min_minutes: cfg.tribulation.daily_min_minutes,
       tribulation_is_rest_day: isRestDayToday,

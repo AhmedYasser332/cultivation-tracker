@@ -537,6 +537,11 @@ export async function executeTogglSync(
       }
     }
 
+    const heavyMinWeight = latestConfig.sect?.heavy_project_min_weight ?? 2.0;
+    const hasHeavyProject = b.projectIds.some(
+      (pid) => getProjectWeight(pid, latestConfig.toggl.project_weights) >= heavyMinWeight
+    );
+
     return {
       block_key: b.blockKey,
       settings_version_id: b.settingsVersionId,
@@ -549,6 +554,7 @@ export async function executeTogglSync(
       base_qi: b.baseQi,
       target_stones: b.targetStones,
       title: resolvedTitle,
+      has_heavy_project: hasHeavyProject,
     };
   });
 

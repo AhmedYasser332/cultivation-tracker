@@ -226,9 +226,9 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
 
     const bundles = computeBundleOffers(cloneDefaultSettings().novel_gate);
     expect(bundles.map((b) => [b.id, b.cost_stones, b.credits])).toEqual([
-      ['pack_1', 12, 1],
-      ['pack_5', 55, 5],
-      ['pack_10', 100, 10],
+      ['pack_1', 18, 1],
+      ['pack_5', 80, 5],
+      ['pack_10', 145, 10],
     ]);
 
     // Modifier guard: Ctrl+S must NEVER hijack browser Save!

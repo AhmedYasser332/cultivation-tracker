@@ -280,6 +280,21 @@ export const dbRpc = {
       p_use_ward: params.useWard,
     }),
 
+  activateGraceDay: (params: {
+    effectiveDate: string;
+    weekKey: string;
+    idemKey: string;
+    route: string;
+    paramsHash: string;
+  }) =>
+    callRpc<RpcStatusBody>('rpc_activate_grace_day', {
+      p_effective_date: params.effectiveDate,
+      p_week_key: params.weekKey,
+      p_idem_key: params.idemKey,
+      p_route: params.route,
+      p_params_hash: params.paramsHash,
+    }),
+
   buyPavilionItem: (params: {
     itemId: string;
     title: string;

@@ -157,12 +157,17 @@
     if (!lastStopped || !lastStopped.stoppedAtMs || !lastStopped.totalSeconds) return 0;
     // Reject micro-blips (< 10s) from polluting stitched sessions
     if (lastStopped.totalSeconds < 10) return 0;
-    // Reject same-timer reload or overlapping start timestamps (clock-skew tolerant)
+    // Reject same-timer reload or overlapping start timestamps (clock-skew & 3s debounce tolerant)
     if (typeof incomingRawStartMs === 'number' && Number.isFinite(incomingRawStartMs)) {
-      if (lastStopped.rawStartMs && Math.abs(incomingRawStartMs - lastStopped.rawStartMs) < 5000) {
+      const incomingElapsedMs = Math.max(0, nowMs - incomingRawStartMs);
+      if (
+        incomingElapsedMs >= 10_000 &&
+        lastStopped.rawStartMs &&
+        Math.abs(incomingRawStartMs - lastStopped.rawStartMs) < 5000
+      ) {
         return 0;
       }
-      if (incomingRawStartMs < lastStopped.stoppedAtMs - 2000) {
+      if (incomingRawStartMs < lastStopped.stoppedAtMs - 4000) {
         return 0;
       }
     }
@@ -173,9 +178,61 @@
     if (contextRule === 'same_project') {
       const prevProj = normalizeProjectName(lastStopped.projectName);
       const nextProj = normalizeProjectName(newProjectName);
-      if (prevProj !== nextProj) return 0;
+      if (prevProj && nextProj && prevProj !== nextProj) return 0;
+      if (Boolean(prevProj) !== Boolean(nextProj)) return 0;
     }
     return Math.max(0, Math.floor(lastStopped.totalSeconds));
+  }
+
+  function computeGraceWindowState(lastStopped, nowMs, graceMinutes, qiBrackets) {
+    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
+    const totalGraceSeconds = Math.max(0, Math.floor((Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60));
+    if (
+      !lastStopped ||
+      !lastStopped.stoppedAtMs ||
+      !lastStopped.totalSeconds ||
+      lastStopped.totalSeconds < 10 ||
+      totalGraceSeconds <= 0
+    ) {
+      return {
+        active: false,
+        remainingSeconds: 0,
+        totalGraceSeconds,
+        carryoverSeconds: 0,
+        projectName: '',
+        preservedQiMult: 1.0,
+      };
+    }
+    const elapsedGapSec = Math.max(0, Math.floor((nowMs - lastStopped.stoppedAtMs) / 1000));
+    const remainingSeconds = Math.max(0, totalGraceSeconds - elapsedGapSec);
+    if (remainingSeconds <= 0) {
+      return {
+        active: false,
+        remainingSeconds: 0,
+        totalGraceSeconds,
+        carryoverSeconds: 0,
+        projectName: '',
+        preservedQiMult: 1.0,
+      };
+    }
+    const carryoverSeconds = Math.max(0, Math.floor(lastStopped.totalSeconds));
+    const brackets = Array.isArray(qiBrackets) && qiBrackets.length > 0 ? qiBrackets : DEFAULT_QI_BRACKETS;
+    const curBracket = findBracketAtMinute(carryoverSeconds / 60, brackets);
+    return {
+      active: true,
+      remainingSeconds,
+      totalGraceSeconds,
+      carryoverSeconds,
+      projectName: String(lastStopped.projectName || '').trim(),
+      preservedQiMult: curBracket ? curBracket.mult : 1.0,
+    };
+  }
+
+  function formatMmSs(totalSeconds) {
+    const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
   const api = {
@@ -189,10 +246,12 @@
     evaluateBracketIntegral,
     findBracketAtMinute,
     formatHms,
+    formatMmSs,
     resolveProjectMetaByName,
     resolveProjectWeightByName,
     computeHudProgress,
     computeStitchedCarryover,
+    computeGraceWindowState,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

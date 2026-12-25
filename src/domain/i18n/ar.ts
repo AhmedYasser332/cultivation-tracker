@@ -90,6 +90,57 @@ export function formatGregorianDateAr(date: Date, ianaTimezone: string): string 
   }).format(date);
 }
 
+export interface DebtGateStatus {
+  debtEnabled: boolean;
+  debtCost: number;
+  debtSurchargePct: number;
+  debtMaxTotal: number;
+  debtDailyLimit: number;
+  debtWarmupMinutes: number;
+  dailyBorrowed: number;
+  remainingDailyBorrow: number;
+  remainingTotalDebtCapacity: number;
+  canBorrowNextChapter: boolean;
+  isInDebt: boolean;
+}
+
+export function computeDebtGateStatus(
+  gate: SettingsConfig['novel_gate'],
+  stoneBalance: number,
+  dailyBorrowed: number
+): DebtGateStatus {
+  const debtEnabled = gate.debt_enabled ?? true;
+  const debtMaxTotal = Math.max(0, Number(gate.debt_max_total ?? 240));
+  const debtDailyLimit = Math.max(0, Number(gate.debt_daily_limit ?? 80));
+  const debtSurchargePct = Math.max(0, Math.min(100, Number(gate.debt_surcharge_pct ?? 20)));
+  const debtWarmupMinutes = Math.max(5, Number(gate.debt_warmup_minutes ?? 30));
+  const debtCost = Math.ceil(gate.single_chapter_cost * (1 + debtSurchargePct / 100));
+  const safeDailyBorrowed = Math.max(0, Math.floor(dailyBorrowed));
+  const newlyBorrowed = Math.max(0, Math.min(debtCost, debtCost - Math.max(stoneBalance, 0)));
+  const remainingTotalDebtCapacity = Math.max(0, debtMaxTotal + Math.min(0, stoneBalance));
+  const remainingDailyBorrow = Math.max(0, debtDailyLimit - safeDailyBorrowed);
+  const canBorrowNextChapter =
+    debtEnabled &&
+    debtMaxTotal > 0 &&
+    debtDailyLimit > 0 &&
+    stoneBalance - debtCost >= -debtMaxTotal &&
+    safeDailyBorrowed + newlyBorrowed <= debtDailyLimit;
+
+  return {
+    debtEnabled,
+    debtCost,
+    debtSurchargePct,
+    debtMaxTotal,
+    debtDailyLimit,
+    debtWarmupMinutes,
+    dailyBorrowed: safeDailyBorrowed,
+    remainingDailyBorrow,
+    remainingTotalDebtCapacity,
+    canBorrowNextChapter,
+    isInDebt: stoneBalance < 0,
+  };
+}
+
 export function computeBundleOffers(gate: SettingsConfig['novel_gate']): BundleOffer[] {
   const single = gate.single_chapter_cost;
   const calcSavings = (credits: number, cost: number) => {

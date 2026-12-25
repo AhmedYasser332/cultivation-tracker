@@ -7,6 +7,7 @@ export interface TribulationCalculationInput {
   config: TribulationConfig | undefined;
   actualSeconds: number;
   hasLeaveTalisman: boolean;
+  hasGraceDay?: boolean;
   innerDemonWardActive: boolean;
   currentStoneBalance: number;
   currentCumulativeQi: number;
@@ -77,6 +78,20 @@ export function evaluateTribulationDay(input: TribulationCalculationInput): Trib
     return {
       evalDate: input.evalDate,
       status: 'exempt_rest_day',
+      requiredMinutes,
+      actualMinutes,
+      shortfallRatio: 0,
+      wardApplied: false,
+      qiPenalty: 0,
+      stonePenalty: 0,
+      daoHeartDebuff: 0,
+    };
+  }
+
+  if (input.hasGraceDay) {
+    return {
+      evalDate: input.evalDate,
+      status: 'exempt_grace_day',
       requiredMinutes,
       actualMinutes,
       shortfallRatio: 0,
