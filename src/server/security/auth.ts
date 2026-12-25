@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from '@/server/db/supabase';
 import { randomTokenHex, sha256Hex, timingSafeCompare } from '@/server/security/crypto';
 
 export const SESSION_COOKIE_NAME = 'ct_session';
-const SESSION_TTL_DAYS = 30;
+const SESSION_TTL_DAYS = 180;
 
 export function jsonNoStore(body: unknown, status = 200, extraHeaders?: Record<string, string>): NextResponse {
   return NextResponse.json(body, {
@@ -93,8 +93,10 @@ export function verifySameOriginCsrf(req: Request, appOrigin = getEnv().APP_ORIG
 
 /**
  * Resolves client IP for per-IP brute-force rate limiting.
+ * Accepts CF-Connecting-IP (Cloudflare edge), or trusted reverse-proxy X-Forwarded-For / X-Real-IP
+ * (e.g., Caddy `header_up X-Forwarded-For {remote_host}` on an internal loopback-bound container).
  * Permits '127.0.0.1' fallback ONLY when APP_ORIGIN is loopback (local dev/Playwright/Docker smoke);
- * fails closed (returns null -> 403) in production if CF-Connecting-IP is missing.
+ * fails closed (returns null -> 403) in production when no client IP header is present.
  */
 export function resolveClientIp(
   req: Request,
@@ -109,6 +111,19 @@ export function resolveClientIp(
 
   const cfIp = req.headers.get('cf-connecting-ip')?.trim();
   if (cfIp) return cfIp;
+
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) {
+    const parts = xff
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+    const rightmost = parts[parts.length - 1];
+    if (rightmost) return rightmost;
+  }
+
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
 
   if (isLoopbackOrigin(appOrigin)) {
     return '127.0.0.1';

@@ -11,6 +11,15 @@ const EnvSchema = z
       .optional()
       .default('false')
       .transform((v) => v === 'true'),
+    NOVEL_GATE_AUTH_REQUIRED: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((v) => (v === undefined ? undefined : v === 'true')),
+    FORCE_RESET_OWNER_PASSWORD: z
+      .enum(['true', 'false'])
+      .optional()
+      .default('false')
+      .transform((v) => v === 'true'),
     SUPABASE_URL: z.string().url(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
     APP_ENCRYPTION_KEY: z

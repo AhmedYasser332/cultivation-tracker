@@ -107,6 +107,11 @@ describe('Slice 2 server security, crypto, SSRF, CSRF & keyset pagination', () =
       headers: { 'cf-connecting-ip': '198.51.100.42' },
     });
     expect(resolveClientIp(cfReq, { appOrigin: prodOrigin })).toBe('198.51.100.42');
+
+    const xffReq = new Request('http://127.0.0.1:3001/api/auth/login', {
+      headers: { 'x-forwarded-for': '203.0.113.5, 198.51.100.77' },
+    });
+    expect(resolveClientIp(xffReq, { appOrigin: prodOrigin })).toBe('198.51.100.77');
   });
 
   it('paginates exact 1,000-row multiples and >1,000 rows via keyset without HTTP 416 or truncation', async () => {

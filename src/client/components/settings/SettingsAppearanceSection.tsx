@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { apiFetchJson } from '@/client/api/client';
+import { useState, type FormEvent } from 'react';
+import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { playNaturalSound } from '@/client/audio/natural-audio';
 import {
   IconDownload,
+  IconEye,
+  IconEyeOff,
   IconKeyboard,
+  IconLock,
   IconLogOut,
   IconPalette,
   IconVolume,
@@ -43,6 +46,57 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
   } = useCultivation();
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showPwdForm, setShowPwdForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPwdChars, setShowPwdChars] = useState(false);
+  const [savingPwd, setSavingPwd] = useState(false);
+
+  async function handleChangePassword(ev: FormEvent) {
+    ev.preventDefault();
+    if (savingPwd || isOffline) return;
+    if (!currentPassword.trim()) {
+      pushToast('أدخل كلمة المرور الحالية أولاً', 'warning');
+      return;
+    }
+    if (newPassword.length < 6) {
+      pushToast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'warning');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      pushToast('تأكيد كلمة المرور الجديدة غير متطابق', 'warning');
+      return;
+    }
+
+    setSavingPwd(true);
+    try {
+      await apiFetchJson('/api/auth/password', {
+        method: 'POST',
+        body: { currentPassword, newPassword },
+        skipAuthRedirect: true,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowPwdForm(false);
+      pushToast('تم تحديث كلمة المرور بنجاح وإلغاء جلسات الأجهزة الأخرى', 'success');
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        if (err.status === 401) {
+          pushToast('كلمة المرور الحالية غير صحيحة', 'danger');
+        } else if (err.status === 429) {
+          pushToast('محاولات كثيرة خاطئة — يرجى الانتظار قليلاً ثم المحاولة', 'danger');
+        } else {
+          pushToast(err.payload.detail || err.message || 'تعذر تغيير كلمة المرور', 'danger');
+        }
+      } else {
+        pushToast('تعذر الاتصال بالخادم', 'danger');
+      }
+    } finally {
+      setSavingPwd(false);
+    }
+  }
 
   async function handleLogout(allDevices: boolean) {
     if (loggingOut) return;
@@ -348,6 +402,15 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={isOffline}
+              onClick={() => setShowPwdForm((v) => !v)}
+              className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold"
+            >
+              <IconLock size={15} />
+              <span>{showPwdForm ? 'إغلاق تغيير كلمة المرور' : 'تغيير كلمة المرور'}</span>
+            </button>
+            <button
+              type="button"
               disabled={loggingOut || isOffline}
               onClick={() => handleLogout(false)}
               className="tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold"
@@ -381,6 +444,116 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
           </span>
         )}
       </div>
+
+      {data?.authRequired && showPwdForm ? (
+        <form
+          onSubmit={handleChangePassword}
+          className="space-y-3 rounded-xl border p-4"
+          style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
+                تغيير كلمة المرور الرئيسية
+              </div>
+              <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
+                يُحدّث كلمة المرور فوراً ويُسجّل خروج الأجهزة الأخرى مع إبقاء جلستك الحالية نشطة.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPwdChars((v) => !v)}
+              className="ct-surface-btn tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold"
+            >
+              {showPwdChars ? <IconEyeOff size={14} /> : <IconEye size={14} />}
+              <span>{showPwdChars ? 'إخفاء' : 'إظهار'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label htmlFor="pwd-current" className="mb-1 block text-xs font-semibold">
+                كلمة المرور الحالية
+              </label>
+              <input
+                id="pwd-current"
+                type={showPwdChars ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="tap-target w-full rounded-xl border px-3 py-2 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+            <div>
+              <label htmlFor="pwd-new" className="mb-1 block text-xs font-semibold">
+                كلمة المرور الجديدة (6 أحرف+)
+              </label>
+              <input
+                id="pwd-new"
+                type={showPwdChars ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="tap-target w-full rounded-xl border px-3 py-2 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+            <div>
+              <label htmlFor="pwd-confirm" className="mb-1 block text-xs font-semibold">
+                تأكيد كلمة المرور الجديدة
+              </label>
+              <input
+                id="pwd-confirm"
+                type={showPwdChars ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="tap-target w-full rounded-xl border px-3 py-2 text-sm"
+                style={{
+                  background: 'var(--surface-lift)',
+                  borderColor: 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowPwdForm(false);
+                setCurrentPassword('');
+                setNewPassword('');
+                setConfirmPassword('');
+              }}
+              className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-xs font-semibold"
+            >
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              disabled={savingPwd || isOffline || !currentPassword || newPassword.length < 6}
+              className="tap-target rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-45"
+              style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
+            >
+              {savingPwd ? 'جارٍ التحديث...' : 'حفظ كلمة المرور الجديدة'}
+            </button>
+          </div>
+        </form>
+      ) : null}
     </section>
   );
 }

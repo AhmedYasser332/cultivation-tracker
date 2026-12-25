@@ -28,7 +28,9 @@ async function getDailyBorrowedStones(todayIso: string): Promise<number> {
 export async function verifyNovelSessionEpoch(
   req: Request
 ): Promise<{ ok: true; sessionEpoch: number } | { ok: false; status: 401; error: 'SESSION_REVOKED' }> {
-  if (!getEnv().AUTH_REQUIRED) {
+  const env = getEnv();
+  const requireEpoch = env.NOVEL_GATE_AUTH_REQUIRED ?? env.AUTH_REQUIRED;
+  if (!requireEpoch) {
     return { ok: true, sessionEpoch: 1 };
   }
 

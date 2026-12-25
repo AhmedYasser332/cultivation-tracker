@@ -138,10 +138,23 @@ export async function runSchedulerTick(options: { forceAll?: boolean } = {}): Pr
 export async function startInProcessSchedulerOnce(): Promise<void> {
   if (globalThis.__cultivationSchedulerStarted) return;
 
-  // Boot-time OWNER_PASSWORD_HASH sync when password auth is enabled
+  // Boot-time default OWNER_PASSWORD_HASH seed when password auth is enabled.
+  // Preserves passwords updated in-app unless FORCE_RESET_OWNER_PASSWORD=true.
   const env = getEnv();
   if (env.AUTH_REQUIRED && env.OWNER_PASSWORD_HASH) {
-    await dbRpc.syncOwnerPassword(env.OWNER_PASSWORD_HASH);
+    if (env.FORCE_RESET_OWNER_PASSWORD) {
+      await dbRpc.syncOwnerPassword(env.OWNER_PASSWORD_HASH);
+    } else {
+      const db = getSupabaseAdmin();
+      const { data: existingOwner } = await db
+        .from('owner_auth')
+        .select('id')
+        .eq('id', 1)
+        .maybeSingle();
+      if (!existingOwner) {
+        await dbRpc.syncOwnerPassword(env.OWNER_PASSWORD_HASH);
+      }
+    }
   }
   await sweepOrphanedSyncRuns();
 
