@@ -350,29 +350,36 @@
     const todayDow = today.getDay();
     const headers = [];
     const seenContainers = new Set();
+    const weekdayGlobalRe = /\b(SUNDAY|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUN|MON|TUE|WED|THU|FRI|SAT)\b/gi;
 
     const nodes = document.querySelectorAll('span, div, p, button');
     for (const el of nodes) {
       if (el.children.length > 2) continue;
       const txt = String(el.textContent || '').trim();
       if (!txt || txt.length > 25) continue;
+      // Skip the "Today · Fri" toolbar date-picker button (we handle that as a Day-view fallback below)
+      if (/^today\b/i.test(txt)) continue;
       const m = WEEKDAY_RE.exec(txt);
       if (!m) continue;
       const rect = el.getBoundingClientRect();
-      if (!isVisibleRect(rect) || rect.top < 60 || rect.top > 320) continue;
+      if (!isVisibleRect(rect) || rect.top < 20 || rect.top > 420) continue;
 
       const token = m[1].toUpperCase();
       let dowIdx = WEEKDAY_NAMES.indexOf(token);
       if (dowIdx < 0) dowIdx = WEEKDAY_SHORT.indexOf(token);
       if (dowIdx < 0) continue;
 
-      // Walk up 1-3 small levels to find the day header cell holding both the day number & weekday
+      // Walk up 1-4 levels (NO narrow width cap — Day view header spans full calendar width!)
+      // Stop if height > 110px or if container spans multiple weekdays (Week-view full header row)
       let container = el.parentElement;
       let dayNum = null;
-      for (let d = 0; container && d < 4; d += 1) {
+      for (let d = 0; container && d < 5 && container !== document.body; d += 1) {
         const cRect = container.getBoundingClientRect();
-        if (cRect.height > 100 || cRect.width > 360) break;
-        const cTxt = String(container.textContent || '').replace(HMS_RE, ' ');
+        if (cRect.height > 110) break;
+        const rawCTxt = String(container.textContent || '');
+        const wdMatches = rawCTxt.match(weekdayGlobalRe);
+        if (wdMatches && wdMatches.length > 1) break;
+        const cTxt = rawCTxt.replace(HMS_RE, ' ');
         const dm = /(?:^|[^\d])(\d{1,2})(?:[^\d]|$)/.exec(cTxt);
         if (dm && Number(dm[1]) >= 1 && Number(dm[1]) <= 31) {
           dayNum = Number(dm[1]);
@@ -389,33 +396,52 @@
       });
     }
 
-    if (headers.length === 0) return null;
-    const todayHdr = headers.find((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
-    if (!todayHdr) return null;
+    if (headers.length > 0) {
+      const todayHdr = headers.find((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
+      if (todayHdr) {
+        // Keep headers on the same horizontal row as todayHdr
+        const rowHeaders = headers
+          .filter((h) => Math.abs(h.rect.top - todayHdr.rect.top) < 40)
+          .sort((a, b) => a.rect.left - b.rect.left);
 
-    // Keep headers on the same horizontal row as todayHdr
-    const rowHeaders = headers
-      .filter((h) => Math.abs(h.rect.top - todayHdr.rect.top) < 40)
-      .sort((a, b) => a.rect.left - b.rect.left);
+        if (rowHeaders.length <= 1) {
+          return {
+            minX: 0,
+            maxX: Infinity,
+            minY: todayHdr.rect.bottom - 12,
+          };
+        }
 
-    if (rowHeaders.length <= 1) {
-      return {
-        minX: 0,
-        maxX: Infinity,
-        minY: todayHdr.rect.bottom - 12,
-      };
+        const idx = rowHeaders.findIndex((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
+        const prev = idx > 0 ? rowHeaders[idx - 1] : null;
+        const next = idx >= 0 && idx < rowHeaders.length - 1 ? rowHeaders[idx + 1] : null;
+        const minX = prev ? (prev.rect.right + todayHdr.rect.left) / 2 : todayHdr.rect.left - 30;
+        const maxX = next ? (todayHdr.rect.right + next.rect.left) / 2 : todayHdr.rect.right + 30;
+        return {
+          minX,
+          maxX,
+          minY: todayHdr.rect.bottom - 12,
+        };
+      }
+      // Headers exist (e.g. user navigated to Yesterday / another week) and Today is NOT among them
+      return null;
     }
 
-    const idx = rowHeaders.findIndex((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
-    const prev = idx > 0 ? rowHeaders[idx - 1] : null;
-    const next = idx >= 0 && idx < rowHeaders.length - 1 ? rowHeaders[idx + 1] : null;
-    const minX = prev ? (prev.rect.right + todayHdr.rect.left) / 2 : todayHdr.rect.left - 30;
-    const maxX = next ? (todayHdr.rect.right + next.rect.left) / 2 : todayHdr.rect.right + 30;
-    return {
-      minX,
-      maxX,
-      minY: todayHdr.rect.bottom - 12,
-    };
+    // Secondary Day-view check: toolbar explicitly shows "Today · <day>" alongside "Day view"
+    let hasTodayBtn = false;
+    let hasDayViewBtn = false;
+    const ctrlNodes = document.querySelectorAll('button, [role="button"], span');
+    for (const el of ctrlNodes) {
+      const rect = el.getBoundingClientRect();
+      if (!isVisibleRect(rect) || rect.top < 20 || rect.top > 260) continue;
+      const t = String(el.textContent || '').trim();
+      if (/^today\s*[·•-]/i.test(t) || /^today$/i.test(t)) hasTodayBtn = true;
+      if (/^day\s+view$/i.test(t)) hasDayViewBtn = true;
+    }
+    if (hasTodayBtn && hasDayViewBtn) {
+      return { minX: 0, maxX: Infinity, minY: 120 };
+    }
+    return null;
   }
 
   function hasRunningDiagonalStripe(cardEl) {
@@ -447,9 +473,9 @@
       const entries = [];
       const nodes = document.querySelectorAll('div, span, p');
       for (const el of nodes) {
-        if (el.children.length > 2) continue;
+        if (el.children.length > 5) continue;
         const txt = String(el.textContent || '').trim();
-        if (!txt || txt.length < 12 || txt.length > 120) continue;
+        if (!txt || txt.length < 12 || txt.length > 160) continue;
         if (!txt.includes('(') || !txt.includes(':')) continue;
         const parsed = MATH.parseTogglTimeRangeText(txt, nowMs);
         if (!parsed) continue;
