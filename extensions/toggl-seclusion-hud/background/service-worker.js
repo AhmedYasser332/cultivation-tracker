@@ -187,7 +187,7 @@ chrome.runtime.onInstalled.addListener(() => {
         Number(state.lastStopped.totalSeconds || 0) >= 10
           ? state.lastStopped
           : null;
-      return chrome.storage.local.set({ lastStopped: keepStopped });
+      return chrome.storage.local.set({ activeTimer: null, lastStopped: keepStopped });
     })
     .catch(() => {});
   void refreshHudConfig();

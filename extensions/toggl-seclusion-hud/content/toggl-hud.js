@@ -53,37 +53,88 @@
     return true;
   }
 
-  function findVisibleTopStopButton() {
-    const btns = document.querySelectorAll(
-      'button[aria-label*="Stop" i], button[title*="Stop" i], [data-testid*="stop-timer" i]'
-    );
-    let fallback = null;
-    for (const btn of btns) {
-      const rect = btn.getBoundingClientRect();
-      if (!isVisibleRect(rect)) continue;
-      if (rect.top >= -5 && rect.top <= 140) return btn;
-      if (!fallback) fallback = btn;
+  function readControlLabel(el) {
+    if (!el) return '';
+    return [
+      el.getAttribute('aria-label'),
+      el.getAttribute('title'),
+      el.getAttribute('data-testid'),
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  function readElementFillColorKind(el) {
+    if (!el) return 'none';
+    const nodes = [el, ...Array.from(el.querySelectorAll('div, span, svg, circle, path')).slice(0, 6)];
+    for (const node of nodes) {
+      const cs = getComputedStyle(node);
+      const bgKind = MATH.classifyTimerButtonColor(cs.backgroundColor);
+      if (bgKind !== 'none') return bgKind;
+      const fillKind = MATH.classifyTimerButtonColor(cs.fill);
+      if (fillKind !== 'none') return fillKind;
     }
-    return fallback;
+    return 'none';
+  }
+
+  function scanTopBarTimerControls() {
+    let stopBtn = null;
+    let startBtn = null;
+    let colorStopBtn = null;
+    let colorStartBtn = null;
+    const btns = document.querySelectorAll('button, [role="button"]');
+    for (const btn of btns) {
+      if (!isElementTrulyVisible(btn)) continue;
+      const rect = btn.getBoundingClientRect();
+      // Strictly inside Toggl's top timer bar (never match sub-toolbar or calendar entries)
+      if (rect.top < -5 || rect.top > 105) continue;
+      if (rect.width < 24 || rect.height < 24) continue;
+
+      const labelKind = MATH.classifyTimerControlLabel(readControlLabel(btn));
+      if (labelKind === 'stop') {
+        if (!stopBtn) stopBtn = btn;
+        continue;
+      }
+      if (labelKind === 'start') {
+        if (!startBtn) startBtn = btn;
+        continue;
+      }
+
+      // Circular main action button color fallback (right side of top timer bar only — never left sidebar logo!)
+      if (
+        rect.left >= Math.max(240, window.innerWidth * 0.4) &&
+        rect.width >= 26 &&
+        rect.width <= 64 &&
+        rect.height >= 26 &&
+        rect.height <= 64 &&
+        Math.abs(rect.width - rect.height) <= 10
+      ) {
+        const colorKind = readElementFillColorKind(btn);
+        if (colorKind === 'stop' && !colorStopBtn) colorStopBtn = btn;
+        else if (colorKind === 'start' && !colorStartBtn) colorStartBtn = btn;
+      }
+    }
+
+    const resolvedStop = stopBtn || (!startBtn ? colorStopBtn : null);
+    const resolvedStart = startBtn || (!stopBtn ? colorStartBtn : null);
+    return { stopBtn: resolvedStop, startBtn: resolvedStart };
+  }
+
+  function findVisibleTopStopButton() {
+    const { stopBtn, startBtn } = scanTopBarTimerControls();
+    if (startBtn && !stopBtn) return null;
+    return stopBtn;
   }
 
   function findVisibleTopStartButton() {
-    const btns = document.querySelectorAll(
-      'button[aria-label*="Start" i], button[title*="Start" i], [data-testid*="start-timer" i], [data-testid*="start-button" i], button[aria-label*="Play" i]'
-    );
-    for (const btn of btns) {
-      const rect = btn.getBoundingClientRect();
-      if (!isVisibleRect(rect)) continue;
-      if (rect.top >= -5 && rect.top <= 140) return btn;
-    }
-    return null;
+    return scanTopBarTimerControls().startBtn;
   }
 
   function findFullTopTimerBar(seedEl) {
+    const controls = seedEl ? null : scanTopBarTimerControls();
     const startEl =
       seedEl ||
-      findVisibleTopStopButton() ||
-      findVisibleTopStartButton() ||
+      (controls && (controls.stopBtn || controls.startBtn)) ||
       document.querySelector(
         'input[placeholder*="working on" i], input[placeholder*="description" i], textarea[placeholder*="description" i], [aria-label*="description" i], [data-placeholder*="description" i], [data-testid*="timer-bar" i], [data-testid*="timer-form" i]'
       );
@@ -236,15 +287,27 @@
   }
 
   function detectTogglDomTimer() {
-    const stopBtn = findVisibleTopStopButton();
-    if (!stopBtn) {
-      const hasStartBtn = Boolean(findVisibleTopStartButton());
+    const { stopBtn, startBtn } = scanTopBarTimerControls();
+    const idleInput = document.querySelector(
+      'input[placeholder*="What are you working on" i], textarea[placeholder*="What are you working on" i], [data-placeholder*="What are you working on" i]'
+    );
+    const hasIdlePrompt = Boolean(idleInput && isElementTrulyVisible(idleInput));
+
+    // Unmistakably stopped: visible Start/Play button (and no stronger Stop button) OR idle prompt without active Stop
+    if (!stopBtn || (startBtn && hasIdlePrompt)) {
+      const hasStartBtn = Boolean(startBtn || hasIdlePrompt);
       const hasTimerBar = hasStartBtn || isOnTimerPage();
       return { running: false, hasTimerBar, hasStartBtn, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
     }
 
     const timerBar = findFullTopTimerBar(stopBtn) || stopBtn.parentElement;
     const { seconds, editing } = findLiveTimerSecondsNear(stopBtn, timerBar);
+
+    // Final cross-check: if idle placeholder is visible AND timer reads 0:00:00 with no HMS in title, it is stopped
+    if (hasIdlePrompt && !editing && (seconds || 0) === 0 && parseHmsToSeconds(document.title) === null) {
+      return { running: false, hasTimerBar: true, hasStartBtn: true, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+    }
+
     if (!editing && typeof seconds === 'number' && Number.isFinite(seconds)) {
       lastValidDomSeconds = seconds;
     }

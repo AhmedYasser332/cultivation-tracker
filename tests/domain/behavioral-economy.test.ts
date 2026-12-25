@@ -32,6 +32,8 @@ const extMath = require('../../extensions/toggl-seclusion-hud/shared/seclusion-m
     nowMs: number,
     graceMinutes?: number
   ) => { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null;
+  classifyTimerControlLabel: (rawLabel: string) => 'stop' | 'start' | 'ambiguous' | 'none';
+  classifyTimerButtonColor: (cssColor: string) => 'stop' | 'start' | 'none';
 };
 
 describe('behavioral economy, borrowing, grace day, and extension grace countdown', () => {
@@ -200,5 +202,24 @@ describe('behavioral economy, borrowing, grace day, and extension grace countdow
       7
     );
     expect(expiredBoth).toBeNull();
+  });
+
+  it('strictly separates Toggl Stop vs Start controls and never false-matches Stopwatch or Start/Stop labels', () => {
+    expect(extMath.classifyTimerControlLabel('Stop time entry')).toBe('stop');
+    expect(extMath.classifyTimerControlLabel('stop-timer-button')).toBe('stop');
+    expect(extMath.classifyTimerControlLabel('Start time entry')).toBe('start');
+    expect(extMath.classifyTimerControlLabel('start-timer-button')).toBe('start');
+    // Critical regressions from real Toggl DOM:
+    expect(extMath.classifyTimerControlLabel('Stopwatch')).toBe('none');
+    expect(extMath.classifyTimerControlLabel('Stopwatch mode')).toBe('none');
+    expect(extMath.classifyTimerControlLabel('Switch to timer mode')).toBe('none');
+    expect(extMath.classifyTimerControlLabel('start-stop-timer-button')).toBe('ambiguous');
+    expect(extMath.classifyTimerControlLabel('Continue time entry')).toBe('none');
+
+    // Circular button color fallback (red Stop vs purple Start vs neutral gray icons)
+    expect(extMath.classifyTimerButtonColor('rgb(229, 77, 66)')).toBe('stop');
+    expect(extMath.classifyTimerButtonColor('rgb(201, 92, 230)')).toBe('start');
+    expect(extMath.classifyTimerButtonColor('rgb(110, 103, 120)')).toBe('none');
+    expect(extMath.classifyTimerButtonColor('rgba(0, 0, 0, 0)')).toBe('none');
   });
 });

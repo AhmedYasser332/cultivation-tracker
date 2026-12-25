@@ -264,6 +264,37 @@
     return srvStopped;
   }
 
+  function classifyTimerControlLabel(rawLabel) {
+    const text = String(rawLabel || '').trim();
+    if (!text) return 'none';
+    const norm = text.replace(/[_/:-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    // Reject mode switchers and unrelated words (e.g. "Stopwatch mode", "Manual mode", "Desktop")
+    if (/\b(stopwatch|manual|mode|switch|desktop|split|delete|pin|favorite|continue|project|tag|billable)\b/i.test(norm)) {
+      return 'none';
+    }
+    const hasStop = /\bstop\b/i.test(norm);
+    const hasStart = /\b(start|play)\b/i.test(norm);
+    if (hasStop && hasStart) return 'ambiguous';
+    if (hasStop) return 'stop';
+    if (hasStart) return 'start';
+    return 'none';
+  }
+
+  function classifyTimerButtonColor(cssColor) {
+    const m = String(cssColor || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if (!m) return 'none';
+    const alpha = m[4] === undefined ? 1 : Number(m[4]);
+    if (!Number.isFinite(alpha) || alpha < 0.35) return 'none';
+    const r = Number(m[1]);
+    const g = Number(m[2]);
+    const b = Number(m[3]);
+    // Toggl running Stop button: coral / red (high R, noticeably lower G & B)
+    if (r >= 165 && r - g >= 35 && r - b >= 50) return 'stop';
+    // Toggl idle Start/Play button: purple / magenta (high B & R, lower G)
+    if (b >= 120 && r >= 100 && b - g >= 20) return 'start';
+    return 'none';
+  }
+
   function formatMmSs(totalSeconds) {
     const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
     const mins = Math.floor(safe / 60);
@@ -289,6 +320,8 @@
     computeStitchedCarryover,
     computeGraceWindowState,
     resolveEffectiveLastStopped,
+    classifyTimerControlLabel,
+    classifyTimerButtonColor,
   };
 
   if (typeof module !== 'undefined' && module.exports) {
