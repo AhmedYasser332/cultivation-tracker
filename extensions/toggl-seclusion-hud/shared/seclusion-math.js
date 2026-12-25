@@ -316,6 +316,205 @@
     return false;
   }
 
+  const ENTRY_RANGE_RE =
+    /\b(\d{1,2}):([0-5]\d):([0-5]\d)\s*\(\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*[-–—]\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*\)/i;
+  const TIME_RANGE_ONLY_RE =
+    /\b(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*[-–—]\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\b/i;
+
+  function toDayTimeMs(hourRaw, minRaw, ampmRaw, refDateMs) {
+    let hour = Number(hourRaw);
+    const min = Number(minRaw);
+    if (!Number.isFinite(hour) || !Number.isFinite(min) || min < 0 || min > 59) return null;
+    const ampm = ampmRaw ? String(ampmRaw).toUpperCase() : '';
+    if (ampm === 'AM') {
+      if (hour < 1 || hour > 12) return null;
+      hour = hour === 12 ? 0 : hour;
+    } else if (ampm === 'PM') {
+      if (hour < 1 || hour > 12) return null;
+      hour = hour === 12 ? 12 : hour + 12;
+    } else if (hour < 0 || hour > 23) {
+      return null;
+    }
+    const d = new Date(refDateMs);
+    d.setHours(hour, min, 0, 0);
+    return d.getTime();
+  }
+
+  function parseTogglTimeRangeText(text, refDateMs, fallbackDurationSeconds) {
+    const raw = String(text || '');
+    const m = ENTRY_RANGE_RE.exec(raw);
+    if (m) {
+      const durationSeconds = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+      let startMs = toDayTimeMs(m[4], m[5], m[6], refDateMs);
+      let endMs = toDayTimeMs(m[7], m[8], m[9], refDateMs);
+      if (startMs === null || endMs === null) return null;
+      if (endMs < startMs) {
+        // Crossed midnight (e.g. 11:30 PM - 12:15 AM)
+        if (startMs > refDateMs + 120_000) startMs -= 86_400_000;
+        else endMs += 86_400_000;
+      }
+      return { durationSeconds, startMs, endMs };
+    }
+    const r = TIME_RANGE_ONLY_RE.exec(raw);
+    if (r && typeof fallbackDurationSeconds === 'number' && Number.isFinite(fallbackDurationSeconds)) {
+      let startMs = toDayTimeMs(r[1], r[2], r[3], refDateMs);
+      let endMs = toDayTimeMs(r[4], r[5], r[6], refDateMs);
+      if (startMs === null || endMs === null) return null;
+      if (endMs < startMs) {
+        if (startMs > refDateMs + 120_000) startMs -= 86_400_000;
+        else endMs += 86_400_000;
+      }
+      return { durationSeconds: Math.max(0, Math.floor(fallbackDurationSeconds)), startMs, endMs };
+    }
+    return null;
+  }
+
+  function buildLatestStitchedBlockFromEntries(entries, graceMinutes, contextRule, excludeRunning) {
+    if (!Array.isArray(entries) || entries.length === 0) return null;
+    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
+    const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
+
+    const dedup = new Map();
+    for (const entry of entries) {
+      if (!entry || !Number.isFinite(entry.startMs) || !Number.isFinite(entry.endMs)) continue;
+      const dur = Math.max(0, Math.floor(Number(entry.durationSeconds || 0)));
+      if (dur < 10) continue;
+
+      // Exclude currently-running entry block so it never stitches onto itself
+      if (excludeRunning && typeof excludeRunning.runningStartMs === 'number') {
+        const startNear = Math.abs(entry.startMs - excludeRunning.runningStartMs) <= 95_000;
+        const durNear =
+          typeof excludeRunning.rawElapsedSeconds === 'number' &&
+          Math.abs(dur - excludeRunning.rawElapsedSeconds) <= 20;
+        const endNearNow =
+          typeof excludeRunning.nowMs === 'number' &&
+          Math.abs(entry.endMs - excludeRunning.nowMs) <= 95_000;
+        if ((startNear && durNear) || (endNearNow && durNear) || Boolean(entry.isRunningVisual)) {
+          continue;
+        }
+      }
+
+      const key = `${entry.startMs}:${entry.endMs}:${dur}`;
+      const existing = dedup.get(key);
+      if (!existing || (!existing.projectName && entry.projectName)) {
+        dedup.set(key, {
+          startMs: entry.startMs,
+          endMs: entry.endMs,
+          durationSeconds: dur,
+          projectName: String(entry.projectName || '').trim(),
+        });
+      }
+    }
+
+    const sorted = Array.from(dedup.values()).sort((a, b) => a.endMs - b.endMs || a.startMs - b.startMs);
+    if (sorted.length === 0) return null;
+
+    // Walk backward from the latest completed entry, stitching contiguous micro-break entries
+    const latest = sorted[sorted.length - 1];
+    let chainStartMs = latest.startMs;
+    const chainEndMs = latest.endMs;
+    let totalSeconds = latest.durationSeconds;
+    let chainProject = latest.projectName;
+    let entryCount = 1;
+
+    for (let i = sorted.length - 2; i >= 0; i -= 1) {
+      const prev = sorted[i];
+      const gapMs = Math.max(0, chainStartMs - prev.endMs);
+      if (gapMs > maxGapMs) break;
+      if (contextRule === 'same_project') {
+        const curNorm = normalizeProjectName(chainProject);
+        const prevNorm = normalizeProjectName(prev.projectName);
+        if (curNorm && prevNorm && curNorm !== prevNorm) break;
+        if (!chainProject && prev.projectName) chainProject = prev.projectName;
+      }
+      chainStartMs = Math.min(chainStartMs, prev.startMs);
+      totalSeconds += prev.durationSeconds;
+      entryCount += 1;
+    }
+
+    return {
+      startMs: chainStartMs,
+      endMs: chainEndMs,
+      totalSeconds,
+      projectName: chainProject,
+      entryCount,
+    };
+  }
+
+  function reconcileStoppedWithDomBlock(params) {
+    const p = params || {};
+    const local = p.localLastStopped || null;
+    const domScanned = Boolean(p.domScanned);
+    const domBlock = p.domLatestBlock || null;
+    const nowMs = typeof p.nowMs === 'number' && Number.isFinite(p.nowMs) ? p.nowMs : Date.now();
+    const parsedGrace = p.graceMinutes === null || p.graceMinutes === undefined ? 7 : Number(p.graceMinutes);
+    const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
+    const settleMs = typeof p.settleBufferMs === 'number' && Number.isFinite(p.settleBufferMs) ? p.settleBufferMs : 3500;
+
+    if (!domScanned) {
+      return { action: 'keep', lastStopped: local };
+    }
+
+    const localIsSettling =
+      Boolean(local && typeof local.stoppedAtMs === 'number') &&
+      nowMs - local.stoppedAtMs >= 0 &&
+      nowMs - local.stoppedAtMs < settleMs;
+
+    if (!domBlock || Number(domBlock.totalSeconds || 0) < 10) {
+      if (localIsSettling) {
+        return { action: 'keep', lastStopped: local };
+      }
+      return { action: local ? 'clear' : 'keep', lastStopped: null };
+    }
+
+    // While a brand-new stop (< 3.5s) hasn't painted onto the calendar yet, don't overwrite it with an older entry
+    if (localIsSettling && local.stoppedAtMs - domBlock.endMs > 95_000) {
+      return { action: 'keep', lastStopped: local };
+    }
+
+    // Same stop minute (within Toggl's 1-minute display rounding) -> preserve exact second-level stoppedAtMs, adapt duration/project
+    if (local && typeof local.stoppedAtMs === 'number') {
+      const localMinFloor = Math.floor(local.stoppedAtMs / 60_000) * 60_000;
+      const localSecInMin = Math.floor((local.stoppedAtMs - localMinFloor) / 1000);
+      const sameStopMinute =
+        domBlock.endMs === localMinFloor ||
+        (domBlock.endMs === localMinFloor + 60_000 && localSecInMin >= 25);
+      if (sameStopMinute) {
+        const nextStopped = {
+          ...local,
+          totalSeconds: domBlock.totalSeconds,
+          projectName: domBlock.projectName || local.projectName || '',
+        };
+        const changed =
+          nextStopped.totalSeconds !== local.totalSeconds ||
+          nextStopped.projectName !== (local.projectName || '');
+        return { action: changed ? 'update' : 'keep', lastStopped: nextStopped };
+      }
+    }
+
+    // End time shifted (user edited entry time, deleted newest entry, or manually added a recent entry)
+    const gapFromNowMs = Math.max(0, nowMs - domBlock.endMs);
+    if (gapFromNowMs <= maxGapMs) {
+      const nextStopped = {
+        stoppedAtMs: domBlock.endMs,
+        totalSeconds: domBlock.totalSeconds,
+        carryoverSeconds: 0,
+        rawStartMs: domBlock.startMs,
+        projectName: domBlock.projectName || '',
+        sessionKey: `dom-${domBlock.startMs}`,
+      };
+      const sameAsLocal =
+        Boolean(local) &&
+        local.stoppedAtMs === nextStopped.stoppedAtMs &&
+        local.totalSeconds === nextStopped.totalSeconds &&
+        (local.projectName || '') === nextStopped.projectName;
+      return { action: sameAsLocal ? 'keep' : 'update', lastStopped: nextStopped };
+    }
+
+    // Latest DOM entry is outside the grace window -> clear stale countdown!
+    return { action: local ? 'clear' : 'keep', lastStopped: null };
+  }
+
   function formatMmSs(totalSeconds) {
     const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
     const mins = Math.floor(safe / 60);
@@ -344,6 +543,9 @@
     classifyTimerControlLabel,
     classifyTimerButtonColor,
     resolveTopTimerRunningState,
+    parseTogglTimeRangeText,
+    buildLatestStitchedBlockFromEntries,
+    reconcileStoppedWithDomBlock,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

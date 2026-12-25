@@ -256,7 +256,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         let carryover = 0;
         let sessionKey = String(nowMs);
 
-        const effectiveStopped = MATH.resolveEffectiveLastStopped(state.lastStopped, cfg, nowMs, graceMin);
+        const domSync = msg.domSync && typeof msg.domSync === 'object' ? msg.domSync : null;
+        let nextLastStopped = state.lastStopped;
+        if (domSync && domSync.scanned) {
+          const recRun = MATH.reconcileStoppedWithDomBlock({
+            localLastStopped: state.lastStopped,
+            domScanned: true,
+            domLatestBlock: domSync.latestBlock || null,
+            nowMs: incomingRawStartMs,
+            graceMinutes: graceMin,
+            settleBufferMs: 0,
+          });
+          nextLastStopped = recRun.lastStopped;
+        }
+        const effectiveStopped =
+          domSync && domSync.scanned
+            ? nextLastStopped
+            : MATH.resolveEffectiveLastStopped(nextLastStopped, cfg, nowMs, graceMin);
 
         if (state.activeTimer && state.activeTimer.running) {
           // While timer stays running, any jump up or down in rawElapsedSeconds is a live manual edit
@@ -271,8 +287,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           carryover = projectChanged ? 0 : state.activeTimer.carryoverSeconds || 0;
           sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
 
-          // Support late project selection: user clicks Start (no project yet) then picks the matching project within 90s
-          if (
+          // Live adaptive carryover: if user edits or deletes the prior calendar entry while running, mirror it immediately
+          if (domSync && domSync.scanned) {
+            const adaptedCarry = effectiveStopped
+              ? MATH.computeStitchedCarryover(
+                  effectiveStopped,
+                  incomingProj,
+                  nowMs,
+                  graceMin,
+                  contextRule,
+                  incomingRawStartMs
+                )
+              : 0;
+            carryover = adaptedCarry;
+            if (adaptedCarry > 0 && effectiveStopped && effectiveStopped.sessionKey) {
+              sessionKey = effectiveStopped.sessionKey;
+            }
+          } else if (
+            // Support late project selection: user clicks Start (no project yet) then picks the matching project within 90s
             carryover === 0 &&
             !prevProjNorm &&
             nextProjNorm &&
@@ -333,12 +365,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sessionKey,
           updatedAtMs: nowMs,
         };
-        await chrome.storage.local.set({ activeTimer: nextTimer });
+        await chrome.storage.local.set({ activeTimer: nextTimer, lastStopped: nextLastStopped });
         await updateBadgeAndNotifications();
         sendResponse({
           ok: true,
           activeTimer: nextTimer,
-          lastStopped: state.lastStopped,
+          lastStopped: nextLastStopped,
           hudConfig: state.hudConfig,
         });
         return;
@@ -416,6 +448,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await updateBadgeAndNotifications();
         sendResponse({ ok: true, activeTimer: null, lastStopped: nextStopped, hudConfig: state.hudConfig });
         return;
+      }
+      const domSyncStopped = msg.domSync && typeof msg.domSync === 'object' ? msg.domSync : null;
+      if (domSyncStopped && domSyncStopped.scanned) {
+        const graceMin = cfg.micro_break_grace_minutes ?? 7;
+        const rec = MATH.reconcileStoppedWithDomBlock({
+          localLastStopped: state.lastStopped,
+          domScanned: true,
+          domLatestBlock: domSyncStopped.latestBlock || null,
+          nowMs,
+          graceMinutes: graceMin,
+        });
+        if (rec.action === 'clear' || rec.action === 'update') {
+          await chrome.storage.local.set({ activeTimer: null, lastStopped: rec.lastStopped });
+          await updateBadgeAndNotifications();
+          sendResponse({ ok: true, activeTimer: null, lastStopped: rec.lastStopped, hudConfig: state.hudConfig });
+          return;
+        }
       }
       sendResponse({ ok: true, activeTimer: null, lastStopped: state.lastStopped, hudConfig: state.hudConfig });
       return;

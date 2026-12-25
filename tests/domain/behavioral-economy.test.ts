@@ -43,6 +43,25 @@ const extMath = require('../../extensions/toggl-seclusion-hud/shared/seclusion-m
     hasStartBtn?: boolean;
     editing?: boolean;
   }) => boolean;
+  parseTogglTimeRangeText: (
+    text: string,
+    refDateMs: number,
+    fallbackDurationSeconds?: number | null
+  ) => { durationSeconds: number; startMs: number; endMs: number } | null;
+  buildLatestStitchedBlockFromEntries: (
+    entries: Array<{ startMs: number; endMs: number; durationSeconds: number; projectName?: string; isRunningVisual?: boolean }>,
+    graceMinutes?: number,
+    contextRule?: string,
+    excludeRunning?: { runningStartMs?: number; rawElapsedSeconds?: number; nowMs?: number } | null
+  ) => { startMs: number; endMs: number; totalSeconds: number; projectName: string; entryCount: number } | null;
+  reconcileStoppedWithDomBlock: (params: {
+    localLastStopped: { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null;
+    domScanned: boolean;
+    domLatestBlock: { startMs: number; endMs: number; totalSeconds: number; projectName?: string } | null;
+    nowMs: number;
+    graceMinutes?: number;
+    settleBufferMs?: number;
+  }) => { action: 'keep' | 'update' | 'clear'; lastStopped: { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null };
 };
 
 describe('behavioral economy, borrowing, grace day, and extension grace countdown', () => {
@@ -272,5 +291,103 @@ describe('behavioral economy, borrowing, grace day, and extension grace countdow
         hasStartBtn: true,
       })
     ).toBe(false);
+  });
+
+  it('adaptively parses Toggl calendar entries, clears deleted sessions, and shifts countdown on time/duration edits', () => {
+    const refNow = new Date(2026, 11, 25, 11, 0, 15, 0).getTime(); // 11:00:15 AM local
+
+    // Parse 12h AM/PM calendar label exactly as Toggl renders it
+    const p1 = extMath.parseTogglTimeRangeText('1:01:17 (8:43 AM - 9:45 AM)', refNow);
+    expect(p1?.durationSeconds).toBe(3677);
+    expect(new Date(p1!.startMs).getHours()).toBe(8);
+    expect(new Date(p1!.startMs).getMinutes()).toBe(43);
+    expect(new Date(p1!.endMs).getHours()).toBe(9);
+    expect(new Date(p1!.endMs).getMinutes()).toBe(45);
+
+    // Parse 24h calendar label too
+    const p24 = extMath.parseTogglTimeRangeText('0:40:00 (10:17 - 10:57)', refNow);
+    expect(p24?.durationSeconds).toBe(2400);
+    expect(new Date(p24!.endMs).getHours()).toBe(10);
+    expect(new Date(p24!.endMs).getMinutes()).toBe(57);
+
+    // Chain two consecutive entries within 7m grace, excluding the currently running entry
+    const e1 = extMath.parseTogglTimeRangeText('0:30:00 (10:00 AM - 10:30 AM)', refNow)!;
+    const e2 = extMath.parseTogglTimeRangeText('0:25:00 (10:34 AM - 10:59 AM)', refNow)!;
+    const runningE = extMath.parseTogglTimeRangeText('0:00:15 (11:00 AM - 11:00 AM)', refNow)!;
+    const chained = extMath.buildLatestStitchedBlockFromEntries(
+      [
+        { ...e1, projectName: 'College Studying' },
+        { ...e2, projectName: 'Free Coding' },
+        { ...runningE, projectName: 'Free Coding', isRunningVisual: true },
+      ],
+      7,
+      'any_eligible_project',
+      { runningStartMs: refNow - 15_000, rawElapsedSeconds: 15, nowMs: refNow }
+    );
+    expect(chained?.totalSeconds).toBe(3300); // 30m + 25m = 55m
+    expect(chained?.entryCount).toBe(2);
+
+    // Scenario 1: User deleted the 10:59 session, only 8:43-9:45 remains -> MUST clear countdown immediately
+    const localBeforeDelete = {
+      stoppedAtMs: new Date(2026, 11, 25, 10, 59, 4, 0).getTime(),
+      totalSeconds: 3673,
+      projectName: 'Free Coding',
+    };
+    const afterDelete = extMath.reconcileStoppedWithDomBlock({
+      localLastStopped: localBeforeDelete,
+      domScanned: true,
+      domLatestBlock: { startMs: p1!.startMs, endMs: p1!.endMs, totalSeconds: p1!.durationSeconds, projectName: '' },
+      nowMs: refNow,
+      graceMinutes: 7,
+    });
+    expect(afterDelete.action).toBe('clear');
+    expect(afterDelete.lastStopped).toBeNull();
+
+    // Scenario 2: User pulled the 10:59 end time back by 2 minutes to 10:57 -> MUST shift stoppedAtMs immediately!
+    const pulledBack = extMath.reconcileStoppedWithDomBlock({
+      localLastStopped: localBeforeDelete,
+      domScanned: true,
+      domLatestBlock: { startMs: p24!.startMs, endMs: p24!.endMs, totalSeconds: p24!.durationSeconds, projectName: 'Free Coding' },
+      nowMs: refNow,
+      graceMinutes: 7,
+    });
+    expect(pulledBack.action).toBe('update');
+    expect(pulledBack.lastStopped?.stoppedAtMs).toBe(p24!.endMs);
+    expect(pulledBack.lastStopped?.totalSeconds).toBe(2400);
+
+    // Scenario 3: User pulled end time back even 1 single minute (10:59:04 -> 10:58 AM) -> MUST adapt!
+    const oneMinBackEnd = new Date(2026, 11, 25, 10, 58, 0, 0).getTime();
+    const pulled1m = extMath.reconcileStoppedWithDomBlock({
+      localLastStopped: localBeforeDelete,
+      domScanned: true,
+      domLatestBlock: { startMs: oneMinBackEnd - 3000_000, endMs: oneMinBackEnd, totalSeconds: 3000, projectName: 'Free Coding' },
+      nowMs: refNow,
+      graceMinutes: 7,
+    });
+    expect(pulled1m.action).toBe('update');
+    expect(pulled1m.lastStopped?.stoppedAtMs).toBe(oneMinBackEnd);
+
+    // Scenario 4: Unedited same-minute display (10:59:00 vs local 10:59:04) -> preserves exact second-level stoppedAtMs!
+    const sameMinEnd = new Date(2026, 11, 25, 10, 59, 0, 0).getTime();
+    const unedited = extMath.reconcileStoppedWithDomBlock({
+      localLastStopped: localBeforeDelete,
+      domScanned: true,
+      domLatestBlock: { startMs: sameMinEnd - 3673_000, endMs: sameMinEnd, totalSeconds: 3673, projectName: 'Free Coding' },
+      nowMs: refNow,
+      graceMinutes: 7,
+    });
+    expect(unedited.action).toBe('keep');
+    expect(unedited.lastStopped?.stoppedAtMs).toBe(localBeforeDelete.stoppedAtMs);
+
+    // Scenario 5: User viewing Yesterday (domScanned=false) -> MUST keep active Today countdown untouched
+    const viewingYesterday = extMath.reconcileStoppedWithDomBlock({
+      localLastStopped: localBeforeDelete,
+      domScanned: false,
+      domLatestBlock: null,
+      nowMs: refNow,
+      graceMinutes: 7,
+    });
+    expect(viewingYesterday.action).toBe('keep');
+    expect(viewingYesterday.lastStopped?.totalSeconds).toBe(3673);
   });
 });

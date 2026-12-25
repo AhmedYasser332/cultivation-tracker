@@ -6,10 +6,14 @@
   const HMS_RE = /\b(\d{1,2}):([0-5]\d):([0-5]\d)\b/;
   const WEEK_TOTAL_RE = /^week\s*total\b/i;
   const VIEW_BTN_RE = /^(Calendar|List view|Timesheet|Day view|Week view)$/i;
+  const WEEKDAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+  const WEEKDAY_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const WEEKDAY_RE = /\b(SUNDAY|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUN|MON|TUE|WED|THU|FRI|SAT)\b/i;
 
   let hudConfig = null;
   let activeTimer = null;
   let lastStopped = null;
+  let lastDomSync = { scanned: false, latestBlock: null };
   let lastKnownSession = null;
   let pendingStopClickAtMs = null;
   let contextInvalidated = false;
@@ -321,6 +325,225 @@
     }
 
     return '';
+  }
+
+  function matchKnownProjectInText(rawText) {
+    const known = hudConfig && Array.isArray(hudConfig.toggl_projects) ? hudConfig.toggl_projects : [];
+    if (known.length === 0 || !rawText) return '';
+    const normFull = MATH.normalizeProjectName(rawText);
+    if (!normFull) return '';
+    // Sort longest project name first to avoid partial substring collisions
+    let best = '';
+    for (const p of known) {
+      const pName = String((p && p.name) || '').trim();
+      const pNorm = MATH.normalizeProjectName(pName);
+      if (pNorm && normFull.includes(pNorm) && pName.length > best.length) {
+        best = pName;
+      }
+    }
+    return best;
+  }
+
+  function findTodayCalendarHeaderBounds(nowMs) {
+    const today = new Date(nowMs);
+    const todayDay = today.getDate();
+    const todayDow = today.getDay();
+    const headers = [];
+    const seenContainers = new Set();
+
+    const nodes = document.querySelectorAll('span, div, p, button');
+    for (const el of nodes) {
+      if (el.children.length > 2) continue;
+      const txt = String(el.textContent || '').trim();
+      if (!txt || txt.length > 25) continue;
+      const m = WEEKDAY_RE.exec(txt);
+      if (!m) continue;
+      const rect = el.getBoundingClientRect();
+      if (!isVisibleRect(rect) || rect.top < 60 || rect.top > 320) continue;
+
+      const token = m[1].toUpperCase();
+      let dowIdx = WEEKDAY_NAMES.indexOf(token);
+      if (dowIdx < 0) dowIdx = WEEKDAY_SHORT.indexOf(token);
+      if (dowIdx < 0) continue;
+
+      // Walk up 1-3 small levels to find the day header cell holding both the day number & weekday
+      let container = el.parentElement;
+      let dayNum = null;
+      for (let d = 0; container && d < 4; d += 1) {
+        const cRect = container.getBoundingClientRect();
+        if (cRect.height > 100 || cRect.width > 360) break;
+        const cTxt = String(container.textContent || '').replace(HMS_RE, ' ');
+        const dm = /(?:^|[^\d])(\d{1,2})(?:[^\d]|$)/.exec(cTxt);
+        if (dm && Number(dm[1]) >= 1 && Number(dm[1]) <= 31) {
+          dayNum = Number(dm[1]);
+          break;
+        }
+        container = container.parentElement;
+      }
+      if (!container || dayNum === null || seenContainers.has(container)) continue;
+      seenContainers.add(container);
+      headers.push({
+        dayNum,
+        dowIdx,
+        rect: container.getBoundingClientRect(),
+      });
+    }
+
+    if (headers.length === 0) return null;
+    const todayHdr = headers.find((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
+    if (!todayHdr) return null;
+
+    // Keep headers on the same horizontal row as todayHdr
+    const rowHeaders = headers
+      .filter((h) => Math.abs(h.rect.top - todayHdr.rect.top) < 40)
+      .sort((a, b) => a.rect.left - b.rect.left);
+
+    if (rowHeaders.length <= 1) {
+      return {
+        minX: 0,
+        maxX: Infinity,
+        minY: todayHdr.rect.bottom - 12,
+      };
+    }
+
+    const idx = rowHeaders.findIndex((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
+    const prev = idx > 0 ? rowHeaders[idx - 1] : null;
+    const next = idx >= 0 && idx < rowHeaders.length - 1 ? rowHeaders[idx + 1] : null;
+    const minX = prev ? (prev.rect.right + todayHdr.rect.left) / 2 : todayHdr.rect.left - 30;
+    const maxX = next ? (todayHdr.rect.right + next.rect.left) / 2 : todayHdr.rect.right + 30;
+    return {
+      minX,
+      maxX,
+      minY: todayHdr.rect.bottom - 12,
+    };
+  }
+
+  function hasRunningDiagonalStripe(cardEl) {
+    if (!cardEl) return false;
+    const nodes = [cardEl, ...Array.from(cardEl.querySelectorAll('div, span')).slice(0, 6)];
+    for (const node of nodes) {
+      const bg = getComputedStyle(node).backgroundImage || '';
+      if (bg.includes('repeating-linear-gradient')) return true;
+    }
+    return false;
+  }
+
+  function scanTodayCompletedEntriesFromDom(nowMs, domState) {
+    const cfg = hudConfig || {};
+    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const contextRule = cfg.context_rule || 'same_project';
+    const excludeRunning =
+      domState && domState.running
+        ? {
+            runningStartMs: nowMs - Math.max(0, Math.floor(domState.rawElapsedSeconds || 0)) * 1000,
+            rawElapsedSeconds: Math.max(0, Math.floor(domState.rawElapsedSeconds || 0)),
+            nowMs,
+          }
+        : null;
+
+    // 1. Calendar View (Day view or Week view showing Today's column)
+    const calBounds = findTodayCalendarHeaderBounds(nowMs);
+    if (calBounds) {
+      const entries = [];
+      const nodes = document.querySelectorAll('div, span, p');
+      for (const el of nodes) {
+        if (el.children.length > 2) continue;
+        const txt = String(el.textContent || '').trim();
+        if (!txt || txt.length < 12 || txt.length > 120) continue;
+        if (!txt.includes('(') || !txt.includes(':')) continue;
+        const parsed = MATH.parseTogglTimeRangeText(txt, nowMs);
+        if (!parsed) continue;
+
+        const rect = el.getBoundingClientRect();
+        if (!isVisibleRect(rect)) continue;
+        // Skip anything inside the top timer bar or outside Today's column
+        if (rect.bottom <= 110) continue;
+        const cx = (rect.left + rect.right) / 2;
+        if (cx < calBounds.minX || cx > calBounds.maxX) continue;
+
+        // Walk up 1-3 levels to find the entry block card for project name & running-stripe detection
+        let card = el;
+        for (let up = 0; up < 3 && card.parentElement && card.parentElement !== document.body; up += 1) {
+          const p = card.parentElement;
+          const pRect = p.getBoundingClientRect();
+          if (pRect.height > 1200) break;
+          const pTxt = String(p.textContent || '');
+          // Stop before leaving the single entry card (another entry's time range appears)
+          const matches = pTxt.match(/\(\s*\d{1,2}:[0-5]\d(?:\s*(?:AM|PM))?\s*[-–—]\s*\d{1,2}:[0-5]\d(?:\s*(?:AM|PM))?\s*\)/gi);
+          if (matches && matches.length > 1) break;
+          card = p;
+        }
+
+        const projectName = matchKnownProjectInText(card.textContent || '');
+        const isRunningVisual = hasRunningDiagonalStripe(card);
+        entries.push({
+          ...parsed,
+          projectName,
+          isRunningVisual,
+        });
+      }
+
+      const latestBlock = MATH.buildLatestStitchedBlockFromEntries(
+        entries,
+        graceMin,
+        contextRule,
+        excludeRunning
+      );
+      return { scanned: true, latestBlock };
+    }
+
+    // 2. List View fallback ("Today" day section)
+    let todaySection = null;
+    const headings = document.querySelectorAll('h2, h3, h4, span, div, p');
+    for (const el of headings) {
+      if (el.children.length > 1) continue;
+      const txt = String(el.textContent || '').trim();
+      if (!/^today$/i.test(txt)) continue;
+      const rect = el.getBoundingClientRect();
+      if (!isVisibleRect(rect) || rect.top < 120 || rect.top > 500) continue;
+      // Walk up to the day-group container (holds "Today" header + its entry rows, but NOT "Yesterday")
+      let node = el.parentElement;
+      for (let d = 0; node && d < 5 && node !== document.body; d += 1) {
+        const nTxt = String(node.textContent || '');
+        if (/\byesterday\b/i.test(nTxt)) break;
+        if (node.getBoundingClientRect().height >= 70) {
+          todaySection = node;
+        }
+        node = node.parentElement;
+      }
+      if (todaySection) break;
+    }
+
+    if (todaySection) {
+      const entries = [];
+      const rowNodes = todaySection.querySelectorAll('div, li, tr');
+      for (const row of rowNodes) {
+        const rRect = row.getBoundingClientRect();
+        if (!isVisibleRect(rRect) || rRect.height < 28 || rRect.height > 120) continue;
+        const rTxt = String(row.textContent || '');
+        if (rTxt.length > 260) continue;
+        const rangeMatches = rTxt.match(/\d{1,2}:[0-5]\d(?:\s*(?:AM|PM))?\s*[-–—]\s*\d{1,2}:[0-5]\d(?:\s*(?:AM|PM))?/gi);
+        if (!rangeMatches || rangeMatches.length !== 1) continue;
+        const durMatch = HMS_RE.exec(rTxt);
+        const durSec = durMatch ? Number(durMatch[1]) * 3600 + Number(durMatch[2]) * 60 + Number(durMatch[3]) : null;
+        const parsed = MATH.parseTogglTimeRangeText(rTxt, nowMs, durSec);
+        if (!parsed) continue;
+        entries.push({
+          ...parsed,
+          projectName: matchKnownProjectInText(rTxt),
+          isRunningVisual: false,
+        });
+      }
+      const latestBlock = MATH.buildLatestStitchedBlockFromEntries(
+        entries,
+        graceMin,
+        contextRule,
+        excludeRunning
+      );
+      return { scanned: true, latestBlock };
+    }
+
+    return { scanned: false, latestBlock: null };
   }
 
   function isOnTimerPage() {
@@ -957,8 +1180,10 @@
     const contextRule = cfg.context_rule || 'same_project';
     const liveProjName = (domRunning ? liveDomState.projectName : '') || (activeTimer && activeTimer.projectName) || '';
 
-    // Fallback to server's latest block if local lastStopped is empty/older (shared helper)
-    const effectiveStopped = MATH.resolveEffectiveLastStopped(lastStopped, cfg, nowMs, graceMin);
+    // When Today's calendar/list DOM is actively scanned, trust reconciled live DOM state (never let stale server cache resurrect deleted entries!)
+    const effectiveStopped = lastDomSync.scanned
+      ? lastStopped
+      : MATH.resolveEffectiveLastStopped(lastStopped, cfg, nowMs, graceMin);
 
     let carryoverSeconds = running && activeTimer ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
     // Instant zero-lag carryover when user restarts within grace window before async heartbeat replies
@@ -1337,6 +1562,63 @@
     const runningChanged = lastDomRunning !== null && lastDomRunning !== effectiveDomRunning;
     lastDomRunning = effectiveDomRunning;
 
+    // Live adaptive reconciliation against Today's visible Calendar / List entries (catches deletes & time/duration edits within 1s!)
+    let domSyncChanged = false;
+    const cfg = hudConfig || {};
+    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const contextRule = cfg.context_rule || 'same_project';
+    const domScan = scanTodayCompletedEntriesFromDom(now, {
+      running: effectiveDomRunning,
+      rawElapsedSeconds: domState.rawElapsedSeconds,
+    });
+    lastDomSync = domScan;
+
+    if (domScan.scanned) {
+      if (!effectiveDomRunning) {
+        const rec = MATH.reconcileStoppedWithDomBlock({
+          localLastStopped: lastStopped,
+          domScanned: true,
+          domLatestBlock: domScan.latestBlock,
+          nowMs: now,
+          graceMinutes: graceMin,
+        });
+        if (rec.action === 'clear' || rec.action === 'update') {
+          lastStopped = rec.lastStopped;
+          domSyncChanged = true;
+        }
+      } else {
+        // While running, adapt carryover live if user edits or deletes the prior entry on the calendar!
+        const incomingRawStartMs = now - Math.max(0, Math.floor(domState.rawElapsedSeconds || 0)) * 1000;
+        const recForRun = MATH.reconcileStoppedWithDomBlock({
+          localLastStopped: lastStopped,
+          domScanned: true,
+          domLatestBlock: domScan.latestBlock,
+          nowMs: incomingRawStartMs,
+          graceMinutes: graceMin,
+          settleBufferMs: 0,
+        });
+        if (recForRun.action === 'clear' || recForRun.action === 'update') {
+          lastStopped = recForRun.lastStopped;
+          domSyncChanged = true;
+        }
+        const nextCarry = lastStopped
+          ? MATH.computeStitchedCarryover(
+              lastStopped,
+              domState.projectName || '',
+              now,
+              graceMin,
+              contextRule,
+              incomingRawStartMs
+            )
+          : 0;
+        if (activeTimer && activeTimer.running && Math.abs((activeTimer.carryoverSeconds || 0) - nextCarry) > 2) {
+          activeTimer.carryoverSeconds = nextCarry;
+          activeTimer.effectiveStartMs = incomingRawStartMs - nextCarry * 1000;
+          domSyncChanged = true;
+        }
+      }
+    }
+
     // Detect live manual timer edit (jump > 3s from expected 1s progression) or project change -> sync immediately
     const expectedSec =
       lastSentRawElapsed >= 0
@@ -1349,7 +1631,7 @@
       Math.abs(domState.rawElapsedSeconds - expectedSec) > 3;
     const projectChanged = effectiveDomRunning && domState.projectName !== lastSentProject;
 
-    if (runningChanged || manualEditDetected || projectChanged || now - lastHeartbeatSentMs >= 5000) {
+    if (runningChanged || domSyncChanged || manualEditDetected || projectChanged || now - lastHeartbeatSentMs >= 5000) {
       lastHeartbeatSentMs = now;
       lastSentRawElapsed = effectiveDomRunning ? domState.rawElapsedSeconds : -1;
       lastSentProject = effectiveDomRunning ? domState.projectName : '';
@@ -1361,6 +1643,7 @@
             running: effectiveDomRunning,
             stoppedAtMs,
             stoppedSession: stoppedSessionPayload,
+            domSync: domScan,
           },
           (res) => {
             if (chrome.runtime.lastError) {

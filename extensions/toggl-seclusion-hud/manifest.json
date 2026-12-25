@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "محراب الصقل — عدّاد الخلوة لـ Toggl",
   "short_name": "Seclusion HUD",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "شريط متابعة مدمج داخل واجهة Toggl Track لمحطات الخلوة (0.5س..4س)، وزن المشروع، المحنة اليومية، ومضاعف التشي والأحجار بدون استهلاك API.",
   "icons": {
     "16": "icons/icon-16.png",
