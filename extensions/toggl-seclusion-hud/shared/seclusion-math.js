@@ -232,7 +232,7 @@
     };
   }
 
-  function resolveEffectiveLastStopped(localLastStopped, hudConfig, nowMs, graceMinutes) {
+  function resolveEffectiveLastStopped(localLastStopped, hudConfig, nowMs, graceMinutes, domClearedAtMs) {
     const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
     const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
     const localValid =
@@ -242,10 +242,22 @@
       Number(localLastStopped.totalSeconds || 0) >= 10 &&
       nowMs - localLastStopped.stoppedAtMs <= maxGapMs;
 
+    // Never let a stale cached server block override an explicit DOM-derived state or resurrect a deleted entry
+    const isDomAuthoritativeLocal = Boolean(
+      localValid && String(localLastStopped.sessionKey || '').startsWith('dom-')
+    );
+    const clearedCutoff = typeof domClearedAtMs === 'number' && Number.isFinite(domClearedAtMs) ? domClearedAtMs : 0;
+
     let srvStopped = null;
-    if (hudConfig && hudConfig.latest_block_end_at && Number(hudConfig.latest_block_active_seconds || 0) >= 10) {
+    if (
+      !isDomAuthoritativeLocal &&
+      hudConfig &&
+      hudConfig.latest_block_end_at &&
+      Number(hudConfig.latest_block_active_seconds || 0) >= 10
+    ) {
       const srvEndMs = Date.parse(hudConfig.latest_block_end_at);
-      if (Number.isFinite(srvEndMs) && nowMs - srvEndMs >= 0 && nowMs - srvEndMs <= maxGapMs) {
+      const suppressedByDomClear = clearedCutoff > 0 && srvEndMs <= clearedCutoff + 60_000;
+      if (Number.isFinite(srvEndMs) && !suppressedByDomClear && nowMs - srvEndMs >= 0 && nowMs - srvEndMs <= maxGapMs) {
         srvStopped = {
           stoppedAtMs: srvEndMs,
           totalSeconds: Math.floor(Number(hudConfig.latest_block_active_seconds)),
@@ -316,10 +328,11 @@
     return false;
   }
 
+  // Digit lookarounds instead of \b so adjacent React blocks ("Free Coding1:01:05(10:10 AM - 11:11 AM)") still parse!
   const ENTRY_RANGE_RE =
-    /\b(\d{1,2}):([0-5]\d):([0-5]\d)\s*\(\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*[-–—]\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*\)/i;
+    /(?<!\d)(\d{1,2}):([0-5]\d):([0-5]\d)\s*\(\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*[-–—]\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*\)/i;
   const TIME_RANGE_ONLY_RE =
-    /\b(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*[-–—]\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\b/i;
+    /(?<!\d)(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?\s*[-–—]\s*(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?(?!\d)/i;
 
   function toDayTimeMs(hourRaw, minRaw, ampmRaw, refDateMs) {
     let hour = Number(hourRaw);

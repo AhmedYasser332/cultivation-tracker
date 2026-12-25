@@ -3,7 +3,8 @@
   const MATH = globalThis.SeclusionHudMath;
   if (!MATH || document.getElementById('cultivation-seclusion-hud-host')) return;
 
-  const HMS_RE = /\b(\d{1,2}):([0-5]\d):([0-5]\d)\b/;
+  // Use digit lookarounds instead of \b so adjacent React blocks ("FRIDAY2:02:22") match cleanly
+  const HMS_RE = /(?<!\d)(\d{1,2}):([0-5]\d):([0-5]\d)(?!\d)/;
   const WEEK_TOTAL_RE = /^week\s*total\b/i;
   const VIEW_BTN_RE = /^(Calendar|List view|Timesheet|Day view|Week view)$/i;
   const WEEKDAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -13,7 +14,9 @@
   let hudConfig = null;
   let activeTimer = null;
   let lastStopped = null;
-  let lastDomSync = { scanned: false, latestBlock: null };
+  let domClearedAtMs = 0;
+  let lastDomSync = { scanned: false, latestBlock: null, reason: 'init' };
+  let heartbeatSeq = 0;
   let lastKnownSession = null;
   let pendingStopClickAtMs = null;
   let contextInvalidated = false;
@@ -344,6 +347,29 @@
     return best;
   }
 
+  function findDayNumberLeafIn(container) {
+    if (!container) return null;
+    const leaves = container.querySelectorAll('span, div, p, button, time');
+    for (const leaf of leaves) {
+      if (leaf.children.length > 0) continue;
+      const t = String(leaf.textContent || '').trim();
+      if (/^\d{1,2}$/.test(t)) {
+        const n = Number(t);
+        if (n >= 1 && n <= 31) return n;
+      }
+    }
+    for (const node of container.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const t = String(node.textContent || '').trim();
+        if (/^\d{1,2}$/.test(t)) {
+          const n = Number(t);
+          if (n >= 1 && n <= 31) return n;
+        }
+      }
+    }
+    return null;
+  }
+
   function findTodayCalendarHeaderBounds(nowMs) {
     const today = new Date(nowMs);
     const todayDay = today.getDate();
@@ -362,27 +388,26 @@
       const m = WEEKDAY_RE.exec(txt);
       if (!m) continue;
       const rect = el.getBoundingClientRect();
-      if (!isVisibleRect(rect) || rect.top < 20 || rect.top > 420) continue;
+      // Scroll & zoom tolerant vertical band (never drops at 125-150% zoom or scrolled calendar)
+      if (!isVisibleRect(rect) || rect.top < -80 || rect.top > 560) continue;
 
       const token = m[1].toUpperCase();
       let dowIdx = WEEKDAY_NAMES.indexOf(token);
       if (dowIdx < 0) dowIdx = WEEKDAY_SHORT.indexOf(token);
       if (dowIdx < 0) continue;
 
-      // Walk up 1-4 levels (NO narrow width cap — Day view header spans full calendar width!)
-      // Stop if height > 110px or if container spans multiple weekdays (Week-view full header row)
+      // Walk up 1-5 levels looking for a LEAF day-number node (^\d{1,2}$) — immune to "FRIDAY2:02:22"!
       let container = el.parentElement;
       let dayNum = null;
       for (let d = 0; container && d < 5 && container !== document.body; d += 1) {
         const cRect = container.getBoundingClientRect();
-        if (cRect.height > 110) break;
-        const rawCTxt = String(container.textContent || '');
+        if (cRect.height > 120) break;
+        const rawCTxt = String(container.innerText || container.textContent || '');
         const wdMatches = rawCTxt.match(weekdayGlobalRe);
         if (wdMatches && wdMatches.length > 1) break;
-        const cTxt = rawCTxt.replace(HMS_RE, ' ');
-        const dm = /(?:^|[^\d])(\d{1,2})(?:[^\d]|$)/.exec(cTxt);
-        if (dm && Number(dm[1]) >= 1 && Number(dm[1]) <= 31) {
-          dayNum = Number(dm[1]);
+        const leafDay = findDayNumberLeafIn(container);
+        if (leafDay !== null) {
+          dayNum = leafDay;
           break;
         }
         container = container.parentElement;
@@ -399,7 +424,6 @@
     if (headers.length > 0) {
       const todayHdr = headers.find((h) => h.dayNum === todayDay && h.dowIdx === todayDow);
       if (todayHdr) {
-        // Keep headers on the same horizontal row as todayHdr
         const rowHeaders = headers
           .filter((h) => Math.abs(h.rect.top - todayHdr.rect.top) < 40)
           .sort((a, b) => a.rect.left - b.rect.left);
@@ -423,7 +447,6 @@
           minY: todayHdr.rect.bottom - 12,
         };
       }
-      // Headers exist (e.g. user navigated to Yesterday / another week) and Today is NOT among them
       return null;
     }
 
@@ -433,13 +456,13 @@
     const ctrlNodes = document.querySelectorAll('button, [role="button"], span');
     for (const el of ctrlNodes) {
       const rect = el.getBoundingClientRect();
-      if (!isVisibleRect(rect) || rect.top < 20 || rect.top > 260) continue;
+      if (!isVisibleRect(rect) || rect.top < -80 || rect.top > 320) continue;
       const t = String(el.textContent || '').trim();
       if (/^today\s*[·•-]/i.test(t) || /^today$/i.test(t)) hasTodayBtn = true;
       if (/^day\s+view$/i.test(t)) hasDayViewBtn = true;
     }
     if (hasTodayBtn && hasDayViewBtn) {
-      return { minX: 0, maxX: Infinity, minY: 120 };
+      return { minX: 0, maxX: Infinity, minY: 100 };
     }
     return null;
   }
@@ -470,10 +493,12 @@
     // 1. Calendar View (Day view or Week view showing Today's column)
     const calBounds = findTodayCalendarHeaderBounds(nowMs);
     if (calBounds) {
+      const topTimerBar = findFullTopTimerBar(null);
       const entries = [];
       const nodes = document.querySelectorAll('div, span, p');
       for (const el of nodes) {
         if (el.children.length > 5) continue;
+        if (topTimerBar && topTimerBar.contains(el)) continue;
         const txt = String(el.textContent || '').trim();
         if (!txt || txt.length < 12 || txt.length > 160) continue;
         if (!txt.includes('(') || !txt.includes(':')) continue;
@@ -482,8 +507,7 @@
 
         const rect = el.getBoundingClientRect();
         if (!isVisibleRect(rect)) continue;
-        // Skip anything inside the top timer bar or outside Today's column
-        if (rect.bottom <= 110) continue;
+        // Filter by Today's column X bounds ONLY (never viewport Y — entries scrolled above fold still count!)
         const cx = (rect.left + rect.right) / 2;
         if (cx < calBounds.minX || cx > calBounds.maxX) continue;
 
@@ -494,13 +518,12 @@
           const pRect = p.getBoundingClientRect();
           if (pRect.height > 1200) break;
           const pTxt = String(p.textContent || '');
-          // Stop before leaving the single entry card (another entry's time range appears)
           const matches = pTxt.match(/\(\s*\d{1,2}:[0-5]\d(?:\s*(?:AM|PM))?\s*[-–—]\s*\d{1,2}:[0-5]\d(?:\s*(?:AM|PM))?\s*\)/gi);
           if (matches && matches.length > 1) break;
           card = p;
         }
 
-        const projectName = matchKnownProjectInText(card.textContent || '');
+        const projectName = matchKnownProjectInText(card.innerText || card.textContent || '');
         const isRunningVisual = hasRunningDiagonalStripe(card);
         entries.push({
           ...parsed,
@@ -515,7 +538,11 @@
         contextRule,
         excludeRunning
       );
-      return { scanned: true, latestBlock };
+      return {
+        scanned: true,
+        latestBlock,
+        reason: latestBlock ? 'ok' : 'no-entries',
+      };
     }
 
     // 2. List View fallback ("Today" day section)
@@ -566,10 +593,10 @@
         contextRule,
         excludeRunning
       );
-      return { scanned: true, latestBlock };
+      return { scanned: true, latestBlock, reason: latestBlock ? 'list-ok' : 'list-empty' };
     }
 
-    return { scanned: false, latestBlock: null };
+    return { scanned: false, latestBlock: null, reason: 'no-today-hdr' };
   }
 
   function isOnTimerPage() {
@@ -582,15 +609,35 @@
 
   function detectTogglDomTimer() {
     const timerBar = findFullTopTimerBar(null);
+    const titleSeconds = parseHmsToSeconds(document.title);
     if (!timerBar) {
-      const hasTimerBar = isOnTimerPage();
-      return { running: false, hasTimerBar, hasStartBtn: false, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+      // Top bar may simply be scrolled above the viewport! Never falsely report a Stop from a missing bar.
+      if (titleSeconds !== null) {
+        return {
+          running: true,
+          hasTimerBar: true,
+          hasStartBtn: false,
+          rawElapsedSeconds: Math.max(0, Math.floor(titleSeconds)),
+          projectName: (activeTimer && activeTimer.projectName) || liveDomState.projectName || '',
+          description: liveDomState.description || '',
+          editing: false,
+        };
+      }
+      return {
+        running: false,
+        hasTimerBar: isOnTimerPage(),
+        hasStartBtn: false,
+        barScrolledOut: true,
+        rawElapsedSeconds: 0,
+        projectName: '',
+        description: '',
+        editing: false,
+      };
     }
 
     const { stopBtn, startBtn } = scanTopBarTimerControls(timerBar);
     const { hasIdle: hasIdlePlaceholder, hasRunning: hasRunningPlaceholder } = findTopBarPlaceholderState(timerBar);
     const { seconds, editing } = findLiveTimerSecondsNear(stopBtn, timerBar);
-    const titleSeconds = parseHmsToSeconds(document.title);
 
     const isRunning = MATH.resolveTopTimerRunningState({
       hasIdlePlaceholder,
@@ -607,6 +654,7 @@
         running: false,
         hasTimerBar: true,
         hasStartBtn: Boolean(startBtn || hasIdlePlaceholder),
+        barScrolledOut: false,
         rawElapsedSeconds: 0,
         projectName: '',
         description: '',
@@ -628,6 +676,7 @@
       running: true,
       hasTimerBar: true,
       hasStartBtn: false,
+      barScrolledOut: false,
       rawElapsedSeconds: Math.max(0, Math.floor(seconds || 0)),
       projectName,
       description,
@@ -1206,10 +1255,11 @@
     const contextRule = cfg.context_rule || 'same_project';
     const liveProjName = (domRunning ? liveDomState.projectName : '') || (activeTimer && activeTimer.projectName) || '';
 
-    // When Today's calendar/list DOM is actively scanned, trust reconciled live DOM state (never let stale server cache resurrect deleted entries!)
-    const effectiveStopped = lastDomSync.scanned
-      ? lastStopped
-      : MATH.resolveEffectiveLastStopped(lastStopped, cfg, nowMs, graceMin);
+    // On a Toggl timer page, trust local/DOM-reconciled state (never let 30m cached server block resurrect deleted entries!)
+    const effectiveStopped =
+      lastDomSync.scanned || mountMode !== 'corner-pill'
+        ? lastStopped
+        : MATH.resolveEffectiveLastStopped(lastStopped, cfg, nowMs, graceMin, domClearedAtMs);
 
     let carryoverSeconds = running && activeTimer ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
     // Instant zero-lag carryover when user restarts within grace window before async heartbeat replies
@@ -1520,6 +1570,11 @@
       liveDomState = domState;
       lastKnownSession = buildSessionSnapshot(domState, now);
     } else if (lastDomRunning === true || pendingStopClickAtMs !== null) {
+      // Never falsely confirm a Stop just because the top timer bar scrolled above the viewport!
+      if (domState.barScrolledOut && pendingStopClickAtMs === null) {
+        render();
+        return;
+      }
       if (firstMissAtMs === null) firstMissAtMs = pendingStopClickAtMs || now;
       missStreak += 1;
       const confirmedStop = domState.hasStartBtn || pendingStopClickAtMs !== null || missStreak >= 2;
@@ -1598,6 +1653,7 @@
       rawElapsedSeconds: domState.rawElapsedSeconds,
     });
     lastDomSync = domScan;
+    host.dataset.scan = domScan.reason || (domScan.scanned ? 'ok' : 'no-today-hdr');
 
     if (domScan.scanned) {
       if (!effectiveDomRunning) {
@@ -1610,6 +1666,7 @@
         });
         if (rec.action === 'clear' || rec.action === 'update') {
           lastStopped = rec.lastStopped;
+          if (rec.action === 'clear') domClearedAtMs = now;
           domSyncChanged = true;
         }
       } else {
@@ -1625,6 +1682,7 @@
         });
         if (recForRun.action === 'clear' || recForRun.action === 'update') {
           lastStopped = recForRun.lastStopped;
+          if (recForRun.action === 'clear') domClearedAtMs = now;
           domSyncChanged = true;
         }
         const nextCarry = lastStopped
@@ -1661,6 +1719,7 @@
       lastHeartbeatSentMs = now;
       lastSentRawElapsed = effectiveDomRunning ? domState.rawElapsedSeconds : -1;
       lastSentProject = effectiveDomRunning ? domState.projectName : '';
+      const reqSeq = ++heartbeatSeq;
       try {
         chrome.runtime.sendMessage(
           {
@@ -1679,8 +1738,10 @@
               }
               return;
             }
-            if (!res) return;
+            // Drop out-of-order stale async responses so they never overwrite newer DOM reconciliations
+            if (!res || reqSeq < heartbeatSeq) return;
             if (res.hudConfig) hudConfig = res.hudConfig;
+            if (typeof res.domClearedAtMs === 'number') domClearedAtMs = res.domClearedAtMs;
             activeTimer = res.activeTimer || null;
             if (res.lastStopped) {
               lastStopped = res.lastStopped;
@@ -1741,6 +1802,7 @@
         hudConfig = res.hudConfig;
         activeTimer = res.activeTimer;
         lastStopped = res.lastStopped || null;
+        domClearedAtMs = typeof res.domClearedAtMs === 'number' ? res.domClearedAtMs : 0;
       }
       mountHostInPlace(true);
       render();

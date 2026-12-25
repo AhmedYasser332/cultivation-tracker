@@ -15,7 +15,7 @@ function render() {
   const carryoverSeconds = running ? Math.max(0, Math.floor(timer.carryoverSeconds || 0)) : 0;
 
   const effectiveStopped = !running
-    ? MATH.resolveEffectiveLastStopped(state.lastStopped, cfg, nowMs, graceMin)
+    ? MATH.resolveEffectiveLastStopped(state.lastStopped, cfg, nowMs, graceMin, state.domClearedAtMs)
     : null;
   const graceState = !running
     ? MATH.computeGraceWindowState(effectiveStopped, nowMs, graceMin, cfg.qi_brackets)

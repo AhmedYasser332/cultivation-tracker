@@ -27,10 +27,11 @@ const extMath = require('../../extensions/toggl-seclusion-hud/shared/seclusion-m
     preservedQiMult: number;
   };
   resolveEffectiveLastStopped: (
-    localLastStopped: { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null,
+    localLastStopped: { stoppedAtMs: number; totalSeconds: number; projectName?: string; sessionKey?: string } | null,
     hudConfig: { latest_block_end_at?: string | null; latest_block_active_seconds?: number } | null,
     nowMs: number,
-    graceMinutes?: number
+    graceMinutes?: number,
+    domClearedAtMs?: number
   ) => { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null;
   classifyTimerControlLabel: (rawLabel: string) => 'stop' | 'start' | 'ambiguous' | 'none';
   classifyTimerButtonColor: (cssColor: string) => 'stop' | 'start' | 'none';
@@ -303,6 +304,24 @@ describe('behavioral economy, borrowing, grace day, and extension grace countdow
     expect(new Date(p1!.startMs).getMinutes()).toBe(43);
     expect(new Date(p1!.endMs).getHours()).toBe(9);
     expect(new Date(p1!.endMs).getMinutes()).toBe(45);
+
+    // Parse concatenated React sibling text without whitespace ("Free Coding1:01:05(10:10 AM - 11:11 AM)")
+    const pConcat = extMath.parseTogglTimeRangeText('Free Coding1:01:05(10:10 AM - 11:11 AM)', refNow);
+    expect(pConcat?.durationSeconds).toBe(3665);
+    expect(new Date(pConcat!.endMs).getHours()).toBe(11);
+    expect(new Date(pConcat!.endMs).getMinutes()).toBe(11);
+
+    // Server cache must NEVER resurrect a deleted entry after domClearedAtMs
+    const srvEndIso = '2026-12-25T09:14:00.000Z';
+    const srvNowAfterDelete = Date.parse('2026-12-25T09:16:00.000Z');
+    const resurrected = extMath.resolveEffectiveLastStopped(
+      null,
+      { latest_block_end_at: srvEndIso, latest_block_active_seconds: 3665 },
+      srvNowAfterDelete,
+      7,
+      Date.parse('2026-12-25T09:15:30.000Z')
+    );
+    expect(resurrected).toBeNull();
 
     // Parse 24h calendar label too
     const p24 = extMath.parseTogglTimeRangeText('0:40:00 (10:17 - 10:57)', refNow);
