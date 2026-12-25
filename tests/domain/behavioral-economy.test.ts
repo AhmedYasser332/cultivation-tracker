@@ -26,6 +26,12 @@ const extMath = require('../../extensions/toggl-seclusion-hud/shared/seclusion-m
     carryoverSeconds: number;
     preservedQiMult: number;
   };
+  resolveEffectiveLastStopped: (
+    localLastStopped: { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null,
+    hudConfig: { latest_block_end_at?: string | null; latest_block_active_seconds?: number } | null,
+    nowMs: number,
+    graceMinutes?: number
+  ) => { stoppedAtMs: number; totalSeconds: number; projectName?: string } | null;
 };
 
 describe('behavioral economy, borrowing, grace day, and extension grace countdown', () => {
@@ -156,5 +162,43 @@ describe('behavioral economy, borrowing, grace day, and extension grace countdow
       5_001_000
     );
     expect(fastRestartCarry).toBe(3000);
+
+    // Late project selection: session 2 started at +6m30s (within 7m grace), user selected project 40s later (+7m10s)
+    // Gap MUST be measured from session 2 start (6m30s <= 7m), NOT from nowMs (7m10s)!
+    const lateProjectCarry = extMath.computeStitchedCarryover(
+      stopped,
+      'College Studying',
+      5_000_000 + 430_000,
+      7,
+      'same_project',
+      5_000_000 + 390_000
+    );
+    expect(lateProjectCarry).toBe(3000);
+
+    // Shared resolveEffectiveLastStopped: falls back to server latest block when local is null, picks newer when both valid
+    const srvNow = Date.parse('2026-12-25T07:48:00.000Z');
+    const srvOnly = extMath.resolveEffectiveLastStopped(
+      null,
+      { latest_block_end_at: '2026-12-25T07:45:00.000Z', latest_block_active_seconds: 3677 },
+      srvNow,
+      7
+    );
+    expect(srvOnly?.totalSeconds).toBe(3677);
+
+    const localNewer = extMath.resolveEffectiveLastStopped(
+      { stoppedAtMs: Date.parse('2026-12-25T07:46:30.000Z'), totalSeconds: 4200, projectName: 'College Studying' },
+      { latest_block_end_at: '2026-12-25T07:45:00.000Z', latest_block_active_seconds: 3677 },
+      srvNow,
+      7
+    );
+    expect(localNewer?.totalSeconds).toBe(4200);
+
+    const expiredBoth = extMath.resolveEffectiveLastStopped(
+      { stoppedAtMs: srvNow - 10 * 60_000, totalSeconds: 1800, projectName: 'College Studying' },
+      { latest_block_end_at: '2026-12-25T07:30:00.000Z', latest_block_active_seconds: 3677 },
+      srvNow,
+      7
+    );
+    expect(expiredBoth).toBeNull();
   });
 });

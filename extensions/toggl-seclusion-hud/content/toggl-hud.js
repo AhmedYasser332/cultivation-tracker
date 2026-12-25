@@ -10,8 +10,11 @@
   let hudConfig = null;
   let activeTimer = null;
   let lastStopped = null;
+  let lastKnownSession = null;
+  let pendingStopClickAtMs = null;
+  let contextInvalidated = false;
   let firstMissAtMs = null;
-  let liveDomState = { running: false, hasTimerBar: false, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+  let liveDomState = { running: false, hasTimerBar: false, hasStartBtn: false, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
   let lastValidDomSeconds = 0;
   let lastDomCandidateSec = null;
   let lastDomCandidateChangedMs = 0;
@@ -64,12 +67,25 @@
     return fallback;
   }
 
+  function findVisibleTopStartButton() {
+    const btns = document.querySelectorAll(
+      'button[aria-label*="Start" i], button[title*="Start" i], [data-testid*="start-timer" i], [data-testid*="start-button" i], button[aria-label*="Play" i]'
+    );
+    for (const btn of btns) {
+      const rect = btn.getBoundingClientRect();
+      if (!isVisibleRect(rect)) continue;
+      if (rect.top >= -5 && rect.top <= 140) return btn;
+    }
+    return null;
+  }
+
   function findFullTopTimerBar(seedEl) {
     const startEl =
       seedEl ||
       findVisibleTopStopButton() ||
+      findVisibleTopStartButton() ||
       document.querySelector(
-        'button[aria-label*="Start" i], button[title*="Start" i], [data-testid*="start-timer" i], input[placeholder*="working on" i], input[placeholder*="description" i]'
+        'input[placeholder*="working on" i], input[placeholder*="description" i], textarea[placeholder*="description" i], [aria-label*="description" i], [data-placeholder*="description" i], [data-testid*="timer-bar" i], [data-testid*="timer-form" i]'
       );
     if (!startEl) return null;
 
@@ -211,11 +227,20 @@
     return '';
   }
 
+  function isOnTimerPage() {
+    return (
+      /^\/(?:\d+\/)?timer(?:\/|$|\?)/i.test(location.pathname) ||
+      Boolean(findFullTopTimerBar(null)) ||
+      Boolean(findWeekTotalAnchor())
+    );
+  }
+
   function detectTogglDomTimer() {
     const stopBtn = findVisibleTopStopButton();
     if (!stopBtn) {
-      const hasTimerBar = Boolean(findFullTopTimerBar(null));
-      return { running: false, hasTimerBar, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
+      const hasStartBtn = Boolean(findVisibleTopStartButton());
+      const hasTimerBar = hasStartBtn || isOnTimerPage();
+      return { running: false, hasTimerBar, hasStartBtn, rawElapsedSeconds: 0, projectName: '', description: '', editing: false };
     }
 
     const timerBar = findFullTopTimerBar(stopBtn) || stopBtn.parentElement;
@@ -235,6 +260,7 @@
     return {
       running: true,
       hasTimerBar: true,
+      hasStartBtn: false,
       rawElapsedSeconds: Math.max(0, Math.floor(seconds || 0)),
       projectName,
       description,
@@ -653,14 +679,25 @@
   stitchBtn.className = 'btn hidden';
   stitchBtn.title = 'إلغاء دمج الجلسة السابقة والبدء بوقت المؤقت الحالي فقط';
   stitchBtn.addEventListener('click', () => {
-    chrome.runtime.sendMessage({ type: 'RESET_STITCH' }, () => {
-      lastStopped = null;
-      if (activeTimer) {
-        activeTimer.carryoverSeconds = 0;
-        activeTimer.effectiveStartMs = Date.now() - (liveDomState.rawElapsedSeconds || 0) * 1000;
-      }
+    if (contextInvalidated) {
+      location.reload();
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage({ type: 'RESET_STITCH' }, () => {
+        if (chrome.runtime.lastError) return;
+        lastStopped = null;
+        lastKnownSession = null;
+        if (activeTimer) {
+          activeTimer.carryoverSeconds = 0;
+          activeTimer.effectiveStartMs = Date.now() - (liveDomState.rawElapsedSeconds || 0) * 1000;
+        }
+        render();
+      });
+    } catch {
+      contextInvalidated = true;
       render();
-    });
+    }
   });
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
@@ -802,19 +839,8 @@
     const contextRule = cfg.context_rule || 'same_project';
     const liveProjName = (domRunning ? liveDomState.projectName : '') || (activeTimer && activeTimer.projectName) || '';
 
-    // Fallback to server's latest block if local lastStopped is empty (e.g. fresh tab within grace window)
-    let effectiveStopped = lastStopped;
-    if (!effectiveStopped && cfg.latest_block_end_at && Number(cfg.latest_block_active_seconds || 0) >= 10) {
-      const srvEndMs = Date.parse(cfg.latest_block_end_at);
-      if (Number.isFinite(srvEndMs) && nowMs - srvEndMs <= graceMin * 60_000) {
-        effectiveStopped = {
-          stoppedAtMs: srvEndMs,
-          totalSeconds: Math.floor(Number(cfg.latest_block_active_seconds)),
-          projectName: '',
-          rawStartMs: null,
-        };
-      }
-    }
+    // Fallback to server's latest block if local lastStopped is empty/older (shared helper)
+    const effectiveStopped = MATH.resolveEffectiveLastStopped(lastStopped, cfg, nowMs, graceMin);
 
     let carryoverSeconds = running && activeTimer ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
     // Instant zero-lag carryover when user restarts within grace window before async heartbeat replies
@@ -872,6 +898,26 @@
             ? ' slim-collapsed'
             : '';
     bar.className = `bar${modeClass}${currentTheme === 'dark' ? ' dark' : ''}`;
+
+    // If extension was reloaded in chrome://extensions while this tab stayed open, show 1-click refresh prompt
+    if (contextInvalidated) {
+      dotEl.className = 'dot urgent';
+      timerEl.textContent = 'تحديث الإضافة';
+      timerEl.style.color = 'var(--gold)';
+      stitchPill.className = 'pill gold';
+      stitchPill.textContent = 'تم تحديث الإضافة — حدّث صفحة Toggl لتفعيل التايمر الجديد';
+      projPill.className = 'pill hidden';
+      multPill.className = 'pill hidden';
+      qiPill.className = 'pill hidden';
+      stonesPill.className = 'pill hidden';
+      midGroup.className = 'group hidden';
+      tribPill.className = 'pill hidden';
+      stitchBtn.className = 'btn';
+      stitchBtn.textContent = 'تحديث الصفحة الآن';
+      toggleBtn.className = 'btn hidden';
+      return;
+    }
+
     dotEl.className = `dot${running ? (prog.isUrgentPush ? ' urgent' : ' live') : graceState.active ? ' urgent' : ''}`;
     toggleBtn.textContent = collapsed ? 'توسيع' : 'طي';
     toggleBtn.className = mountMode === 'corner-pill' ? 'btn hidden' : 'btn';
@@ -888,10 +934,12 @@
       timerEl.style.color = '';
     }
 
-    // 2. Stitch badge (while running with carryover OR while in grace countdown)
-    if (running && carryoverSeconds > 0 && !isCompact) {
+    // 2. Stitch badge (always visible when stitched so user sees exponential growth continuing!)
+    if (running && carryoverSeconds > 0) {
       stitchPill.className = 'pill gold';
-      stitchPill.innerHTML = `<span>مدمج</span><span class="ltr">+${MATH.formatHms(carryoverSeconds)}</span><span class="sep">·</span><span class="ltr">${MATH.formatHms(effectiveSeconds)}</span>`;
+      stitchPill.innerHTML = isCompact
+        ? `<span>مدمج</span><span class="ltr">${MATH.formatHms(effectiveSeconds)}</span>`
+        : `<span>مدمج</span><span class="ltr">+${MATH.formatHms(carryoverSeconds)}</span><span class="sep">·</span><span class="ltr">${MATH.formatHms(effectiveSeconds)}</span>`;
     } else if (!running && graceState.active && !isCompact) {
       stitchPill.className = 'pill gold';
       stitchPill.innerHTML = `<span>استراحة مسموحة · الدمج محفوظ</span><span class="ltr">${MATH.formatHms(graceState.carryoverSeconds)}</span>`;
@@ -923,7 +971,7 @@
     } else if (graceState.active) {
       projPill.className = 'pill gold';
       projPill.textContent = isMicroPill
-        ? `استراحة ${MATH.formatMmSs(graceState.remainingSeconds)}`
+        ? `يُكمل ×${graceState.preservedQiMult.toFixed(2)}`
         : graceState.projectName
           ? `السابق: ${graceState.projectName}`
           : 'نافذة دمج نشطة';
@@ -934,8 +982,10 @@
 
     // 4. Multiplier, Qi, and Stones as clean separate pills (zero RTL/LTR collision!)
     if (running) {
-      multPill.className = isMicroPill ? 'pill jade hidden' : 'pill jade';
-      multPill.innerHTML = `<span>مضاعف</span><span class="ltr">×${prog.currentQiMult.toFixed(2)}</span>`;
+      multPill.className = isMicroPill && carryoverSeconds === 0 ? 'pill jade hidden' : 'pill jade';
+      multPill.innerHTML = isMicroPill
+        ? `<span class="ltr">×${prog.currentQiMult.toFixed(2)}</span>`
+        : `<span>مضاعف</span><span class="ltr">×${prog.currentQiMult.toFixed(2)}</span>`;
 
       qiPill.className = 'pill jade';
       qiPill.innerHTML = `<span class="ltr">+${prog.estimatedQi} Qi</span>`;
@@ -1034,7 +1084,49 @@
     }
   }
 
+  function buildSessionSnapshot(domState, nowMs) {
+    const cfg = hudConfig || {};
+    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const contextRule = cfg.context_rule || 'same_project';
+    const rawSec = Math.max(0, Math.floor(domState.rawElapsedSeconds || 0));
+    let carrySec = activeTimer && activeTimer.running ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
+    if (carrySec === 0 && lastKnownSession && lastKnownSession.carryoverSeconds > 0 && lastDomRunning === true) {
+      carrySec = lastKnownSession.carryoverSeconds;
+    }
+    if (carrySec === 0) {
+      const effectiveStopped = MATH.resolveEffectiveLastStopped(lastStopped, cfg, nowMs, graceMin);
+      if (effectiveStopped) {
+        const instantCarry = MATH.computeStitchedCarryover(
+          effectiveStopped,
+          domState.projectName || '',
+          nowMs,
+          graceMin,
+          contextRule,
+          nowMs - rawSec * 1000
+        );
+        if (instantCarry > 0) carrySec = instantCarry;
+      }
+    }
+    const totalSec = rawSec + carrySec;
+    return {
+      rawElapsedSeconds: rawSec,
+      carryoverSeconds: carrySec,
+      totalSeconds: totalSec,
+      rawStartMs: nowMs - rawSec * 1000,
+      effectiveStartMs: nowMs - totalSec * 1000,
+      projectName: domState.projectName || (activeTimer && activeTimer.projectName) || '',
+      sessionKey: (activeTimer && activeTimer.sessionKey) || (lastKnownSession && lastKnownSession.sessionKey) || String(nowMs),
+      updatedAtMs: nowMs,
+    };
+  }
+
   function tick() {
+    if (!chrome.runtime || !chrome.runtime.id) {
+      contextInvalidated = true;
+      render();
+      return;
+    }
+
     if (!document.contains(host)) {
       mountHostInPlace(true);
     }
@@ -1048,35 +1140,77 @@
       return;
     }
 
-    // Anti-flicker 3s debounce on running -> stopped transitions while capturing exact stop timestamp
+    // Instant stop when Start/Play button visibly replaces Stop button (or Stop button was clicked); 1s debounce otherwise
     let effectiveDomRunning = domState.running;
     let stoppedAtMs = null;
+    let stoppedSessionPayload = null;
     if (domState.running) {
       missStreak = 0;
       firstMissAtMs = null;
+      pendingStopClickAtMs = null;
       liveDomState = domState;
-    } else if (lastDomRunning === true) {
-      if (firstMissAtMs === null) firstMissAtMs = now;
+      lastKnownSession = buildSessionSnapshot(domState, now);
+    } else if (lastDomRunning === true || pendingStopClickAtMs !== null) {
+      if (firstMissAtMs === null) firstMissAtMs = pendingStopClickAtMs || now;
       missStreak += 1;
-      if (missStreak < 3) {
+      const confirmedStop = domState.hasStartBtn || pendingStopClickAtMs !== null || missStreak >= 2;
+      if (!confirmedStop) {
         render();
         return;
       }
       effectiveDomRunning = false;
       stoppedAtMs = firstMissAtMs;
-      // Immediately populate local lastStopped so grace countdown starts with zero lag
-      if (activeTimer && activeTimer.running && activeTimer.effectiveStartMs) {
-        const finalTotal = Math.max(0, Math.floor((stoppedAtMs - activeTimer.effectiveStartMs) / 1000));
-        lastStopped = {
-          stoppedAtMs,
-          totalSeconds: finalTotal,
+
+      // Advance snapshot to exact stop moment and populate local lastStopped immediately (zero lag!)
+      let finalSnap = lastKnownSession;
+      if (!finalSnap && activeTimer && activeTimer.running && activeTimer.effectiveStartMs) {
+        const computedTotal = Math.max(0, Math.floor((stoppedAtMs - activeTimer.effectiveStartMs) / 1000));
+        finalSnap = {
+          rawElapsedSeconds: Math.max(0, computedTotal - (activeTimer.carryoverSeconds || 0)),
           carryoverSeconds: activeTimer.carryoverSeconds || 0,
+          totalSeconds: computedTotal,
           rawStartMs: activeTimer.rawStartMs || null,
+          effectiveStartMs: activeTimer.effectiveStartMs,
           projectName: activeTimer.projectName || liveDomState.projectName || '',
           sessionKey: activeTimer.sessionKey || String(stoppedAtMs),
+          updatedAtMs: stoppedAtMs,
         };
       }
+      if (finalSnap) {
+        const extraSec = Math.max(0, Math.floor((stoppedAtMs - (finalSnap.updatedAtMs || stoppedAtMs)) / 1000));
+        const totalSec = Math.max(
+          finalSnap.totalSeconds + extraSec,
+          activeTimer && activeTimer.running && activeTimer.effectiveStartMs
+            ? Math.max(0, Math.floor((stoppedAtMs - activeTimer.effectiveStartMs) / 1000))
+            : 0
+        );
+        stoppedSessionPayload = {
+          ...finalSnap,
+          totalSeconds: totalSec,
+        };
+        if (totalSec >= 10) {
+          lastStopped = {
+            stoppedAtMs,
+            totalSeconds: totalSec,
+            carryoverSeconds: finalSnap.carryoverSeconds || 0,
+            rawStartMs: finalSnap.rawStartMs || null,
+            projectName: finalSnap.projectName || '',
+            sessionKey: finalSnap.sessionKey || String(stoppedAtMs),
+          };
+        }
+      }
+
+      // Reset stale DOM timer caches so the NEXT session never inherits the previous session's duration!
+      lastValidDomSeconds = 0;
+      lastDomCandidateSec = null;
+      lastDomCandidateChangedMs = 0;
+      lastTitleSec = null;
+      lastTitleChangedMs = 0;
       firstMissAtMs = null;
+      pendingStopClickAtMs = null;
+      missStreak = 0;
+      lastKnownSession = null;
+      activeTimer = null;
       liveDomState = domState;
     } else {
       liveDomState = domState;
@@ -1103,22 +1237,70 @@
       lastSentProject = effectiveDomRunning ? domState.projectName : '';
       try {
         chrome.runtime.sendMessage(
-          { type: 'TIMER_HEARTBEAT', ...domState, running: effectiveDomRunning, stoppedAtMs },
+          {
+            type: 'TIMER_HEARTBEAT',
+            ...domState,
+            running: effectiveDomRunning,
+            stoppedAtMs,
+            stoppedSession: stoppedSessionPayload,
+          },
           (res) => {
-            if (chrome.runtime.lastError || !res) return;
+            if (chrome.runtime.lastError) {
+              if (/invalidated/i.test(String(chrome.runtime.lastError.message || ''))) {
+                contextInvalidated = true;
+                render();
+              }
+              return;
+            }
+            if (!res) return;
             if (res.hudConfig) hudConfig = res.hudConfig;
             activeTimer = res.activeTimer || null;
-            if ('lastStopped' in res) lastStopped = res.lastStopped || null;
+            if (res.lastStopped) {
+              lastStopped = res.lastStopped;
+            } else if (!stoppedSessionPayload && 'lastStopped' in res) {
+              lastStopped = null;
+            }
             render();
           }
         );
       } catch {
-        // Extension reloaded
+        contextInvalidated = true;
+        render();
       }
     } else {
       render();
     }
   }
+
+  // Capture stop clicks BEFORE Toggl React unmounts the Stop button & duration text
+  document.addEventListener(
+    'click',
+    (ev) => {
+      if (contextInvalidated) return;
+      const stopBtn = findVisibleTopStopButton();
+      if (!stopBtn) return;
+      const target = ev.target;
+      if (target && (target === stopBtn || stopBtn.contains(target))) {
+        const snapNow = Date.now();
+        const curDom = detectTogglDomTimer();
+        if (curDom.running) {
+          lastKnownSession = buildSessionSnapshot(curDom, snapNow);
+          lastDomRunning = true;
+        }
+        pendingStopClickAtMs = snapNow;
+        window.setTimeout(tick, 180);
+        window.setTimeout(tick, 550);
+      }
+    },
+    true
+  );
+
+  // Immediately re-sync timer state when user returns from another tab/window (counters Chrome background throttling)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !contextInvalidated) {
+      tick();
+    }
+  });
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === 'HUD_CONFIG_UPDATED' && msg.config) {

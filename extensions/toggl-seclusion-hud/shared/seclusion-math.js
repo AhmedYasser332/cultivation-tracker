@@ -171,7 +171,11 @@
         return 0;
       }
     }
-    const gapMs = Math.max(0, nowMs - lastStopped.stoppedAtMs);
+    const gapAnchorMs =
+      typeof incomingRawStartMs === 'number' && Number.isFinite(incomingRawStartMs)
+        ? incomingRawStartMs
+        : nowMs;
+    const gapMs = Math.max(0, gapAnchorMs - lastStopped.stoppedAtMs);
     const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
     const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
     if (gapMs > maxGapMs) return 0;
@@ -228,6 +232,38 @@
     };
   }
 
+  function resolveEffectiveLastStopped(localLastStopped, hudConfig, nowMs, graceMinutes) {
+    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
+    const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
+    const localValid =
+      localLastStopped &&
+      typeof localLastStopped.stoppedAtMs === 'number' &&
+      Number.isFinite(localLastStopped.stoppedAtMs) &&
+      Number(localLastStopped.totalSeconds || 0) >= 10 &&
+      nowMs - localLastStopped.stoppedAtMs <= maxGapMs;
+
+    let srvStopped = null;
+    if (hudConfig && hudConfig.latest_block_end_at && Number(hudConfig.latest_block_active_seconds || 0) >= 10) {
+      const srvEndMs = Date.parse(hudConfig.latest_block_end_at);
+      if (Number.isFinite(srvEndMs) && nowMs - srvEndMs >= 0 && nowMs - srvEndMs <= maxGapMs) {
+        srvStopped = {
+          stoppedAtMs: srvEndMs,
+          totalSeconds: Math.floor(Number(hudConfig.latest_block_active_seconds)),
+          carryoverSeconds: 0,
+          rawStartMs: null,
+          projectName: '',
+          sessionKey: `srv-${srvEndMs}`,
+        };
+      }
+    }
+
+    if (localValid && srvStopped) {
+      return localLastStopped.stoppedAtMs >= srvStopped.stoppedAtMs ? localLastStopped : srvStopped;
+    }
+    if (localValid) return localLastStopped;
+    return srvStopped;
+  }
+
   function formatMmSs(totalSeconds) {
     const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
     const mins = Math.floor(safe / 60);
@@ -252,6 +288,7 @@
     computeHudProgress,
     computeStitchedCarryover,
     computeGraceWindowState,
+    resolveEffectiveLastStopped,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

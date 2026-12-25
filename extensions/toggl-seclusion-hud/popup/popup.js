@@ -6,10 +6,20 @@ function render() {
   if (!state) return;
   const cfg = state.hudConfig || {};
   const timer = state.activeTimer;
+  const nowMs = Date.now();
+  const graceMin = cfg.micro_break_grace_minutes ?? 7;
   const running = Boolean(timer && timer.running && timer.effectiveStartMs);
   const elapsedSeconds = running
-    ? Math.max(0, Math.floor((Date.now() - timer.effectiveStartMs) / 1000))
+    ? Math.max(0, Math.floor((nowMs - timer.effectiveStartMs) / 1000))
     : 0;
+  const carryoverSeconds = running ? Math.max(0, Math.floor(timer.carryoverSeconds || 0)) : 0;
+
+  const effectiveStopped = !running
+    ? MATH.resolveEffectiveLastStopped(state.lastStopped, cfg, nowMs, graceMin)
+    : null;
+  const graceState = !running
+    ? MATH.computeGraceWindowState(effectiveStopped, nowMs, graceMin, cfg.qi_brackets)
+    : { active: false, remainingSeconds: 0, totalGraceSeconds: graceMin * 60, carryoverSeconds: 0, projectName: '', preservedQiMult: 1.0 };
 
   const projMeta = MATH.resolveProjectMetaByName(timer?.projectName, cfg);
   const prog = MATH.computeHudProgress({
@@ -25,12 +35,23 @@ function render() {
     elixirQiCap: cfg.meridian_elixir_qi_cap,
   });
 
-  document.getElementById('timer-display').textContent = running ? MATH.formatHms(elapsedSeconds) : '00:00:00';
+  const timerDisplay = document.getElementById('timer-display');
+  if (running) {
+    timerDisplay.textContent = MATH.formatHms(elapsedSeconds);
+    timerDisplay.style.color = '';
+  } else if (graceState.active) {
+    timerDisplay.textContent = `⏳ ${MATH.formatMmSs(graceState.remainingSeconds)}`;
+    timerDisplay.style.color = '#C9A24D';
+  } else {
+    timerDisplay.textContent = '00:00:00';
+    timerDisplay.style.color = '';
+  }
+
   document.getElementById('status-sub').textContent = running
-    ? projMeta.name
-      ? `${projMeta.name}${projMeta.matched ? ` (×${projMeta.weight.toFixed(1)})` : ''}`
-      : 'خلوة تركيز نشطة'
-    : 'لا يوجد مؤقت نشط على Toggl الآن';
+    ? `${projMeta.name ? `${projMeta.name}${projMeta.matched ? ` (×${projMeta.weight.toFixed(1)})` : ''}` : 'خلوة تركيز نشطة'}${carryoverSeconds > 0 ? ` · مدمج +${MATH.formatHms(carryoverSeconds)}` : ''}`
+    : graceState.active
+      ? `استراحة مسموحة · الدمج محفوظ (${MATH.formatHms(graceState.carryoverSeconds)})`
+      : 'لا يوجد مؤقت نشط على Toggl الآن';
 
   const authBanner = document.getElementById('auth-banner');
   authBanner.classList.toggle('hidden', !state.authNeeded);
@@ -39,9 +60,10 @@ function render() {
 
   const grid = document.getElementById('checkpoints');
   grid.innerHTML = '';
+  const cpSec = running ? elapsedSeconds : graceState.active ? graceState.carryoverSeconds : 0;
   MATH.CHECKPOINTS_MIN.forEach((cpMin, idx) => {
     const cell = document.createElement('div');
-    const done = running && elapsedSeconds >= cpMin * 60;
+    const done = cpSec >= cpMin * 60;
     const isNext = running && prog.nextMilestoneMin === cpMin;
     cell.className = `cp${done ? ' done' : isNext ? ' next' : ''}`;
     cell.textContent = MATH.CHECKPOINT_LABELS[idx];
@@ -49,8 +71,10 @@ function render() {
   });
 
   const promptEl = document.getElementById('prompt-box');
-  promptEl.classList.toggle('urgent', running && prog.isUrgentPush);
-  if (!running) {
+  promptEl.classList.toggle('urgent', (running && prog.isUrgentPush) || (!running && graceState.active));
+  if (!running && graceState.active) {
+    promptEl.textContent = `ابدأ جلسة جديدة قبل 00:00 ليُكمل النمو من ${MATH.formatHms(graceState.carryoverSeconds)} (مضاعف ×${graceState.preservedQiMult.toFixed(2)})`;
+  } else if (!running) {
     promptEl.textContent = 'افتح track.toggl.com وابدأ مؤقت التركيز لرصد المحطات تلقائياً.';
   } else if (prog.isPastFourHours) {
     promptEl.textContent = 'تجاوزت 4 ساعات — عمل رائع! خذ استراحة حقيقية قريباً.';
@@ -59,9 +83,13 @@ function render() {
     promptEl.textContent = `${prefix}متبقي ${MATH.formatHms(prog.secondsToNextMilestone)} على محطة ${prog.nextMilestoneLabel} (×${(prog.nextQiMult || 1).toFixed(2)})`;
   }
 
-  document.getElementById('mult-display').textContent = `المضاعف: ×${prog.currentQiMult.toFixed(2)} Qi`;
-  document.getElementById('est-display').textContent = `≈ +${prog.estimatedQi} Qi · +${prog.estimatedStones} حجر`;
-  document.getElementById('grace-info').textContent = `سماح الراحة: ${cfg.micro_break_grace_minutes ?? 7}د${cfg.extended_sandglass_active ? ' (ساعة الرمل)' : ''}`;
+  document.getElementById('mult-display').textContent = !running && graceState.active
+    ? `يُكمل على: ×${graceState.preservedQiMult.toFixed(2)} Qi`
+    : `المضاعف: ×${prog.currentQiMult.toFixed(2)} Qi`;
+  document.getElementById('est-display').textContent = !running && graceState.active
+    ? `محفوظ ${MATH.formatHms(graceState.carryoverSeconds)}`
+    : `≈ +${prog.estimatedQi} Qi · +${prog.estimatedStones} حجر`;
+  document.getElementById('grace-info').textContent = `سماح الراحة: ${graceMin}د${cfg.extended_sandglass_active ? ' (ساعة الرمل)' : ''}`;
 }
 
 function syncPrefsUi() {

@@ -72,15 +72,12 @@ async function updateBadgeAndNotifications() {
   const state = await loadState();
   const timer = state.activeTimer;
   const nowMs = Date.now();
+  const cfg = state.hudConfig || {};
+  const graceMin = cfg.micro_break_grace_minutes ?? 7;
 
   if (!timer || !timer.running || !timer.effectiveStartMs) {
-    const cfg = state.hudConfig || {};
-    const grace = MATH.computeGraceWindowState(
-      state.lastStopped,
-      nowMs,
-      cfg.micro_break_grace_minutes ?? 7,
-      cfg.qi_brackets
-    );
+    const effectiveStopped = MATH.resolveEffectiveLastStopped(state.lastStopped, cfg, nowMs, graceMin);
+    const grace = MATH.computeGraceWindowState(effectiveStopped, nowMs, graceMin, cfg.qi_brackets);
     if (grace.active) {
       const remMin = Math.max(1, Math.ceil(grace.remainingSeconds / 60));
       await chrome.action.setBadgeText({ text: `${remMin}m` });
@@ -91,15 +88,23 @@ async function updateBadgeAndNotifications() {
     return;
   }
 
-  // Expire stale timer if Toggl tab was closed or inactive > 2 minutes
+  // Only expire activeTimer if NO Toggl Track tab is open anymore (background tabs get Chrome-throttled!)
   if (timer.updatedAtMs && nowMs - timer.updatedAtMs > 120_000) {
-    await chrome.storage.local.set({ activeTimer: null });
-    await chrome.action.setBadgeText({ text: '' });
-    return;
+    let hasOpenTogglTab = false;
+    try {
+      const tabs = await chrome.tabs.query({ url: 'https://track.toggl.com/*' });
+      hasOpenTogglTab = Array.isArray(tabs) && tabs.length > 0;
+    } catch {
+      hasOpenTogglTab = true;
+    }
+    if (!hasOpenTogglTab) {
+      await chrome.storage.local.set({ activeTimer: null });
+      await chrome.action.setBadgeText({ text: '' });
+      return;
+    }
   }
 
   const elapsedSeconds = Math.max(0, Math.floor((nowMs - timer.effectiveStartMs) / 1000));
-  const cfg = state.hudConfig || {};
   const progress = MATH.computeHudProgress({
     elapsedSeconds,
     qiBrackets: cfg.qi_brackets,
@@ -171,8 +176,20 @@ async function updateBadgeAndNotifications() {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
   chrome.alarms.create('config-refresh', { periodInMinutes: 30 });
-  // Clear any legacy phantom stitch carryover when upgrading/reloading the extension
-  chrome.storage.local.set({ lastStopped: null, activeTimer: null }).catch(() => {});
+  // Preserve any valid recent lastStopped across extension reloads; only prune stale entries (> 60m old)
+  loadState()
+    .then((state) => {
+      const nowMs = Date.now();
+      const keepStopped =
+        state.lastStopped &&
+        typeof state.lastStopped.stoppedAtMs === 'number' &&
+        nowMs - state.lastStopped.stoppedAtMs <= 3_600_000 &&
+        Number(state.lastStopped.totalSeconds || 0) >= 10
+          ? state.lastStopped
+          : null;
+      return chrome.storage.local.set({ lastStopped: keepStopped });
+    })
+    .catch(() => {});
   void refreshHudConfig();
 });
 
@@ -239,6 +256,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         let carryover = 0;
         let sessionKey = String(nowMs);
 
+        const effectiveStopped = MATH.resolveEffectiveLastStopped(state.lastStopped, cfg, nowMs, graceMin);
+
         if (state.activeTimer && state.activeTimer.running) {
           // While timer stays running, any jump up or down in rawElapsedSeconds is a live manual edit
           // (never falsely stitch trimmed time back onto the active timer).
@@ -251,17 +270,39 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             prevProjNorm !== nextProjNorm;
           carryover = projectChanged ? 0 : state.activeTimer.carryoverSeconds || 0;
           sessionKey = projectChanged ? String(nowMs) : state.activeTimer.sessionKey || sessionKey;
-        } else if (state.lastStopped) {
+
+          // Support late project selection: user clicks Start (no project yet) then picks the matching project within 90s
+          if (
+            carryover === 0 &&
+            !prevProjNorm &&
+            nextProjNorm &&
+            rawElapsedSeconds <= 90 &&
+            effectiveStopped
+          ) {
+            const lateCarry = MATH.computeStitchedCarryover(
+              effectiveStopped,
+              incomingProj,
+              nowMs,
+              graceMin,
+              contextRule,
+              incomingRawStartMs
+            );
+            if (lateCarry > 0) {
+              carryover = lateCarry;
+              sessionKey = effectiveStopped.sessionKey || sessionKey;
+            }
+          }
+        } else if (effectiveStopped) {
           // Strict same-timer reload detection vs genuinely new post-stop entry
           const incomingElapsedMs = Math.max(0, nowMs - incomingRawStartMs);
           const isSameTimerReload =
             (incomingElapsedMs >= 10_000 &&
-              state.lastStopped.rawStartMs &&
-              Math.abs(incomingRawStartMs - state.lastStopped.rawStartMs) < 5_000) ||
-            incomingRawStartMs < state.lastStopped.stoppedAtMs - 4_000;
+              effectiveStopped.rawStartMs &&
+              Math.abs(incomingRawStartMs - effectiveStopped.rawStartMs) < 5_000) ||
+            incomingRawStartMs < effectiveStopped.stoppedAtMs - 4_000;
           if (!isSameTimerReload) {
             carryover = MATH.computeStitchedCarryover(
-              state.lastStopped,
+              effectiveStopped,
               incomingProj,
               nowMs,
               graceMin,
@@ -269,11 +310,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               incomingRawStartMs
             );
             if (carryover > 0) {
-              sessionKey = state.lastStopped.sessionKey || sessionKey;
+              sessionKey = effectiveStopped.sessionKey || sessionKey;
             }
-          } else if (state.lastStopped.carryoverSeconds) {
-            carryover = state.lastStopped.carryoverSeconds;
-            sessionKey = state.lastStopped.sessionKey || sessionKey;
+          } else if (effectiveStopped.carryoverSeconds) {
+            carryover = effectiveStopped.carryoverSeconds;
+            sessionKey = effectiveStopped.sessionKey || sessionKey;
           }
         }
 
@@ -322,21 +363,51 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           return;
         }
 
+        const snapped = msg.stoppedSession && typeof msg.stoppedSession === 'object' ? msg.stoppedSession : null;
         const effectiveStopMs =
           typeof msg.stoppedAtMs === 'number' && Number.isFinite(msg.stoppedAtMs)
             ? Math.min(nowMs, Math.max(state.activeTimer.effectiveStartMs, msg.stoppedAtMs))
             : nowMs;
-        const finalTotal = Math.max(
+        const computedTotal = Math.max(
           0,
           Math.floor((effectiveStopMs - state.activeTimer.effectiveStartMs) / 1000)
         );
+        const snappedTotal =
+          snapped && typeof snapped.totalSeconds === 'number' && Number.isFinite(snapped.totalSeconds)
+            ? Math.max(0, Math.floor(snapped.totalSeconds))
+            : 0;
+        const finalTotal = Math.max(computedTotal, snappedTotal);
         const nextStopped = {
           stoppedAtMs: effectiveStopMs,
           totalSeconds: finalTotal,
-          carryoverSeconds: state.activeTimer.carryoverSeconds || 0,
-          rawStartMs: state.activeTimer.rawStartMs || null,
-          projectName: state.activeTimer.projectName || '',
-          sessionKey: state.activeTimer.sessionKey || String(effectiveStopMs),
+          carryoverSeconds: state.activeTimer.carryoverSeconds || (snapped ? Number(snapped.carryoverSeconds || 0) : 0),
+          rawStartMs: state.activeTimer.rawStartMs || (snapped ? snapped.rawStartMs || null : null),
+          projectName: state.activeTimer.projectName || (snapped ? String(snapped.projectName || '') : ''),
+          sessionKey: state.activeTimer.sessionKey || (snapped ? String(snapped.sessionKey || '') : '') || String(effectiveStopMs),
+        };
+        await chrome.storage.local.set({
+          activeTimer: null,
+          lastStopped: nextStopped,
+        });
+        await updateBadgeAndNotifications();
+        sendResponse({ ok: true, activeTimer: null, lastStopped: nextStopped, hudConfig: state.hudConfig });
+        return;
+      }
+
+      // Fallback: if SW lost activeTimer (e.g. SW restart / throttled background tab) but content script captured stoppedSession
+      const fallbackSnap = msg.stoppedSession && typeof msg.stoppedSession === 'object' ? msg.stoppedSession : null;
+      if (fallbackSnap && Number(fallbackSnap.totalSeconds || 0) >= 10) {
+        const effectiveStopMs =
+          typeof msg.stoppedAtMs === 'number' && Number.isFinite(msg.stoppedAtMs)
+            ? Math.min(nowMs, msg.stoppedAtMs)
+            : nowMs;
+        const nextStopped = {
+          stoppedAtMs: effectiveStopMs,
+          totalSeconds: Math.max(0, Math.floor(Number(fallbackSnap.totalSeconds))),
+          carryoverSeconds: Math.max(0, Math.floor(Number(fallbackSnap.carryoverSeconds || 0))),
+          rawStartMs: typeof fallbackSnap.rawStartMs === 'number' ? fallbackSnap.rawStartMs : null,
+          projectName: String(fallbackSnap.projectName || ''),
+          sessionKey: String(fallbackSnap.sessionKey || effectiveStopMs),
         };
         await chrome.storage.local.set({
           activeTimer: null,
