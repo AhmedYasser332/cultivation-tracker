@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { IconX } from '@/client/components/icons';
 
 interface AppDialogProps {
   open: boolean;
+  cinematic?: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
@@ -15,6 +16,7 @@ interface AppDialogProps {
 
 export function AppDialog({
   open,
+  cinematic,
   onClose,
   title,
   subtitle,
@@ -23,35 +25,43 @@ export function AppDialog({
   children,
 }: AppDialogProps) {
   const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (ev: KeyboardEvent) => {
+    const trigger = document.activeElement;
+    panelRef.current?.focus({ preventScroll: true });
+    const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
         ev.preventDefault();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
-      className="ct-dialog-backdrop"
-      role="presentation"
+      role="dialog"
+      aria-modal={!cinematic}
+      aria-labelledby={titleId}
+      className={`ct-dialog-backdrop fixed inset-0 z-[55] ${cinematic ? 'pointer-events-none items-end' : ''}`}
+      style={cinematic ? { background: 'transparent', alignItems: 'flex-end' } : undefined}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!cinematic && e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="ct-dialog-panel"
-        style={{ maxWidth }}
+        ref={panelRef}
+        tabIndex={-1}
+        className="ct-dialog-panel pointer-events-auto outline-none"
+        style={{ maxWidth, maxHeight: cinematic ? '40dvh' : undefined }}
       >
         <div
           className="flex items-start justify-between gap-3 px-5 py-4"

@@ -14,15 +14,10 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function useKeyboardShortcuts(onAction: (action: ShortcutAction) => void): void {
   useEffect(() => {
     const handler = (ev: KeyboardEvent) => {
-      if (isEditableTarget(ev.target) && ev.code !== 'Escape') return;
-      const action = resolveKeyboardShortcut({
-        code: ev.code,
-        key: ev.key,
-        ctrlKey: ev.ctrlKey,
-        metaKey: ev.metaKey,
-        altKey: ev.altKey,
-        defaultPrevented: ev.defaultPrevented,
-      });
+      const action = resolveKeyboardShortcut(ev);
+      // Let native dialogs and AppDialog run their own Escape cleanup.
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      if (isEditableTarget(ev.target) && action !== 'close:overlay') return;
       if (!action) return;
       ev.preventDefault();
       onAction(action);

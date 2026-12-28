@@ -17,7 +17,7 @@ const CATEGORY_TABS: Array<{ id: 'all' | PavilionCategory; label: string }> = [
 ];
 
 export function PavilionShopSection() {
-  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+  const { data, emitStageEvent, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
   const [cat, setCat] = useState<'all' | PavilionCategory>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [customTitle, setCustomTitle] = useState(
@@ -35,13 +35,21 @@ export function PavilionShopSection() {
     if (busyId || isOffline || !entry.canBuy) return;
     setBusyId(entry.item.id);
     try {
-      await apiFetchJson('/api/shop/pavilion/buy', {
+      const receipt = await apiFetchJson<{ costStones?: number; qiGain?: number; essenceGain?: number }>('/api/shop/pavilion/buy', {
         method: 'POST',
         body: { itemId: entry.item.id },
         idempotencyIntent: `pavilion:${data?.todayIso ?? 'today'}:${entry.item.id}:${entry.purchasedToday}`,
       });
       playFeedbackSound();
-      pushToast(`تم شراء «${entry.item.nameAr}» وتفعيل أثره بنجاح`, 'success');
+      emitStageEvent(entry.item.id === 'dao_title_seal' ? 'equip' : 'pill', {
+        titleAr: entry.item.nameAr, subtitleAr: 'تم الشراء وتفعيل الأثر',
+        deltas: {
+          stones: -(receipt.costStones ?? entry.costStones),
+          // Legacy pavilion receipts return balances only for these two fixed grants.
+          qi: receipt.qiGain ?? (entry.item.id === 'qi_gathering_pill' ? 120 : 0),
+          essence: receipt.essenceGain ?? (entry.item.id === 'world_essence_crystal' ? 60 : 0),
+        },
+      });
       await refreshBootstrap(true);
     } catch (err) {
       if (err instanceof ApiRequestError) {
@@ -66,7 +74,7 @@ export function PavilionShopSection() {
         body: { title: nextTitle },
       });
       setCustomTitle(nextTitle ?? '');
-      pushToast(nextTitle ? `تم اعتماد لقب «${nextTitle}»` : 'تمت إزالة اللقب المخصص', 'success');
+      emitStageEvent('equip', { titleAr: nextTitle ? 'تم اعتماد اللقب' : 'تمت إزالة اللقب' });
       await refreshBootstrap(true);
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'تعذر تحديث اللقب', 'danger');

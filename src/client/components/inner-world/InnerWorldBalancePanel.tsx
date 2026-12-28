@@ -13,7 +13,8 @@ interface Props {
   rank: number;
   worldEssence: number;
   isOffline: boolean;
-  onRefined: (accentHex?: string) => Promise<void>;
+  onBeforeAction: () => void;
+  onRefined: (accentHex?: string, essenceCost?: number, subtitleAr?: string) => Promise<void>;
   pushToast: (text: string, tone?: 'success' | 'warning' | 'danger' | 'info') => void;
 }
 
@@ -22,6 +23,7 @@ export function InnerWorldBalancePanel({
   rank,
   worldEssence,
   isOffline,
+  onBeforeAction,
   onRefined,
   pushToast,
 }: Props) {
@@ -72,6 +74,7 @@ export function InnerWorldBalancePanel({
 
   async function handleRefine(gate: 'fledgling' | 'immortal', targetLevel: number) {
     if (refining || isOffline) return;
+    onBeforeAction();
     setRefining(gate);
     try {
       const res = await apiFetchJson<{
@@ -88,13 +91,9 @@ export function InnerWorldBalancePanel({
         gate === 'fledgling'
           ? FLEDGLING_SPECTRUM.find((s) => s.level === finalLevel)?.hex ?? '#ffda87'
           : '#ffda87';
-      pushToast(
-        gate === 'fledgling'
-          ? `تمت إعادة صقل طيف الناشئ بنجاح إلى المستوى ${finalLevel}`
-          : `تمت إعادة صقل إمكانية الخالد بنجاح إلى المستوى ${finalLevel}`,
-        'success'
-      );
-      await onRefined(accentHex);
+      await onRefined(accentHex, res.essenceCost, gate === 'fledgling'
+        ? `طيف الناشئ · المستوى ${finalLevel}`
+        : `إمكانية الخالد · المستوى ${finalLevel}`);
     } catch (err) {
       if (err instanceof ApiRequestError) {
         if (err.payload.error === 'INSUFFICIENT_ESSENCE') {
@@ -440,7 +439,7 @@ export function InnerWorldBalancePanel({
                 <span>
                   {refining === 'fledgling'
                     ? 'جارٍ إعادة الصقل...'
-                    : `إعادة صقل الأساس إلى اللون ${fledglingTarget}/8 (${formatNumber(fledglingRefineCost)} جوهر)`}
+                    : <>إعادة صقل الأساس إلى اللون <bdi dir="ltr">{fledglingTarget}/8</bdi> ({formatNumber(fledglingRefineCost)} جوهر)</>}
                 </span>
               </button>
             ) : rank >= 23 && lockedFledgling !== null && lockedFledgling < 8 ? (
@@ -523,7 +522,7 @@ export function InnerWorldBalancePanel({
                 <span>
                   {refining === 'immortal'
                     ? 'جارٍ إعادة الصقل...'
-                    : `إعادة صقل إمكانية الخالد إلى ${immortalTarget}/9 (${formatNumber(immortalRefineCost)} جوهر)`}
+                    : <>إعادة صقل إمكانية الخالد إلى <bdi dir="ltr">{immortalTarget}/9</bdi> ({formatNumber(immortalRefineCost)} جوهر)</>}
                 </span>
               </button>
             ) : null}
@@ -549,7 +548,7 @@ export function InnerWorldBalancePanel({
                     <span>
                       {refining === 'fledgling'
                         ? 'جارٍ إعادة الصقل...'
-                        : `إعادة صقل طيف الناشئ إلى ${fledglingTarget}/8 (${formatNumber(fledglingRefineCost)} جوهر)`}
+                        : <>إعادة صقل طيف الناشئ إلى <bdi dir="ltr">{fledglingTarget}/8</bdi> ({formatNumber(fledglingRefineCost)} جوهر)</>}
                     </span>
                   </button>
                 ) : null}

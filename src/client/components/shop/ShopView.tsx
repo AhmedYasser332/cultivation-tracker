@@ -1,15 +1,10 @@
 'use client';
 
+import { unlockChapter } from '@/client/api/unlock-chapter';
+
 import { useState, type FormEvent } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import {
-  IconAlert,
-  IconBook,
-  IconEdit,
-  IconPlus,
-  IconTrash,
-  IconUnlock,
-} from '@/client/components/icons';
+import { IconAlert, IconBook, IconEdit, IconPlus, IconTrash, IconUnlock } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { PavilionShopSection } from '@/client/components/shop/PavilionShopSection';
 import { useCultivation } from '@/client/store/cultivation-provider';
@@ -18,14 +13,7 @@ import { formatNumber } from '@/domain/i18n/ar';
 import type { BundleId } from '@/domain/types';
 
 export function ShopView() {
-  const {
-    data,
-    isOffline,
-    refreshBootstrap,
-    pushToast,
-    playFeedbackSound,
-  } = useCultivation();
-
+  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [chapterInput, setChapterInput] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
@@ -34,9 +22,7 @@ export function ShopView() {
   const [formDesc, setFormDesc] = useState('');
   const [formCost, setFormCost] = useState('10');
   const [formCooldown, setFormCooldown] = useState('0');
-
   if (!data) return null;
-
   const { accountState, novelGateQuickState, customRewards } = data;
   const hasDebt = accountState.stone_balance < 0;
   const debtStatus = novelGateQuickState.debtStatus;
@@ -45,7 +31,6 @@ export function ShopView() {
     (accountState.credit_balance >= 1 ||
       accountState.stone_balance >= novelGateQuickState.singleChapterCost ||
       Boolean(debtStatus?.canBorrowNextChapter));
-
   async function handleBuyBundle(bundleId: BundleId) {
     if (busyKey || isOffline || hasDebt) return;
     setBusyKey(`bundle:${bundleId}`);
@@ -72,26 +57,14 @@ export function ShopView() {
       setBusyKey(null);
     }
   }
-
   async function handleUnlockChapter(chapterNum: number) {
     if (busyKey || !canDirectUnlock || !Number.isInteger(chapterNum) || chapterNum < 1) return;
     setBusyKey(`unlock:${chapterNum}`);
     try {
       const slug = novelGateQuickState.novelSlug;
-      const res = await apiFetchJson<{ paymentMethod?: string; charged?: number }>(
-        `/api/shop/chapters/${encodeURIComponent(slug)}/${chapterNum}/unlock`,
-        {
-          method: 'POST',
-          idempotencyIntent: `unlock:${slug}:${chapterNum}`,
-        }
-      );
-      playFeedbackSound();
-      pushToast(
-        res.paymentMethod === 'debt'
-          ? `تم فتح الفصل ${chapterNum} بالاستدانة الطارئة (-${res.charged ?? debtStatus?.debtCost ?? 22} حجر)`
-          : `تم فتح الفصل ${chapterNum} بنجاح`,
-        res.paymentMethod === 'debt' ? 'warning' : 'success'
-      );
+      const res = await unlockChapter(slug, chapterNum);
+      if (res.alreadyUnlocked) pushToast('هذا الفصل مفتوح بالفعل', 'info');
+      else playFeedbackSound();
       setChapterInput('');
       await refreshBootstrap(true);
     } catch (err) {
@@ -112,7 +85,6 @@ export function ShopView() {
       setBusyKey(null);
     }
   }
-
   function openCreateReward() {
     setEditingReward(null);
     setFormTitle('');
@@ -121,7 +93,6 @@ export function ShopView() {
     setFormCooldown('0');
     setEditorOpen(true);
   }
-
   function openEditReward(item: CustomRewardRow) {
     setEditingReward(item);
     setFormTitle(item.title);
@@ -130,7 +101,6 @@ export function ShopView() {
     setFormCooldown(String(item.cooldown_minutes));
     setEditorOpen(true);
   }
-
   async function handleSaveReward(ev: FormEvent) {
     ev.preventDefault();
     if (busyKey || isOffline) return;
@@ -170,7 +140,6 @@ export function ShopView() {
       setBusyKey(null);
     }
   }
-
   async function handleArchiveReward(item: CustomRewardRow) {
     if (busyKey || isOffline) return;
     setBusyKey(`archive:${item.id}`);
@@ -184,7 +153,6 @@ export function ShopView() {
       setBusyKey(null);
     }
   }
-
   async function handleRedeemReward(item: CustomRewardRow) {
     if (busyKey || isOffline || hasDebt) return;
     setBusyKey(`redeem:${item.id}`);

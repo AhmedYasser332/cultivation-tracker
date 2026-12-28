@@ -35,10 +35,6 @@ const ANTI_FOUC_SCRIPT = `
     var root = document.documentElement;
     var theme = localStorage.getItem('ct_theme');
     if (theme) root.setAttribute('data-theme', theme);
-    var nav = localStorage.getItem('ct_nav_position');
-    if (nav === 'top' || nav === 'bottom') root.setAttribute('data-nav', nav);
-    var atlas = localStorage.getItem('ct_atlas_state');
-    if (atlas === 'expanded' || atlas === 'collapsed' || atlas === 'hidden') root.setAttribute('data-atlas', atlas);
     var motion = localStorage.getItem('ct_motion_mode');
     if (motion === 'full' || motion === 'system' || motion === 'reduced') root.setAttribute('data-motion', motion);
     var scale = Number(localStorage.getItem('ct_font_scale'));
@@ -55,8 +51,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="ar"
       dir="rtl"
       data-theme="starlight-paper"
-      data-nav="bottom"
-      data-atlas="expanded"
       data-motion="full"
       className={`${amiri.variable} ${ibmPlexArabic.variable}`}
       suppressHydrationWarning

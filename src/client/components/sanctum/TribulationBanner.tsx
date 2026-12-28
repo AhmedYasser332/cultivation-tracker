@@ -156,7 +156,7 @@ export function TribulationBanner({ tribulation, activeDebuff, onGoToShop }: Pro
           </div>
 
           <div className="tabular font-semibold" style={{ color: metToday ? 'var(--jade)' : 'var(--ink-soft)' }}>
-            {formatDurationAr(tribulation.todayActiveSeconds)} / {formatDurationAr(requiredSec)} ({pct}%)
+            <bdi dir="ltr">{formatDurationAr(tribulation.todayActiveSeconds)} / {formatDurationAr(requiredSec)}</bdi> ({pct}%)
           </div>
         </div>
 

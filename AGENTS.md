@@ -16,4 +16,4 @@
 ## 3. UI, RTL, Audio & Halal Lore Constraints
 - **Arabic RTL & BiDi Hygiene:** Zero `letter-spacing` on Arabic text, zero Arabic italics, `tabular-nums`, and isolated `dir="ltr"` spans for ratios (`7/39`), multipliers (`×2.4`), and signed values (`+71 Qi`).
 - **Dual Desktop & Mobile Parity:** Maintain `>= 44px` tap targets and zero horizontal overflow down to `360px` mobile width.
-- **Halal Lore & Audio:** Never use creation-from-nothing verbs (`خلق`/`يخلق`/`مخلوق` — use `استضافة`, `محاكاة القوانين`, `إعادة تشكيل`, `تكاثر طبيعي`). Zero music or melodic chimes — natural non-musical sounds only.
+- **Halal Lore, Visuals & Audio:** Never use creation-from-nothing verbs (`خلق`/`يخلق`/`مخلوق` — use `استضافة`, `محاكاة القوانين`, `إعادة تشكيل`, `تكاثر طبيعي`). Zero music or melodic chimes — natural non-musical sounds only. Strictly observe `مطموس الوجه` (zero facial features — no eyes, eyelashes, eyebrows, nose, or mouth) on all 2D/3D/SVG human or cultivator depictions; masculine hair and beard silhouettes without facial features are permitted.

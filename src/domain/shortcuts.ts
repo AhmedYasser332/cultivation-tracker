@@ -1,9 +1,16 @@
+export const APP_TABS = [
+  { id: 'sanctum', label: 'المحراب' },
+  { id: 'world', label: 'العالم' },
+  { id: 'sect', label: 'الطائفة' },
+  { id: 'shop', label: 'المتجر' },
+  { id: 'ledger', label: 'السجل' },
+  { id: 'settings', label: 'الإعدادات' },
+] as const;
+
+type AppTab = (typeof APP_TABS)[number]['id'];
+
 export type ShortcutAction =
-  | 'nav:sanctum'
-  | 'nav:sect'
-  | 'nav:shop'
-  | 'nav:ledger'
-  | 'nav:settings'
+  | `nav:${AppTab}`
   | 'open:manual'
   | 'action:sync'
   | 'open:themes'
@@ -21,11 +28,13 @@ export interface ShortcutDefinition {
 }
 
 export const DESKTOP_SHORTCUTS: readonly ShortcutDefinition[] = [
-  { action: 'nav:sanctum', code: 'Digit1', altCodes: ['Numpad1'], displayKey: '1', label_ar: 'الانتقال إلى المحراب والعالم الداخلي' },
-  { action: 'nav:sect', code: 'Digit2', altCodes: ['Numpad2'], displayKey: '2', label_ar: 'الانتقال إلى قاعة الطائفة' },
-  { action: 'nav:shop', code: 'Digit3', altCodes: ['Numpad3'], displayKey: '3', label_ar: 'الانتقال إلى المتجر وبوابة الرواية' },
-  { action: 'nav:ledger', code: 'Digit4', altCodes: ['Numpad4'], displayKey: '4', label_ar: 'الانتقال إلى السجل' },
-  { action: 'nav:settings', code: 'Digit5', altCodes: ['Numpad5'], displayKey: '5', label_ar: 'الانتقال إلى الإعدادات' },
+  ...APP_TABS.map<ShortcutDefinition>(({ id, label }, index) => ({
+    action: `nav:${id}`,
+    code: `Digit${index + 1}`,
+    altCodes: [`Numpad${index + 1}`],
+    displayKey: String(index + 1),
+    label_ar: `الانتقال إلى ${label}`,
+  })),
   { action: 'open:manual', code: 'KeyM', displayKey: 'M', label_ar: 'فتح نافذة التسجيل اليدوي' },
   { action: 'action:sync', code: 'KeyS', displayKey: 'S', label_ar: 'تشغيل المزامنة الآن' },
   { action: 'open:themes', code: 'KeyT', displayKey: 'T', label_ar: 'فتح منتقي الثيمات (12)' },
@@ -40,6 +49,9 @@ export interface ShortcutKeyEventLike {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+  shiftKey?: boolean;
+  repeat?: boolean;
+  isComposing?: boolean;
   defaultPrevented: boolean;
 }
 
@@ -48,12 +60,13 @@ export interface ShortcutKeyEventLike {
  * and matching physical e.code so Arabic & English keyboard layouts work identically.
  */
 export function resolveKeyboardShortcut(ev: ShortcutKeyEventLike): ShortcutAction | null {
-  if (ev.defaultPrevented) return null;
+  if (ev.defaultPrevented || ev.repeat || ev.isComposing) return null;
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return null;
 
   if (ev.code === 'Escape') return 'close:overlay';
   if (ev.key === '?' || ev.key === '؟') return 'open:help';
 
+  if (ev.shiftKey) return null;
   for (const def of DESKTOP_SHORTCUTS) {
     if ((def.code && def.code === ev.code) || def.altCodes?.includes(ev.code)) {
       return def.action;

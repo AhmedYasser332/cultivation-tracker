@@ -1,19 +1,15 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { IconCheck, IconPanelRight, IconSparkles } from '@/client/components/icons';
+import { IconCheck, IconX, IconSparkles } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 import { scaleQiThreshold } from '@/domain/realms';
 import type { RealmDefinition } from '@/domain/types';
 
-export function RealmAtlasPanel({
-  variant = 'desktop',
-}: {
-  variant?: 'desktop' | 'mobile';
-}) {
-  const { data, atlasState, setAtlasState } = useCultivation();
-  const [showAll, setShowAll] = useState(false);
+export function RealmAtlasPanel() {
+  const { data, setAtlasOpen } = useCultivation();
+  const [showAll, setShowAll] = useState(true);
   const [selectedRank, setSelectedRank] = useState<number | null>(null);
 
   const currentRank = data?.accountState.current_realm_rank ?? 1;
@@ -30,84 +26,8 @@ export function RealmAtlasPanel({
   const inspectedRealm: RealmDefinition | undefined =
     data.realms.find((r) => r.rank === (selectedRank ?? currentRank)) ?? data.realms[0];
 
-  // Desktop hidden state -> 0px
-  if (variant === 'desktop' && atlasState === 'hidden') {
-    return null;
-  }
-
-  // Desktop collapsed numbered rail (72px)
-  if (variant === 'desktop' && atlasState === 'collapsed') {
-    return (
-      <aside
-        aria-label="أطلس المراتب المصغر"
-        className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center border-e py-3 lg:flex"
-        style={{
-          background: 'var(--spine-bg)',
-          borderColor: 'var(--spine-border)',
-          color: 'var(--spine-ink)',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setAtlasState('expanded')}
-          aria-label="توسيع أطلس المراتب"
-          className="ct-spine-btn tap-target mb-3 inline-flex items-center justify-center rounded-xl border"
-          style={{
-            background: 'var(--spine-surface)',
-            color: 'var(--spine-accent)',
-          }}
-        >
-          <IconPanelRight size={18} />
-        </button>
-
-        <div className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2 py-1">
-          {data.realms.map((r) => {
-            const isCurrent = r.rank === currentRank;
-            const isPassed = r.rank < currentRank;
-            return (
-              <button
-                key={r.rank}
-                type="button"
-                onClick={() => {
-                  setSelectedRank(r.rank);
-                  setAtlasState('expanded');
-                }}
-                title={`${r.rank}. ${r.name_ar}`}
-                data-active={isCurrent ? 'true' : undefined}
-                className="ct-spine-btn tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold"
-                style={{
-                  background: isCurrent
-                    ? 'var(--spine-accent)'
-                    : isPassed
-                      ? 'var(--spine-surface)'
-                      : undefined,
-                  borderColor: isCurrent ? 'var(--spine-accent)' : undefined,
-                  color: isCurrent
-                    ? 'var(--sky-bg)'
-                    : isPassed
-                      ? 'var(--spine-gold)'
-                      : 'var(--spine-muted)',
-                }}
-              >
-                <bdi dir="ltr">{r.rank}</bdi>
-              </button>
-            );
-          })}
-        </div>
-      </aside>
-    );
-  }
-
-  // Expanded Desktop Spine (300px) OR Mobile Collapsible Strip
-  const isMobile = variant === 'mobile';
   return (
-    <aside
-      aria-label="أطلس المراتب الـ 39"
-      className={
-        isMobile
-          ? 'border-b px-4 py-4'
-          : 'sticky top-0 hidden h-dvh w-[300px] shrink-0 flex-col border-e lg:flex'
-      }
+    <aside aria-label="أطلس المراتب الـ 39" className="flex h-full flex-col overflow-y-auto"
       style={{
         background: 'var(--spine-bg)',
         borderColor: 'var(--spine-border)',
@@ -131,7 +51,7 @@ export function RealmAtlasPanel({
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="ct-spine-btn min-h-[36px] rounded-lg border px-2.5 text-xs font-medium"
+            className="ct-spine-btn tap-target rounded-lg border px-2.5 text-xs font-medium"
             style={{
               background: 'var(--spine-surface)',
               color: 'var(--spine-accent)',
@@ -139,17 +59,15 @@ export function RealmAtlasPanel({
           >
             {showAll ? 'موقعي ± 4' : 'الكل 39'}
           </button>
+          <button type="button" className="ct-spine-btn tap-target grid place-items-center rounded-lg border"
+            aria-label="إغلاق الأطلس" onClick={() => setAtlasOpen(false)}>
+            <IconX size={18} />
+          </button>
         </div>
       </div>
 
       {/* Realm List */}
-      <div
-        className={
-          isMobile
-            ? 'mt-3 max-h-64 space-y-1.5 overflow-y-auto'
-            : 'flex-1 space-y-1 overflow-y-auto p-3'
-        }
-      >
+      <div className="min-h-40 flex-1 space-y-1 overflow-y-auto p-3">
         {visibleRealms.map((realm) => {
           const isCurrent = realm.rank === currentRank;
           const isPassed = realm.rank < currentRank;
@@ -161,9 +79,11 @@ export function RealmAtlasPanel({
               key={realm.rank}
               type="button"
               onClick={() => setSelectedRank(realm.rank)}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-pressed={isInspected}
               data-active={isCurrent ? 'true' : undefined}
               data-inspected={isInspected ? 'true' : undefined}
-              className="ct-spine-btn flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start"
+              className="ct-spine-btn tap-target flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span

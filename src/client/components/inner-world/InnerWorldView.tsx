@@ -1,5 +1,6 @@
 'use client';
 
+import { BreakthroughRitual } from './BreakthroughRitual';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
@@ -33,7 +34,7 @@ const InnerWorld3DStage = dynamic(
 );
 
 export function InnerWorldView() {
-  const { data, overlay, motionMode, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+  const { data, overlay, setOverlay, atlasOpen, activeBreakthroughCelebration, latestStageEvent, emitStageEvent, motionMode, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
 
   const [scope, setScope] = useState<'total' | 'primary' | 'cells'>('total');
   const [unitOverride, setUnitOverride] = useState<InnerWorldUnitMode | null>(null);
@@ -57,8 +58,8 @@ export function InnerWorldView() {
 
   const { accountState, effectiveDaoHeart, realmProgress, innerWorld, realms } = data;
   const rank = accountState.current_realm_rank;
-  const effectiveStageRank =
-    previewRank !== null ? Math.max(1, Math.min(rank, previewRank)) : rank;
+  const effectiveStageRank = activeBreakthroughCelebration?.toRank ?? Math.max(1, Math.min(rank, previewRank ?? rank));
+  const returnToLive = () => setPreviewRank(null);
   const stageRealm = realms.find((r) => r.rank === effectiveStageRank) ?? realmProgress.currentRealm;
   const daoHeartScore = effectiveDaoHeart?.effectiveScorePct ?? accountState.dao_heart_score;
   const tribulationActive = (effectiveDaoHeart?.activeDebuff ?? 0) > 0;
@@ -78,34 +79,64 @@ export function InnerWorldView() {
     }
   }
 
-  function emitAction(kind: InnerWorldActionEvent['kind'], accentHex?: string) {
-    setActionEvent((prev) => ({ key: (prev?.key ?? 0) + 1, kind, accentHex }));
+  function scan() {
+    setActionEvent({ key: -performance.now(), kind: 'scope', atMs: Date.now() });
   }
 
   function handleScopeChange(nextScope: 'total' | 'primary' | 'cells') {
     setScope(nextScope);
-    emitAction('scope');
+    scan();
   }
 
   function handlePreviewRankChange(nextRank: number | null) {
     setPreviewRank(nextRank);
-    emitAction('scope');
+    scan();
   }
 
-  async function handleLandmarkUpgrade() {
+  async function handleLandmarkUpgrade(nameAr: string, cost?: number) {
     playFeedbackSound();
-    emitAction('upgrade');
+    emitStageEvent('upgrade', { titleAr: 'تمت ترقية ' + nameAr, deltas: { essence: -(cost ?? 0) } });
     await refreshBootstrap(true);
   }
 
-  async function handleFoundationRefined(accentHex?: string) {
+  async function handleFoundationRefined(accentHex?: string, cost?: number, subtitleAr?: string) {
     playFeedbackSound();
-    emitAction('refine', accentHex);
+    emitStageEvent('refine', { titleAr: 'اكتمل صقل الأساس', subtitleAr, accentHex, deltas: { essence: -(cost ?? 0) } });
     await refreshBootstrap(true);
   }
 
   return (
     <div className="space-y-6">
+      <InnerWorld3DStage
+        promoted={Boolean(activeBreakthroughCelebration)}
+        mode={activeBreakthroughCelebration ? 'breakthrough' : 'sanctum'}
+        fromRank={activeBreakthroughCelebration?.fromRank}
+        breakthroughKey={activeBreakthroughCelebration?.key}
+        rank={effectiveStageRank}
+        currentRank={rank}
+        onPreviewRankChange={handlePreviewRankChange}
+        realmNameAr={stageRealm.name_ar}
+        realmTier={stageRealm.tier}
+        daoHeartScore={daoHeartScore}
+        tribulationActive={tribulationActive}
+        weatherLabelAr={innerWorld.weather.labelAr}
+        weatherTone={innerWorld.weather.tone}
+        fledglingColorLevel={innerWorld.fledglingColorLevel}
+        immortalPotentialTier={innerWorld.immortalPotentialTier}
+        landmarks={innerWorld.landmarks}
+        awakenedCellsRatioPct={innerWorld.cells.ratioPct}
+        scope={scope}
+        onScopeChange={handleScopeChange}
+        actionEvent={actionEvent && (actionEvent.atMs ?? 0) > (latestStageEvent?.atMs ?? 0) ? actionEvent : latestStageEvent}
+        paused={atlasOpen || (overlay !== null && !activeBreakthroughCelebration)}
+        motionMode={motionMode}
+      />
+
+      <BreakthroughRitual onOpen={() => {
+        returnToLive();
+        setOverlay('breakthrough');
+      }} />
+
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -166,38 +197,15 @@ export function InnerWorldView() {
         </div>
       </div>
 
-      {/* Hero Stage (3D Animated Cultivator) + Three-Path Equilibrium & Foundation Panel */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.45fr_1fr]">
-        <InnerWorld3DStage
-          rank={effectiveStageRank}
-          currentRank={rank}
-          onPreviewRankChange={handlePreviewRankChange}
-          realmNameAr={stageRealm.name_ar}
-          realmTier={stageRealm.tier}
-          daoHeartScore={daoHeartScore}
-          tribulationActive={tribulationActive}
-          weatherLabelAr={innerWorld.weather.labelAr}
-          weatherTone={innerWorld.weather.tone}
-          fledglingColorLevel={innerWorld.fledglingColorLevel}
-          immortalPotentialTier={innerWorld.immortalPotentialTier}
-          landmarks={innerWorld.landmarks}
-          awakenedCellsRatioPct={innerWorld.cells.ratioPct}
-          scope={scope}
-          onScopeChange={handleScopeChange}
-          actionEvent={actionEvent}
-          paused={overlay !== null}
-          motionMode={motionMode}
-        />
-
-        <InnerWorldBalancePanel
-          innerWorld={innerWorld}
-          rank={rank}
-          worldEssence={accountState.world_essence}
-          isOffline={isOffline}
-          onRefined={handleFoundationRefined}
-          pushToast={pushToast}
-        />
-      </div>
+      <InnerWorldBalancePanel
+        innerWorld={innerWorld}
+        rank={rank}
+        worldEssence={accountState.world_essence}
+        isOffline={isOffline}
+        onBeforeAction={returnToLive}
+        onRefined={handleFoundationRefined}
+        pushToast={pushToast}
+      />
 
       {/* Cosmic Scale Ledger & Cultivator Census Pyramid */}
       <InnerWorldCosmicLedger
@@ -213,6 +221,7 @@ export function InnerWorldView() {
         rank={rank}
         worldEssence={accountState.world_essence}
         isOffline={isOffline}
+        onBeforeAction={returnToLive}
         onUpgraded={handleLandmarkUpgrade}
         pushToast={pushToast}
       />

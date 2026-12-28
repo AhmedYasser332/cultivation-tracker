@@ -5,6 +5,9 @@ import type { JourneyHeatmapDay } from '@/domain/gamification';
 import { formatDurationAr } from '@/domain/i18n/ar';
 
 export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
+  const [week, changeWeek] = useState(0);
+  const end = days.length - week * 7;
+  const start = Math.max(0, end - 7);
   const [selected, setSelected] = useState<JourneyHeatmapDay | null>(days[days.length - 1] ?? null);
 
   const levelBg = (level: JourneyHeatmapDay['level']) => {
@@ -24,7 +27,7 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
 
   return (
     <section
-      className="space-y-3 rounded-2xl border p-5"
+      className="space-y-3 rounded-2xl border p-1.5 sm:p-4"
       style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)' }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -57,8 +60,15 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-10 gap-1 sm:grid-cols-15 md:grid-cols-20">
-        {days.map((d) => {
+      <div className="flex items-center justify-between gap-1 text-xs lg:hidden">
+        <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2" disabled={start === 0}
+          onClick={() => { changeWeek(week + 1); setSelected(days[start - 1] ?? null); }}>الأسبوع السابق</button>
+        <bdi dir="ltr">{days[start]?.date}</bdi>
+        <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2" disabled={!week}
+          onClick={() => { changeWeek(week - 1); setSelected(days[end] ?? null); }}>الأسبوع التالي</button>
+      </div>
+      <div className="grid grid-cols-7 gap-px lg:grid-cols-20 lg:gap-1">
+        {days.map((d, i) => {
           const isSelected = selected?.date === d.date;
           return (
             <button
@@ -67,22 +77,24 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
               onClick={() => setSelected(d)}
               title={`${d.date}: ${formatDurationAr(d.activeSeconds)}`}
               aria-label={`يوم ${d.date}: ${formatDurationAr(d.activeSeconds)}`}
-              className="relative aspect-square w-full rounded-[5px] border transition-transform hover:scale-110"
+              aria-pressed={isSelected}
+              className={`tap-target relative rounded-md border ${i < start || i >= end ? 'hidden lg:block' : ''}`}
               style={{
                 background: levelBg(d.level),
                 borderColor: isSelected ? 'var(--ink)' : 'var(--hairline)',
               }}
             >
+              <span className="text-xs lg:hidden" style={{ color: d.level === 4 ? 'var(--jade-contrast)' : 'var(--ink)' }}>{d.date.slice(-2)}</span>
               {d.hasBreakthrough ? (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 m-auto h-1.5 w-1.5 rounded-full"
+                  className="absolute end-1 bottom-1 h-1.5 w-1.5 rounded-full"
                   style={{ background: 'var(--gold)' }}
                 />
               ) : d.wasPenalized ? (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 m-auto h-1.5 w-1.5 rounded-full"
+                  className="absolute end-1 bottom-1 h-1.5 w-1.5 rounded-full"
                   style={{ background: 'var(--crimson)' }}
                 />
               ) : null}

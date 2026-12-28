@@ -14,7 +14,7 @@ export function ManualEntryModal() {
     overlay,
     setOverlay,
     refreshBootstrap,
-    pushToast,
+    pushToast, emitStageEvent,
     playFeedbackSound,
   } = useCultivation();
 
@@ -102,12 +102,11 @@ export function ManualEntryModal() {
         idempotencyIntent: `manual:${chosenDate}:${mode}:${title.trim().slice(0, 20)}`,
       });
       playFeedbackSound();
-      pushToast(
-        res.clampedByCap
-          ? `تم التسجيل: +${res.qiDelta ?? 0} Qi و +${res.stoneDelta ?? 0} حجر (وصلت للحد اليومي للأحجار اليدوية)`
-          : `تم التسجيل بنجاح: +${res.qiDelta ?? 0} Qi و +${res.stoneDelta ?? 0} حجر`,
-        'success'
-      );
+      emitStageEvent('deed', {
+        titleAr: 'تم تسجيل العمل',
+        subtitleAr: res.clampedByCap ? 'بلغت الحد اليومي للأحجار اليدوية' : undefined,
+        deltas: { qi: res.qiDelta, stones: res.stoneDelta },
+      });
       setTitle('');
       setNote('');
       setOverlay(null);

@@ -29,10 +29,6 @@ interface Props {
 export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
   const {
     data,
-    atlasState,
-    setAtlasState,
-    navPosition,
-    setNavPosition,
     fontScale,
     setFontScale,
     motionMode,
@@ -125,7 +121,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
             المظهر والصوت وتفضيلات الجهاز
           </h3>
           <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
-            الثيم والصوت والتوقيت تُحفظ على الخادم؛ موضع الشريط وحجم الخط محفوظة محلياً لكل جهاز.
+            الثيم والصوت والتوقيت تُحفظ على الخادم؛ حجم الخط ومؤثرات الحركة محفوظة محلياً لكل جهاز.
           </p>
         </div>
         <button
@@ -294,47 +290,6 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
 
       {/* Per-Device Layout Preferences (LocalStorage) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <div className="mb-1.5 text-xs font-semibold">موضع شريط التنقل (لهذا الجهاز)</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {([
-              { id: 'bottom', label: 'سفلي عائم' },
-              { id: 'top', label: 'أعلى الصفحة' },
-            ] as const).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                data-active={navPosition === opt.id ? 'true' : undefined}
-                onClick={() => setNavPosition(opt.id)}
-                className="ct-seg-btn tap-target rounded-xl border px-2 text-xs font-semibold"
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-1.5 text-xs font-semibold">حالة أطلس المراتب (سطح المكتب)</div>
-          <div className="grid grid-cols-3 gap-1">
-            {([
-              { id: 'expanded', label: 'موسّع' },
-              { id: 'collapsed', label: 'مصغّر' },
-              { id: 'hidden', label: 'مخفي' },
-            ] as const).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                data-active={atlasState === opt.id ? 'true' : undefined}
-                onClick={() => setAtlasState(opt.id)}
-                className="ct-seg-btn tap-target rounded-xl border px-1 text-xs font-semibold"
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div>
           <div className="mb-1.5 text-xs font-semibold">حجم الخط (لهذا الجهاز)</div>
           <div className="grid grid-cols-4 gap-1">

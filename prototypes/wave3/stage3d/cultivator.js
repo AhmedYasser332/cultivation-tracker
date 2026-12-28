@@ -154,98 +154,91 @@
   S.geo={v,seed,series,put,group,mesh,basic,ball,ring,curve,tube,tubeGeo,surface,mergeGeos,xf,points,dispose,crystal};
 
   function sculptHead(root, m) {
-    const {skin, hair, strand, gold, jade, glow} = m;
+    const {skin, hair, strand, gold} = m;
     const head = group(root, [0, 3.31, .025]);
     head.rotation.x = .075;
-    const skinParts = [], hairParts = [], strandParts = [], goldParts = [], jadeParts = [], lashParts = [];
+    const skinParts = [], hairParts = [], strandParts = [], goldParts = [];
+
+    // Completely faceless (مطموس الوجه) smooth sculptural head silhouette — zero eyes, brows, nose, or mouth.
     const profileRows = [
-      [-.385,.022,.028,.175],[-.355,.098,.112,.118],[-.305,.166,.170,.062],
-      [-.230,.226,.226,.008],[-.122,.270,.274,-.012],[-.035,.289,.296,-.025],
-      [.102,.302,.315,-.036],[.244,.264,.268,-.040],[.326,.182,.188,-.042],[.388,.005,.006,-.048]
+      [-.385,.030,.034,.142],[-.355,.118,.126,.098],[-.302,.182,.184,.050],
+      [-.225,.234,.234,.008],[-.120,.272,.274,-.012],[-.025,.290,.296,-.024],
+      [.105,.302,.314,-.034],[.244,.266,.272,-.038],[.328,.186,.192,-.040],[.388,.006,.006,-.046]
     ];
-    const bump = (x,y,w,h) => exp(-x*x/(w*w)-y*y/(h*h));
-    const faceGeo = loftGeo(profileRows, ([x,y,z],a)=>{
-      const u = Math.abs(x);
-      const relief = .042*bump(x,y+.065,.034,.105) + .056*bump(x,y+.144,.041,.036)
-        + .018*bump(u-.039,y+.155,.021,.018) - .019*bump(u-.116,y+.046,.066,.040)
-        + .016*bump(u-.120,y-.008,.092,.024) + .020*bump(u-.154,y+.108,.065,.050)
-        + .017*bump(x,y+.220,.086,.038) + .013*bump(x,y+.254,.052,.016)
-        + .020*bump(x,y+.322,.082,.042);
-      return [x, y, z + relief * Math.max(0, cos(a))];
-    }, 88);
+    const faceGeo = loftGeo(profileRows, ([x,y,z]) => [x, y, z], 72);
     skinParts.push(faceGeo);
 
-    // Serene closed meditative eyelids (gentle downward crescent), soft brows & composed lips.
-    const traceGeo = (s, coords, w) => lockGeo(coords.map(([x,t]) => {
-      const p = faceGeo.sample(.5 + s * x, t);
-      return [p[0], p[1], p[2] + .004];
-    }), w, .35, 16);
-
-    const lipParts = [];
+    // Subtle ear silhouettes without facial features.
     for (const s of [-1, 1]) {
-      hairParts.push(traceGeo(s, [[.024,.568],[.056,.582],[.086,.590],[.120,.586]], .011));
-      // Gentle downward-curved closed meditation lashes (serene, never uncanny wide slits).
-      lashParts.push(traceGeo(s, [[.030,.528],[.056,.514],[.082,.514],[.106,.527]], .0062));
-      lipParts.push(traceGeo(s, [[0,.328],[.018,.329],[.040,.334],[.050,.339]], .0048));
-      skinParts.push(xf(new T.SphereGeometry(1, 16, 12), [s*.274,-.082,-.010], [0,0,-s*.24], [.043,.082,.048]));
-      goldParts.push(xf(new T.TorusGeometry(.025,.0055,6,20), [s*.300,-.162,.016]));
-      jadeParts.push(xf(new T.OctahedronGeometry(1), [s*.302,-.218,.020], null, [.012,.040,.012]));
+      skinParts.push(xf(new T.SphereGeometry(1, 14, 10), [s*.274,-.068,-.018], [0,0,-s*.20], [.038,.072,.042]));
     }
-    goldParts.push(xf(new T.OctahedronGeometry(1), [0,.096,.282], null, [.034,.078,.014]));
-    crystal(head, [0,.095,.297], [.016,.048,.008], glow);
 
-    // Swept sculpted hair cap + layered flowing locks over temples & back (natural volume in 3/4 view).
+    // Neat short-to-medium masculine hair (cropped cleanly around temples and nape — zero long hair).
     const cap = (u,t) => {
-      const a=(u-.5)*tau, f=cos(a), b=a-.28*sin(t*PI);
-      const base=.205+.235*(f-1)-.042*exp(-a*a*30)-.06*pow(sin(a),4);
-      const h=base+(.448-base)*t;
-      const r=Math.sqrt(Math.max(.002,1-pow((h-.034)/.426,2)))+.018*sin(24*b);
-      return [.332*sin(b)*r, h, -.064+.364*cos(b)*r-.042*t];
+      const a = (u - .5) * tau;
+      const f = cos(a);
+      // Higher forehead hairline in front, clean tapered crop down to mid-nape in back.
+      const base = .155 + .185 * (f - 1) - .030 * exp(-a * a * 18) - .035 * pow(sin(a), 4);
+      const h = base + (.432 - base) * t;
+      const r = Math.sqrt(Math.max(.003, 1 - pow((h - .038) / .408, 2))) + .012 * sin(18 * a);
+      return [.318 * sin(a) * r, h, -.052 + .338 * cos(a) * r - .022 * t];
     };
-    hairParts.push(surface(84, 28, cap));
-    for (let i = 0; i < 20; i++) strandParts.push(tubeGeo(series(10, (_,t)=>cap(i/20,.96*t)), .0034, 14, 5));
+    hairParts.push(surface(72, 24, cap));
+    for (let i = 0; i < 16; i++) {
+      strandParts.push(tubeGeo(series(9, (_,t) => cap(i / 16, .94 * t)), .0030, 12, 5));
+    }
+
+    // Clean masculine sideburns & short tapered back hairline (stops neatly above collar).
     for (const s of [-1, 1]) {
+      hairParts.push(lockGeo([
+        [s*.252,.135,.142],[s*.282,.032,.118],[s*.274,-.078,.098],[s*.246,-.168,.102]
+      ], .032, .35, 14));
       for (let i = 0; i < 4; i++) {
-        const k = i * .018;
+        const x = s * (.048 + i * .062);
         hairParts.push(lockGeo([
-          [s*(.018+k),.176+k,.258],[s*.164,.112+k,.255-k],[s*(.268+k),.036+k,.154-k],
-          [s*(.286+k),-.138,.112-k],[s*(.258+k),-.35,.152],[s*(.35+k),-.54,.235],[s*(.56+k),-.67,.102]
-        ], .025, .62, 20));
+          [x*.72,.22,-.25],[x,.04,-.312],[x*1.02,-.14,-.305],[x*.92,-.29,-.258]
+        ], .052 - i * .004, .58, 14));
       }
+    }
+
+    // Subtle masculine cultivator headband circlet (minimal brushed gold band, no feminine hairpin/topknot).
+    goldParts.push(xf(new T.TorusGeometry(.302, .0095, 6, 48), [0, .188, -.030], [PI / 2 + .08, 0, 0], [1, 1.04, 1]));
+
+    // Sculpted dignified masculine beard (لحية) wrapping smoothly along lower jaw and chin (no mouth/nose features).
+    const beardGeo = surface(44, 20, (u, t) => {
+      // u sweeps from left temple-jaw (-1.18 rad) across front chin (0) to right temple-jaw (+1.18 rad).
+      const a = (u - .5) * 2.36;
+      const ca = cos(a), sa = sin(a);
+      const chinFocus = pow(Math.max(0, ca), 1.45);
+      // Top edge follows clean cheek-jawline; bottom edge tapers to a neat rounded full beard below chin.
+      const yTop = -.155 - .072 * chinFocus;
+      const yBot = -.345 - .175 * chinFocus;
+      const y = yTop + (yBot - yTop) * t;
+      // Full natural masculine volume tapering cleanly at the bottom edge.
+      const fullness = Math.sin(t * PI * .88);
+      const rx = (.264 * (1 - .36 * t * t) + .022 * fullness) * (.86 + .14 * Math.abs(sa));
+      const rz = .272 * (1 - .28 * t * t) + (.042 + .046 * chinFocus) * fullness;
+      const wave = .006 * sin(a * 14 + t * 5) * fullness;
+      const zOff = -.004 + .052 * t * chinFocus;
+      return [sa * rx, y, zOff + ca * (rz + wave)];
+    });
+    hairParts.push(beardGeo);
+
+    // Sculpted beard texture strands along chin contour for crisp 3D depth under lighting.
+    for (let i = -3; i <= 3; i++) {
+      const a = i * .26;
+      const ca = cos(a), sa = sin(a);
       strandParts.push(lockGeo([
-        [s*.276,.024,.154],[s*.308,-.21,.152],[s*.288,-.38,.188],[s*.408,-.59,.238],[s*.60,-.66,.12]
-      ], .010, .7, 18));
-      // Layered tapered back hair locks for natural 3/4 silhouette instead of a rigid hood.
-      for (let i = 0; i < 7; i++) {
-        const x = s * (.038 + i * .045), spread = 1.2 + i * .09;
-        hairParts.push(lockGeo([
-          [x*.55,.30,-.22],[x,.02,-.322],[x*1.08,-.42,-.315],
-          [x*spread,-.82,-.44],[x*spread*1.08,-1.28,-.49],[x*spread*1.12,-1.78+i*.07,-.39]
-        ], .064 - i * .003, .68, 22));
-      }
-    }
-    // High noble topknot + triple jade/gold hairband + brushed gold hairpin + jade finial.
-    hairParts.push(loftGeo([
-      [.386,.108,.108,-.102],[.478,.124,.112,-.104],[.562,.158,.150,-.108],
-      [.656,.112,.118,-.132],[.694,.002,.002,-.138]
-    ], null, 32));
-    for (let i = 0; i < 3; i++) {
-      const g = xf(new T.TorusGeometry(.122 + i*.006, .014, 6, 36), [0,.416+i*.036,-.102], [PI/2,0,0]);
-      (i === 1 ? jadeParts : goldParts).push(g);
-    }
-    goldParts.push(tubeGeo([[-.34,.44,-.035],[0,.508,-.070],[.35,.582,-.090]], .015, 24, 7));
-    jadeParts.push(xf(new T.OctahedronGeometry(1), [.345,.582,-.088], [0,0,.22], [.088,.035,.035]));
-    for (const x of [-.115, 0, .115]) {
-      goldParts.push(xf(new T.OctahedronGeometry(1), [x,.504,-.002], [0,0,-x*3], [.035,.098-Math.abs(x)*.26,.020]));
+        [sa * .24, -.215, .01 + ca * .26],
+        [sa * .22, -.325, .03 + ca * .295],
+        [sa * .14, -.445 - .05 * ca, .045 + ca * .255]
+      ], .0055, .65, 10));
     }
 
     mesh(head, mergeGeos(skinParts), skin);
     mesh(head, mergeGeos(hairParts), hair);
     mesh(head, mergeGeos(strandParts), strand);
     mesh(head, mergeGeos(goldParts), gold);
-    mesh(head, mergeGeos(jadeParts), jade);
-    mesh(head, mergeGeos(lashParts), basic('#2a1d1c'));
-    mesh(head, mergeGeos(lipParts), basic('#8e5a55'));
     return head;
   }
 

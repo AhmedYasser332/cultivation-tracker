@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useSyncExternalStore } from 'react';
+import { ActionFxOverlay } from './ActionFxOverlay';
 import { IconX } from '@/client/components/icons';
 import { LedgerView } from '@/client/components/ledger/LedgerView';
 import { BreakthroughModal } from '@/client/components/overlays/BreakthroughModal';
@@ -14,12 +16,25 @@ import { SanctumView } from '@/client/components/sanctum/SanctumView';
 import { SectHallView } from '@/client/components/sect/SectHallView';
 import { SettingsView } from '@/client/components/settings/SettingsView';
 import { PrimaryNav } from '@/client/components/shell/PrimaryNav';
-import { RealmAtlasPanel } from '@/client/components/shell/RealmAtlasPanel';
+import { CompactHeader } from './CompactHeader';
+import { AtlasDrawer } from './AtlasDrawer';
 import { SkyHero } from '@/client/components/shell/SkyHero';
 import { ShopView } from '@/client/components/shop/ShopView';
 import { useKeyboardShortcuts } from '@/client/hooks/use-keyboard-shortcuts';
 import { useCultivation } from '@/client/store/cultivation-provider';
-import type { ShortcutAction } from '@/domain/shortcuts';
+import { APP_TABS, type ShortcutAction } from '@/domain/shortcuts';
+
+const InnerWorldView = dynamic(
+  () => import('../inner-world/InnerWorldView').then(m => m.InnerWorldView),
+  { ssr: false, loading: () => <p role="status">جارٍ فتح العالم الداخلي…</p> }
+);
+
+const desktop = '(min-width: 1024px)';
+function subscribeWidth(update: () => void) {
+  const media = window.matchMedia(desktop);
+  media.addEventListener('change', update);
+  return () => media.removeEventListener('change', update);
+}
 
 export function AppShell() {
   const {
@@ -28,8 +43,8 @@ export function AppShell() {
     loadError,
     activeTab,
     setActiveTab,
-    navPosition,
-    cycleAtlasState,
+    atlasOpen,
+    toggleAtlas,
     overlay,
     setOverlay,
     triggerSync,
@@ -38,26 +53,19 @@ export function AppShell() {
     dismissToast,
   } = useCultivation();
 
-  const [mobileAtlasOpen, setMobileAtlasOpen] = useState(false);
+  const inline = useSyncExternalStore(subscribeWidth, () => matchMedia(desktop).matches, () => false);
 
   const handleShortcut = useCallback(
     (action: ShortcutAction) => {
+      if (action === 'close:overlay') {
+        if (overlay) setOverlay(null);
+        else if (atlasOpen) toggleAtlas();
+        return;
+      }
+      if (overlay || atlasOpen) return;
+      const tab = APP_TABS.find(item => action === 'nav:' + item.id);
+      if (tab) return setActiveTab(tab.id);
       switch (action) {
-        case 'nav:sanctum':
-          setActiveTab('sanctum');
-          break;
-        case 'nav:sect':
-          setActiveTab('sect');
-          break;
-        case 'nav:shop':
-          setActiveTab('shop');
-          break;
-        case 'nav:ledger':
-          setActiveTab('ledger');
-          break;
-        case 'nav:settings':
-          setActiveTab('settings');
-          break;
         case 'open:manual':
           setOverlay('manual');
           break;
@@ -68,18 +76,14 @@ export function AppShell() {
           setOverlay('themes');
           break;
         case 'toggle:atlas':
-          cycleAtlasState();
+          toggleAtlas();
           break;
         case 'open:help':
           setOverlay('shortcuts');
           break;
-        case 'close:overlay':
-          if (overlay) setOverlay(null);
-          else if (mobileAtlasOpen) setMobileAtlasOpen(false);
-          break;
       }
     },
-    [setActiveTab, setOverlay, triggerSync, cycleAtlasState, overlay, mobileAtlasOpen]
+    [setActiveTab, setOverlay, triggerSync, toggleAtlas, overlay, atlasOpen]
   );
 
   useKeyboardShortcuts(handleShortcut);
@@ -124,33 +128,13 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex min-h-dvh w-full">
-      {/* Desktop Sticky Right-Aligned Realm Atlas Spine (in RTL, first flex item sits on the right) */}
-      <RealmAtlasPanel variant="desktop" />
-
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {navPosition === 'top' ? <PrimaryNav position="top" /> : null}
-
-        <SkyHero
-          mobileAtlasOpen={mobileAtlasOpen}
-          onToggleMobileAtlas={() => setMobileAtlasOpen((v) => !v)}
-        />
-
-        {/* Mobile Collapsible Sky Atlas Strip */}
-        {mobileAtlasOpen ? (
-          <div className="lg:hidden">
-            <RealmAtlasPanel variant="mobile" />
-          </div>
-        ) : null}
-
-        <main
-          className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 sm:px-6"
-          style={{
-            paddingBottom: navPosition === 'bottom' ? '28px' : '48px',
-          }}
-        >
-          {activeTab === 'sanctum' ? <SanctumView /> : null}
+    <div className="min-h-dvh w-full tabular-nums [overflow-wrap:anywhere]">
+      <CompactHeader inline={inline} />
+      <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6">
+        {activeTab === 'sanctum' && <SkyHero />}
+        <main className={inline ? 'pb-8' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
+          {activeTab === 'sanctum' && <SanctumView />}
+          {activeTab === 'world' && <InnerWorldView />}
           {activeTab === 'sect' ? <SectHallView /> : null}
           {activeTab === 'shop' ? <ShopView /> : null}
           {activeTab === 'ledger' ? <LedgerView /> : null}
@@ -161,7 +145,7 @@ export function AppShell() {
         {toasts.length > 0 ? (
           <div
             aria-live="polite"
-            className="pointer-events-none fixed end-4 top-4 z-50 flex w-[min(320px,calc(100vw-2rem))] flex-col gap-2"
+            className="pointer-events-none fixed end-4 top-16 z-[70] flex w-[min(320px,calc(100vw-2rem))] flex-col gap-2"
           >
             {toasts.map((t) => (
               <div
@@ -186,7 +170,7 @@ export function AppShell() {
                   type="button"
                   onClick={() => dismissToast(t.id)}
                   aria-label="إغلاق التنبيه"
-                  className="ct-surface-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border"
+                  className="ct-surface-btn tap-target inline-flex shrink-0 items-center justify-center rounded-lg border"
                 >
                   <IconX size={14} />
                 </button>
@@ -195,8 +179,9 @@ export function AppShell() {
           </div>
         ) : null}
 
-        {navPosition === 'bottom' ? <PrimaryNav position="bottom" /> : null}
       </div>
+      {!inline && <PrimaryNav variant="dock" />}
+      {atlasOpen && <AtlasDrawer />}
 
       {/* Global Overlays */}
       <BreakthroughModal />
@@ -206,6 +191,7 @@ export function AppShell() {
       <ThemePickerModal />
       <MohasbaReconnectModal />
       <ShortcutsHelpModal />
+      <ActionFxOverlay />
     </div>
   );
 }

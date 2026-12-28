@@ -71,7 +71,7 @@ function planet(p: Point, radius: number, color: string, intensity: number) {
 function cosmos(project: Project, s: Stage, t: number, color: string) {
   const { rank, scope, landmarks } = s;
   const observatory = landmarks.astral_law_observatory;
-  const count = 1 + Math.floor(rank / 7) + Math.floor(observatory / 3);
+  const count = rank === 1 ? 0 : 1 + Math.floor(rank / 7) + Math.floor(observatory / 3);
   const light = scope === 'cells' ? .45 : 1;
   const bodies: (Point & { radius: number; color: string })[] = [];
   for (let i = 0; i < count; i++) {
@@ -137,7 +137,8 @@ function cosmos(project: Project, s: Stage, t: number, color: string) {
 }
 
 function ribbons(c: Context, level: number, t: number, lift: number) {
-  FLEDGLING_SPECTRUM.slice(0, level).forEach(({ hex }, i) => {
+  FLEDGLING_SPECTRUM.forEach(({ hex }, i) => {
+    if (i >= level) hex = "#44586e";
     const side = i % 2 ? 1 : -1;
     const lane = Math.floor(i / 2);
     const wave = sin(t * 1.35 + i * 1.7);
@@ -157,7 +158,7 @@ function ribbons(c: Context, level: number, t: number, lift: number) {
     c.bezierCurveTo(bend, 64, 78 + 35 * lane, y + 58, x, y);
     c.bezierCurveTo(103 + lane * 40, y + 95, bend + 42, 103, 16, 64);
     c.fillStyle = silk;
-    c.globalAlpha = .78;
+    c.globalAlpha = i < level ? .78 : .13;
     c.shadowColor = hex;
     c.shadowBlur = 13;
     c.fill();
@@ -444,9 +445,9 @@ function scan(c: Context, scope: Stage['scope'], u: number, coreY: number) {
 
 function ascension(c: Context, project: Project, s: Stage, t: number, age: number, lift: number, duration: number) {
   if (age >= duration) return;
-  const coreY = 34 - lift;
+  const coreY = (s.rank === 1 ? -50 : 34) - lift;
   if (age >= .7) {
-    burst(c, (age - .7) / (duration - .7), PIVOTAL_RANKS.has(s.rank), lift);
+    burst(c, (age - .7) / (duration - .7), PIVOTAL_RANKS.has(s.rank), s.rank === 1 ? lift + 84 : lift);
     return;
   }
   const u = age / .7;
@@ -468,8 +469,13 @@ export interface Reaction {
 function reactToAction(back: Context, front: Context, project: Project, s: Stage,
   t: number, lift: number, action: Reaction) {
   const age = t - action.start;
-  const coreY = 34 - lift;
+  const coreY = (s.rank === 1 ? -50 : 34) - lift;
   switch (action.kind) {
+    case 'pill':
+    case 'claim':
+    case 'equip':
+    case 'deed':
+    case 'tap':
     case 'upgrade': {
       if (age >= 1.4) return;
       const u = age / 1.4;
@@ -530,7 +536,7 @@ export function renderScene(back: Context, front: Context, s: Stage, frame: Fram
   astrolabe(back, project, t, color);
   const law = s.landmarks.law_equilibrium_dome;
   if (law || s.rank >= 10) lawDome(back, project, s.rank, law, t, color);
-  if (s.rank >= 23) ribbons(back, s.fledglingColorLevel ?? 8, t, lift);
+  if (s.rank === 23) ribbons(back, s.fledglingColorLevel ?? 0, t, lift);
   back.save();
   back.translate(0, 201);
   back.scale(1, .14 - y * .035);
@@ -541,9 +547,11 @@ export function renderScene(back: Context, front: Context, s: Stage, frame: Fram
   back.restore();
   cosmos(project, s, t, color);
   fireflies(project, t, color);
-  inflow(front, project, 34 - lift, t, color, 'idle');
-  glow(front, 0, 34 - lift, 72 + 9 * breath, color, .14 + .08 * breath);
-  if (s.rank >= 33) crown(front, project, s.immortalPotentialTier ?? 9, s.rank, lift);
+  if (s.rank > 1) {
+    inflow(front, project, 34 - lift, t, color, 'idle');
+    glow(front, 0, 34 - lift, 72 + 9 * breath, color, .14 + .08 * breath);
+  }
+  if (s.rank === 33) crown(front, project, s.immortalPotentialTier ?? 0, s.rank, lift);
   if (s.mode === 'breakthrough') {
     glow(back, 0, -24, 240, gold, .24 * clamp((cinematicAge - .7) / .55));
     ascension(front, project, s, t, cinematicAge, lift, 1.25);

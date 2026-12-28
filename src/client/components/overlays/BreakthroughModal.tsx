@@ -12,7 +12,7 @@ import {
   IMMORTAL_POTENTIALS,
 } from '@/domain/inner-world';
 import { formatNumber } from '@/domain/i18n/ar';
-import { computeRealmProgress } from '@/domain/realms';
+import { breakthroughReadiness } from '@/client/store/breakthrough-readiness';
 
 const InnerWorld3DStage = dynamic(
   () =>
@@ -44,11 +44,13 @@ function BreakthroughModalContent() {
   const {
     data,
     motionMode,
+    activeTab,
+    setActiveBreakthroughCelebration,
     isOffline,
     setOverlay,
     setActiveTab,
     refreshBootstrap,
-    pushToast,
+    pushToast, emitStageEvent,
     playFeedbackSound,
   } = useCultivation();
 
@@ -70,22 +72,18 @@ function BreakthroughModalContent() {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      setActiveBreakthroughCelebration(null);
     };
-  }, []);
+  }, [setActiveBreakthroughCelebration]);
 
   if (!data) return null;
 
-  const { realmProgress, accountState, activeEffects, realms, settings, innerWorld } = data;
+  const { realmProgress, accountState, activeEffects, innerWorld } = data;
   const nextRealm = realmProgress.nextRealm;
   const pillActive = Boolean(activeEffects?.bottleneck_pill_active);
-  const effectiveProgress = pillActive
-    ? computeRealmProgress(
-        Number(accountState.cumulative_qi) + 200,
-        accountState.current_realm_rank,
-        realms,
-        settings.progression.realm_pacing_scale
-      )
-    : realmProgress;
+  const { progress: effectiveProgress, blocked } = breakthroughReadiness(data);
+  const promoted = activeTab === 'world' && Boolean(innerWorld);
+  const cannotConfirm = claiming || isOffline || !effectiveProgress.canBreakthrough || Boolean(blocked);
 
   const eligibleFledglingDef = innerWorld
     ? FLEDGLING_SPECTRUM.find((s) => s.level === innerWorld.eligibility.eligibleFledglingColor)
@@ -115,6 +113,12 @@ function BreakthroughModalContent() {
           claimAll,
         },
       });
+      if (res.fromRank != null && res.toRank != null && res.toRank > res.fromRank) {
+        emitStageEvent('breakthrough', {
+          titleAr: 'اكتمل اختراق المرتبة', fromRank: res.fromRank, toRank: res.toRank,
+          deltas: { essence: res.essenceGained, contribution: res.contributionGained },
+        });
+      }
       playFeedbackSound();
       const snap = await refreshBootstrap(true);
       const reachedName =
@@ -124,7 +128,7 @@ function BreakthroughModalContent() {
 
       let foundationNote: string | undefined;
       if (res.blockedReason) {
-        foundationNote = 'توقف الصعود المتعدد عند سقف الأساس الحالي — يمكنك إعادة صقل الأساس من قسم العالم الداخلي في المحراب.';
+        foundationNote = 'توقف الصعود المتعدد عند سقف الأساس الحالي — يمكنك إعادة صقل الأساس من تبويب العالم.';
       } else if ((res.fromRank ?? 0) < 33 && (res.toRank ?? 0) >= 33 && res.immortalPotentialTier) {
         const pot = IMMORTAL_POTENTIALS.find((p) => p.tier === res.immortalPotentialTier);
         if (pot) foundationNote = `تم تثبيت إمكانية الخالد: ${pot.labelAr} (${pot.tier}/9) — السقف: ${pot.ceilingLabelAr}`;
@@ -137,16 +141,18 @@ function BreakthroughModalContent() {
       const reachedRank = res.toRank ?? snap?.accountState.current_realm_rank ?? prevRank + 1;
 
       if (isMountedRef.current) {
-        setCelebrated((prev) => ({
+        const key = Date.now();
+        if (promoted) setActiveBreakthroughCelebration({ fromRank: prevRank, toRank: reachedRank, key });
+        setCelebrated({
           name: reachedName,
           fromRank: prevRank,
           toRank: reachedRank,
-          breakthroughKey: (prev?.breakthroughKey ?? 0) + 1,
+          breakthroughKey: key,
           essenceGained: Number(res.essenceGained ?? 50),
           contributionGained: Number(res.contributionGained ?? 40),
           bottleneckPillUsed: Boolean(res.bottleneckPillUsed),
           foundationNote,
-        }));
+        });
       }
       pushToast(`تم اختراق المرتبة بنجاح إلى ${reachedName}`, 'success');
     } catch (err) {
@@ -154,7 +160,7 @@ function BreakthroughModalContent() {
         if (err.payload.error === 'HORIZON_LOCKED') {
           if (isMountedRef.current) {
             setHorizonLockedMsg(
-              'الطريق إلى هذه المرتبة مغلق بسقف أساسك الحالي. انتقل إلى قسم «العالم الداخلي» في المحراب لتنفيذ «إعادة صقل الأساس» وفتح الآفاق التالية.'
+              'الطريق إلى هذه المرتبة مغلق بسقف أساسك الحالي. انتقل إلى تبويب «العالم» لتنفيذ «إعادة صقل الأساس» وفتح الآفاق التالية.'
             );
           }
           pushToast('المرتبة مغلقة بسقف الأساس — أعد صقل الأساس من قسم العالم الداخلي', 'warning');
@@ -182,6 +188,7 @@ function BreakthroughModalContent() {
   return (
     <AppDialog
       open
+      cinematic={Boolean(celebrated && promoted)}
       onClose={() => {
         setCelebrated(null);
         setHorizonLockedMsg(null);
@@ -226,7 +233,7 @@ function BreakthroughModalContent() {
             {effectiveProgress.readyBreakthroughCount > 1 ? (
               <button
                 type="button"
-                disabled={claiming || isOffline}
+                disabled={cannotConfirm}
                 onClick={() => executeBreakthrough(true)}
                 className="tap-target rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 style={{
@@ -240,7 +247,7 @@ function BreakthroughModalContent() {
             ) : null}
             <button
               type="button"
-              disabled={claiming || isOffline || !effectiveProgress.canBreakthrough}
+              disabled={cannotConfirm}
               onClick={() => executeBreakthrough(false)}
               className="tap-target rounded-xl px-5 py-2 text-sm font-bold disabled:opacity-50"
               style={{ background: 'var(--crimson)', color: '#FFFFFF' }}
@@ -254,7 +261,7 @@ function BreakthroughModalContent() {
       {celebrated ? (
         <div className="space-y-4 text-center">
           {/* Live 3D Cultivator Breakthrough Transformation Sequence */}
-          <InnerWorld3DStage
+          {!promoted && <InnerWorld3DStage
             mode="breakthrough"
             fromRank={celebrated.fromRank}
             rank={celebrated.toRank}
@@ -271,7 +278,7 @@ function BreakthroughModalContent() {
             awakenedCellsRatioPct={innerWorld?.cells.ratioPct ?? 0}
             scope="total"
             motionMode={motionMode}
-          />
+          />}
 
           <div
             className="relative overflow-hidden rounded-2xl border p-4 text-center"
@@ -316,6 +323,7 @@ function BreakthroughModalContent() {
         </div>
       ) : nextRealm ? (
         <div className="space-y-4 text-sm">
+          {blocked && !horizonLockedMsg && <p className="text-(--crimson-text)">{blocked}</p>}
           {horizonLockedMsg ? (
             <div
               role="alert"
@@ -335,12 +343,7 @@ function BreakthroughModalContent() {
                 onClick={() => {
                   setHorizonLockedMsg(null);
                   setOverlay(null);
-                  setActiveTab('sanctum');
-                  window.requestAnimationFrame(() => {
-                    document
-                      .getElementById('inner-world-section')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  });
+                  setActiveTab('world');
                 }}
                 className="tap-target rounded-lg px-3 py-1.5 text-xs font-bold"
                 style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
@@ -355,10 +358,10 @@ function BreakthroughModalContent() {
               style={{ background: 'var(--surface)', borderColor: eligibleFledglingDef.hex }}
             >
               <div className="font-bold" style={{ color: 'var(--ink)' }}>
-                بوابة الناشئ الطيفية: ستُثبّت اللون «{eligibleFledglingDef.nameAr}» ({eligibleFledglingDef.level}/8)
+                بوابة الناشئ الطيفية: ستُثبّت اللون «{eligibleFledglingDef.nameAr}» (<bdi dir="ltr">{eligibleFledglingDef.level}/8</bdi>)
               </div>
               <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                السقف المتاح بهذا الأساس: {eligibleFledglingDef.ceilingLabelAr} (يمكنك لاحقاً إعادة صقل الأساس من قسم العالم الداخلي في المحراب).
+                السقف المتاح بهذا الأساس: {eligibleFledglingDef.ceilingLabelAr} (يمكنك لاحقاً إعادة صقل الأساس من تبويب العالم).
               </div>
             </div>
           ) : null}
@@ -368,7 +371,7 @@ function BreakthroughModalContent() {
               style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)' }}
             >
               <div className="font-bold" style={{ color: 'var(--ink)' }}>
-                بوابة الخالد (9 درجات): ستُثبّت «{eligibleImmortalDef.labelAr}» ({eligibleImmortalDef.tier}/9)
+                بوابة الخالد (9 درجات): ستُثبّت «{eligibleImmortalDef.labelAr}» (<bdi dir="ltr">{eligibleImmortalDef.tier}/9</bdi>)
               </div>
               <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ink-soft)' }}>
                 السقف المتاح: {eligibleImmortalDef.ceilingLabelAr}.

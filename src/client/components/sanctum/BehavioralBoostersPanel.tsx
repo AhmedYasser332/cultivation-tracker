@@ -1,8 +1,9 @@
 'use client';
 
+import { getProjectWeight } from '@/domain/seclusion';
 import { useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { IconCheck, IconClock, IconShield, IconSparkles } from '@/client/components/icons';
+import { IconCheck, IconClock, IconShield } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 
@@ -21,6 +22,9 @@ export function BehavioralBoostersPanel() {
     !behavioralStatus.isRestDayToday &&
     behavioralStatus.gracePassesAvailable >= 1;
 
+  const timer = data.activeSeclusion;
+  const heavy = timer && getProjectWeight(timer.project_id, data.settings.toggl.project_weights) >= behavioralStatus.heavyProjectMinWeight;
+  const liveMinutes = heavy ? Math.max(0, Math.floor((Date.parse(data.serverNow) - Date.parse(timer.start_at)) / 60000)) : 0;
   const todayMin = Math.floor(behavioralStatus.todayActiveSeconds / 60);
   const warmupProgressPct = Math.min(
     100,
@@ -61,26 +65,7 @@ export function BehavioralBoostersPanel() {
   }
 
   return (
-    <section
-      aria-label="دليل محفزات الالتزام والحماية"
-      className="space-y-3 rounded-2xl border p-4 sm:p-5"
-      style={{
-        background: 'var(--surface-lift)',
-        borderColor: 'var(--hairline)',
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2" style={{ borderBottom: '1px solid var(--hairline)' }}>
-        <div className="flex items-center gap-2">
-          <IconSparkles size={17} style={{ color: 'var(--gold)' }} />
-          <h2 className="m-0 text-base font-bold" style={{ color: 'var(--ink)' }}>
-            محفّزات الالتزام وصمّامات الأمان
-          </h2>
-        </div>
-        <span className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-          ملخّص القواعد الفعّالة اليوم حتى لا تنساها
-        </span>
-      </div>
-
+    <section aria-label="دليل محفزات الالتزام والحماية">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {/* Card 1: Ice-Breaker Bonus */}
         <article
@@ -129,8 +114,11 @@ export function BehavioralBoostersPanel() {
               إضافي مرة يومياً.
             </p>
           </div>
+          {behavioralStatus.iceBreakerEnabled && !behavioralStatus.iceBreakerEarnedToday && (
+            <div className="mt-2 text-xs">الجلسة المؤهلة عند آخر تحديث <bdi dir="ltr">{liveMinutes}/{behavioralStatus.iceBreakerMinMinutes}</bdi> د</div>
+          )}
           <div className="mt-3 text-[11px] font-semibold" style={{ color: behavioralStatus.iceBreakerEarnedToday ? 'var(--jade)' : 'var(--ink-muted)' }}>
-            {behavioralStatus.iceBreakerEarnedToday
+            {!behavioralStatus.iceBreakerEnabled ? 'المكافأة متوقفة في الإعدادات' : behavioralStatus.iceBreakerEarnedToday
               ? 'أحسنت! كسرت حاجز البداية ونلت المكافأة اليوم.'
               : 'ملاحظة: يضاف البونص تلقائياً فور مزامنة أول جلسة مؤهلة.'}
           </div>
@@ -162,7 +150,7 @@ export function BehavioralBoostersPanel() {
             </div>
             <p className="m-0 mt-2 text-xs leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
               لو يومك مضغوط أو مريض، فعّلها لتجميد محنة اليوم بالكامل دون خصم تشي أو أحجار. تتجدد{' '}
-              <strong>1 بطاقة أسبوعياً</strong> وتكسب <strong>+1 إضافية</strong> عند إتمام مهمة أسبوعية
+              <strong>1 بطاقة أسبوعياً</strong> وتكسب <strong><bdi dir="ltr">+1</bdi> إضافية</strong> عند إتمام مهمة أسبوعية
               في الطائفة (بحد أقصى <bdi dir="ltr">{behavioralStatus.gracePassMaxBank}</bdi>).
             </p>
           </div>
@@ -235,7 +223,7 @@ export function BehavioralBoostersPanel() {
               </strong>
               ) بسعر طوارئ{' '}
               <strong className="tabular">
-                <bdi dir="ltr">{debtStatus.debtCost}</bdi> حجر (+{debtStatus.debtSurchargePct}%)
+                <bdi dir="ltr">{debtStatus.debtCost}</bdi> حجر (<bdi dir="ltr">+{debtStatus.debtSurchargePct}%</bdi>)
               </strong>{' '}
               بدل <bdi dir="ltr">{novelGateQuickState.singleChapterCost}</bdi>. لا عقوبة على التشي،
               وأول{' '}
@@ -267,8 +255,8 @@ export function BehavioralBoostersPanel() {
                     </div>
                     <div className="font-semibold" style={{ color: behavioralStatus.debtWarmupClaimedToday ? 'var(--jade)' : 'var(--gold)' }}>
                       {behavioralStatus.debtWarmupClaimedToday
-                        ? '✓ استلمت تذكرة الإحماء الفورية اليوم (+1 رصيد فصل)'
-                        : `تذكرة الإحماء اليوم: ${Math.min(todayMin, debtStatus.debtWarmupMinutes)}/${debtStatus.debtWarmupMinutes}د (${warmupProgressPct}%)`}
+                        ? <>استلمت تذكرة الإحماء اليوم <bdi dir="ltr">+1 رصيد فصل</bdi></>
+                        : <>تذكرة الإحماء اليوم <bdi dir="ltr">{Math.min(todayMin, debtStatus.debtWarmupMinutes)}/{debtStatus.debtWarmupMinutes}</bdi> د ({warmupProgressPct}%)</>}
                     </div>
                   </>
                 ) : null}

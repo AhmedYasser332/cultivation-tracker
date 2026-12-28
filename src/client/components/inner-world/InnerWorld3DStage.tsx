@@ -1,14 +1,16 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { MotionMode } from '@/client/types/bootstrap';
-import { PIVOTAL_RANKS } from '@/domain/inner-world';
+import { getRealmStageRecipe, type StageDriver, type StageSceneOptions, type StageActionKind } from './stage/recipes';
+import { consumeWorldEvent, getLatestUnseenWorldEvent } from '@/client/store/stage-events';
 import type { InnerWorldLandmarksMap } from '@/domain/types';
 import { clamp, gold, ice, renderScene, seed, tau, tint, type Reaction, type Ripple } from './inner-world-stage-fx';
 
 export interface InnerWorldActionEvent {
   key: number;
-  kind: 'upgrade' | 'refine' | 'scope' | 'breakthrough';
+  kind: StageActionKind;
+  atMs?: number;
   accentHex?: string;
 }
 
@@ -30,6 +32,9 @@ export interface InnerWorld3DStageProps {
   onScopeChange?: (scope: 'total' | 'primary' | 'cells') => void;
   upgradePulseKey?: number;
   actionEvent?: InnerWorldActionEvent | null;
+  promoted?: boolean;
+  equippedAura?: string | null;
+  staticFallback?: boolean;
   paused?: boolean;
   motionMode?: MotionMode;
   mode?: 'sanctum' | 'breakthrough';
@@ -38,28 +43,6 @@ export interface InnerWorld3DStageProps {
 }
 
 type Stage = InnerWorld3DStageProps;
-const scopes = [
-  ['total', 'الإجمالي (الأصلي + 50T)'],
-  ['primary', 'العالم الأصلي (التشي)'],
-  ['cells', 'الـ 50 تريليون خلية (الجسد)'],
-] as const;
-
-const notes = [
-  'تومض أول نبضة تشي في الدانتيان', 'تلتف خيوط التشي حول النواة', 'تتسع هالة النبض',
-  'يستقر الجوهر في مدار دوّار', 'يتجمع الغبار حول بذرة الحياة', 'تتموّج طاقة البحر الملكي',
-  'تدور أول قارة يشمية تحت السحب', 'تزداد السحب كثافة فوق القارة', 'تدور الكواكب حول شمس الدانتيان',
-  'تتشابك مدارات المنظومات النجمية', 'تتفتح أذرع المجرة الحلزونية', 'تزدحم الأذرع بالغبار النجمي',
-  'تضيء شبكة الخمسين تريليون خلية', 'تحمل كل خلية مستيقظة بذرة عالم', 'تستضيف الخلايا منظومات نجمية',
-  'تمتد المنظومات بين عروق التشي', 'تدور مجرة في كل خلية مستيقظة', 'تترابط المجرات في عناقيد',
-  'تدور تسعة أكوان حول كون مركزي', 'تتداخل مدارات الأكوان المتعددة', 'تتسع طبقات الأكوان الفائقة',
-  'تكتمل يقظة الخمسين تريليون خلية', 'ينساب طيف الناشئ خلف الكتفين', 'تتمدد الهالة بين خيوط الطيف',
-  'يشتد بريق الجوهر الحقيقي', 'تتسع هالة الروح الذهبية', 'تستقر المدارات فوق زهرة اللوتس',
-  'تعلو قبة السماء فوق المدارات', 'تتوهج حواف الختم الإمبراطوري', 'تزداد كثافة تيارات التشي',
-  'تنتظم المدارات حول محور السيادة', 'يتلألأ الدانتيان على عتبة الخلود', 'يظهر تاج الإمكانية فوق نواة ذهبية',
-  'يتسع قوس النجوم السماوية', 'يتوهج الختم الملكي حول النواة', 'تحيط طبقة جديدة بعرش القوانين',
-  'يشتد نور النواة الإمبراطورية', 'تمتد أشعة النواة عبر الهالة', 'تتحد المدارات في هالة ذهبية كاملة',
-];
-
 const { sin, cos } = Math;
 
 // Static geometry stays in SVG. Only the transforms and shimmer clock change per frame.
@@ -207,16 +190,12 @@ function figure(s: Stage, id: string) {
           <circle r="55" fill="none" stroke={gold} strokeWidth="3" strokeDasharray="1 5" />
         </g>
         <path d={robe} fill={paint('silk')} stroke={paint('rim')} strokeWidth="2" />
-        <ellipse cy="-166" rx="13" ry="12" fill={paint('head')} stroke={paint('rim')} />
-        <path d="M-20 -153L21 -160M-12 -155H12" stroke={paint('metal')} strokeWidth="3" />
-        <path d="M0 -156C-37 -155 -27 -114 -15 -104Q0 -87 15 -104C27 -114 37 -155 0 -156" fill={paint('head')} stroke={paint('rim')} strokeWidth="1.6" />
-        <circle cy="-130" r="11" fill={paint('fire')} />
-        <path d="M0 -137L3 -130L0 -123L-3 -130Z" fill="#fff1b5" />
+        <path d="M-24 -132Q-24 -158 0 -158T24 -132V-119Q22 -99 0 -97Q-22 -99 -24 -119Z" fill="#d2ac92" />
+        <path d="M-24 -122Q-34 -163 -3 -165Q31 -168 24 -122L19 -143Q2 -150 -19 -143Z" fill="#09192b" stroke={paint('rim')} />
+        <path d="M-25 -146Q0 -155 25 -146" stroke={gold} strokeWidth="3" fill="none" />
+        <path d="M-24 -127Q-18 -110 0 -110T24 -127L22 -109Q19 -96 0 -90Q-19 -96 -22 -109Z" fill="#081624" />
         {[-1, 1].map(side =>
           <g key={side} transform={`scale(${side} 1)`}>
-            <path d="M5 -121Q10 -118 16 -123" stroke="#c5f8ff" fill="none" opacity=".52" />
-            <path d="M1 -153Q11 -138 23 -136Q22 -150 1 -153" fill="#08152b" />
-            <path d="M17 -143Q33 -123 18 -98Q12 -85 47 -80" stroke={paint('rim')} fill="none" opacity=".68" />
             <path d="M19 -87Q14 -64 -9 -33L0 -14Q35 -53 46 -76Z" fill={paint('silk')} stroke={paint('metal')} strokeWidth="1.5" />
             <path d="M59 -70C85 -22 48 -7 58 45Q78 58 99 31Q97 91 42 78L40 40Q63 6 59 -70" fill={paint('silk')} />
             <path d="M73 -52Q79 -16 60 13M93 3Q87 38 64 45M95 57Q68 74 41 60" fill="none" stroke={paint('rim')} opacity=".59" />
@@ -225,9 +204,9 @@ function figure(s: Stage, id: string) {
             <path d="M0 -88V34L88 125M0 -60Q66 -43 75 28Q81 60 38 59" fill="none" stroke={color}
               strokeWidth={1 + vein * .4} strokeDasharray="8 3" opacity={.24 + vein * .14} />
           </g>)}
-        <circle cy="34" r="106" fill={paint('fire')} opacity={s.scope === 'primary' ? .92 : .63} />
+        {s.rank > 1 && <circle cy="34" r="106" fill={paint('fire')} opacity={s.scope === 'primary' ? .92 : .63} />}
         {s.rank >= 13 && starNet(s, id)}
-        {portal(s.rank, color, id)}
+        {s.rank > 1 && portal(s.rank, color, id)}
         {[-1, 1].map(side =>
           <g key={side} transform={`scale(${side} 1)`} stroke={paint('metal')} fill={paint('head')}>
             <path d="M76 75C54 80 51 71 42 64L34 57Q28 56 31 62L38 74Q32 78 21 78L5 80
@@ -258,7 +237,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   const body = rig.querySelector<SVGGElement>('[data-cultivator]')!;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const isStill = (s: Stage | undefined) => {
-    const mode = s?.motionMode ?? 'full';
+    const mode = s?.motionMode ?? 'system';
     return mode === 'reduced' || (mode === 'system' && motion.matches);
   };
   let stage: Stage | undefined;
@@ -360,16 +339,11 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
       y: (e.clientY - rect.top - rect.height / 2) / fit,
       start: time,
     });
-    if (ripples.length > 6) ripples.shift();
+    if (ripples.length > 3) ripples.shift();
   }
 
   const onResize = () => resize();
   const size = new ResizeObserver(onResize);
-  const viewport = new IntersectionObserver(entries => {
-    if (!stage || stage.paused) return;
-    visible = entries.at(-1)?.isIntersecting ?? false;
-    refresh();
-  });
   size.observe(host);
   host.addEventListener('pointermove', move);
   host.addEventListener('pointerleave', center);
@@ -403,20 +377,17 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
       if (event && event.key !== lastHandledEventKey.current) {
         lastHandledEventKey.current = event.key;
         if (!cinematic || event.kind !== 'breakthrough') action = { ...event, start: time };
-      } else if (!event && prev && !cinematic && prev.mode !== 'breakthrough') {
-        if (prev.rank !== next.rank) action = { kind: 'breakthrough', start: time };
-        else if ((next.upgradePulseKey ?? 0) > (prev.upgradePulseKey ?? 0)) action = { kind: 'upgrade', start: time };
-        else if (prev.scope !== next.scope) action = { kind: 'scope', start: time };
+      } else if (prev && (next.upgradePulseKey ?? 0) > (prev.upgradePulseKey ?? 0)) {
+        action = { kind: 'upgrade', start: time };
       }
       if (still) breakthroughStartTime = -Infinity;
       syncRank(next);
       if (next.paused) {
         stop();
-        viewport.disconnect();
         visible = false;
         return;
       }
-      if (!prev || prev.paused) viewport.observe(host);
+      visible = true;
       if (still || (!frame && visible)) refresh();
     },
     dispose() {
@@ -424,7 +395,6 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
       stop();
       lastHandledEventKey.current = undefined;
       size.disconnect();
-      viewport.disconnect();
       host.removeEventListener('pointermove', move);
       host.removeEventListener('pointerleave', center);
       host.removeEventListener('click', tap);
@@ -435,141 +405,191 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   };
 }
 
-export function InnerWorld3DStage(props: InnerWorld3DStageProps) {
+export function InnerWorld3DStage(props: Stage) {
   const host = useRef<HTMLDivElement>(null);
-  const scene = useRef<ReturnType<typeof mountScene>>(undefined);
-  const lastHandledEventKey = useRef<number | undefined>(undefined);
+  const fallback = useRef<HTMLDivElement>(null);
+  const driver = useRef<StageDriver | null>(null);
+  const latest = useRef(props);
+  const sync = useRef<() => void>(() => {});
+  const [gpu, setGpu] = useState(false);
+  const [orbit, setOrbit] = useState(false);
+  const [shown, setShown] = useState(props.fromRank ?? props.rank);
   const cinematic = props.mode === 'breakthrough';
-  const [shown, setDisplayRank] = useState(cinematic ? props.fromRank ?? props.rank : props.rank);
-  const displayRank = cinematic ? shown : props.rank;
+  const rank = cinematic ? shown : props.rank;
+  const live = props.currentRank ?? props.rank;
+  const preview = rank < live && !cinematic;
+  const { noteAr } = getRealmStageRecipe(rank);
   const id = useId();
-  const { realmNameAr, weatherTone, weatherLabelAr, daoHeartScore, scope } = props;
-  const tone = { jade: '#70edbe', gold, danger: '#ff9aa9' }[weatherTone];
 
-  useLayoutEffect(() => {
-    const renderer = mountScene(host.current!, setDisplayRank, lastHandledEventKey);
-    scene.current = renderer;
-    return () => renderer?.dispose();
+  useLayoutEffect(() => { latest.current = props; sync.current(); }, [props]);
+  useEffect(() => {
+    const view = host.current!, layer = fallback.current!;
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const canvas = document.createElement('canvas');
+    canvas.className = 'absolute inset-0 size-full';
+    let context: WebGL2RenderingContext | null = null;
+    let alive = true, visible = false, loading = false, failed = false;
+    let previous: Stage | undefined, handled: number | undefined;
+    let renderer: ReturnType<typeof mountScene>;
+    const allowed = () => !latest.current.staticFallback && (latest.current.motionMode === 'full' ||
+      ((latest.current.motionMode ?? 'system') === 'system' && !media.matches));
+    const options = (s: Stage): StageSceneOptions => ({
+      canvas, rank: s.rank, scope: s.scope, level: s.fledglingColorLevel, potential: s.immortalPotentialTier,
+      storm: s.tribulationActive, equippedAura: s.equippedAura, onFailure: fail, onRank: setShown,
+    });
+    function release() {
+      driver.current?.dispose();
+      driver.current = null;
+      canvas.remove();
+      previous = undefined;
+      if (alive) { setGpu(false); setOrbit(false); }
+    }
+    function fail() {
+      if (!alive) return;
+      failed = true;
+      release();
+      refresh();
+    }
+    const active = () => visible && !document.hidden && (!latest.current.paused || latest.current.promoted);
+    async function load() {
+      loading = true;
+      try {
+        context = canvas.getContext('webgl2', { alpha:false, antialias:false, preserveDrawingBuffer:true,
+          powerPreference:'high-performance' });
+        if (!context) return fail();
+        const { mountCultivatorStage } = await import('./stage/scene');
+        if (!alive || !active() || !allowed() || failed) return;
+        view.appendChild(canvas);
+        driver.current = mountCultivatorStage(view, options(latest.current));
+        previous = undefined;
+        setGpu(true);
+        refresh();
+      } catch { fail(); }
+      finally { loading = false; }
+    }
+    function refresh() {
+      if (!alive) return;
+      const s = latest.current;
+      if (!allowed() && driver.current) release();
+      const d = driver.current;
+      const running = active();
+      d?.pause(!running);
+      if (!d && running && allowed() && !failed && !loading) void load();
+      if (d) {
+        renderer?.dispose();
+        renderer = undefined;
+        if (!running) return;
+      } else {
+        renderer ??= mountScene(layer, setShown, { current: undefined });
+      }
+      const ready = running && (d || failed || !allowed());
+      const rawPending = getLatestUnseenWorldEvent();
+      if (s.mode === 'breakthrough' && rawPending?.kind === 'breakthrough') {
+        consumeWorldEvent(rawPending.key);
+      }
+      const pending = s.mode === 'breakthrough' ? null : rawPending;
+      const local = s.actionEvent;
+      const event = pending ?? (local && !('titleAr' in local) ? local : null);
+      const fresh = ready && event && event.key !== handled ? event : null;
+      if (fresh) {
+        handled = fresh.key;
+        if (pending?.key === fresh.key) consumeWorldEvent(fresh.key);
+      }
+      if (d) {
+        const startBreakthrough = s.mode === 'breakthrough' && (!previous || previous.breakthroughKey !== s.breakthroughKey ||
+          previous.mode !== s.mode);
+        if (startBreakthrough) {
+          // Fire breakthrough transition BEFORE update so scene.ts avoids triple-rebuilding geometry!
+          d.react({ kind:'breakthrough', key:s.breakthroughKey ?? 0, fromRank:s.fromRank, toRank:s.rank, atMs:Date.now() });
+        }
+        if (previous !== s) {
+          try { d.update(options(s)); } catch { return fail(); }
+        }
+        if (!startBreakthrough && fresh) {
+          d.react({ ...fresh, atMs:fresh.atMs ?? Date.now(), fromRank:undefined, toRank:undefined });
+        } else if (!startBreakthrough && previous && (s.upgradePulseKey ?? 0) > (previous.upgradePulseKey ?? 0)) {
+          d.react({ kind:'upgrade', key:s.upgradePulseKey!, atMs:Date.now() });
+        }
+      } else {
+        renderer?.bindSvg();
+        renderer?.update({ ...s, paused:!running, actionEvent:fresh, motionMode:s.staticFallback ? 'reduced' : s.motionMode });
+      }
+      previous = s;
+    }
+    const observer = new IntersectionObserver(entries => {
+      visible = !!entries.at(-1)?.isIntersecting;
+      refresh();
+    });
+    observer.observe(view);
+    sync.current = refresh;
+    document.addEventListener('visibilitychange', refresh);
+    media.addEventListener('change', refresh);
+    return () => {
+      alive = false;
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', refresh);
+      media.removeEventListener('change', refresh);
+      renderer?.dispose();
+      release();
+      context?.getExtension('WEBGL_lose_context')?.loseContext();
+    };
   }, []);
-  useLayoutEffect(() => { scene.current?.bindSvg(); }, [displayRank]);
-  useLayoutEffect(() => { scene.current?.update(props); }, [props]);
 
-  const rankLabel = <span dir="ltr" className="inline-block whitespace-nowrap">{displayRank}/39</span>;
-  const liveRank = props.currentRank ?? props.rank;
-  const isPreviewingHistory = !cinematic && props.rank < liveRank;
-
+  const button = 'tap-target rounded-lg border border-sky-200/25 px-2 text-xs text-sky-100 hover:bg-white/10 aria-pressed:bg-cyan-300/20 disabled:opacity-40';
+  const inspect = (n: number) => props.onPreviewRankChange?.(n >= live ? null : Math.max(1, n));
   return (
     <section dir="rtl" lang="ar" aria-label="العالم الداخلي" data-realm-tier={props.realmTier}
-      className="@container relative isolate min-w-0 overflow-hidden rounded-2xl border border-cyan-100/20 text-[#edf5ff] not-italic tabular-nums"
-      style={{ letterSpacing: 0, background: props.tribulationActive
-        ? 'radial-gradient(ellipse, #331637, #100d26 56%, #070816)'
-        : 'radial-gradient(ellipse, #102f47, #071329 54%, #030914)' }}>
-      {cinematic ? (
-        <span aria-live="polite"
-          className="pointer-events-none absolute start-2 top-2 z-10 rounded-full border border-amber-200/30 bg-slate-950/75 px-3 py-1 text-xs font-semibold text-amber-100">
-          رتبة {rankLabel}
+      className={`@container isolate min-w-0 overflow-hidden border border-cyan-100/20 bg-[#06122a] text-sky-50 not-italic tabular-nums ${props.promoted ? 'fixed inset-0 z-50 flex flex-col justify-center' : 'relative rounded-2xl'}`}
+      style={{ letterSpacing: 0 }}>
+      {!cinematic && !props.promoted && <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 text-sm">
+        <h3 className="text-lg font-bold">{props.realmNameAr} <bdi dir="ltr">#{rank}/39</bdi></h3>
+        <span className={props.weatherTone === 'danger' ? 'text-rose-300' : 'text-amber-200'}>
+          {props.weatherLabelAr} · قلب الداو <bdi dir="ltr">{props.daoHeartScore.toFixed(2)}/100</bdi>
         </span>
-      ) : (
-        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 text-sm">
-          <div className="min-w-0 [overflow-wrap:anywhere]">
-            <h3 className="text-2xl leading-tight font-bold @lg:text-3xl" style={{ fontFamily: 'Amiri, serif' }}>{realmNameAr}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[#c2d9ee]">
-              <span>
-                رتبة {rankLabel}
-              </span>
-              {isPreviewingHistory && (
-                <span className="rounded-md border border-amber-300/40 bg-amber-300/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
-                  معاينة مرتبة سابقة
-                </span>
-              )}
-              {PIVOTAL_RANKS.has(displayRank) && <span className="rounded-md bg-amber-300/10 px-2 py-0.5 text-xs text-amber-200">تحول محوري</span>}
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs @lg:flex-col @lg:items-end @lg:text-sm">
-            <span className="rounded-full border bg-black/20 px-3 py-1 [overflow-wrap:anywhere]" style={{ color: tone, borderColor: tone + '66' }}>
-              {weatherLabelAr}
-            </span>
-            <span className="font-bold text-amber-200">
-              قلب الداو <span dir="ltr" className="inline-block whitespace-nowrap">{daoHeartScore.toFixed(2)}/100</span>
-            </span>
-          </div>
-        </header>
-      )}
-      <div ref={host} role="img" aria-label={`صاقل في جلسة تأمل، ${notes[displayRank - 1]}`}
-        className={`relative [perspective:900px] ${cinematic ? 'h-[220px] sm:h-[260px]' : 'h-[clamp(300px,94cqw,492px)]'}`}>
-        <canvas className="absolute inset-0 size-full" />
-        <div className="absolute inset-0 will-change-transform">{figure({ ...props, rank: displayRank }, id)}</div>
-        <canvas className="pointer-events-none absolute inset-0 size-full" />
+      </header>}
+      <div ref={host} role="button" tabIndex={0} aria-label={`تأمل الصاقل، ${noteAr}`}
+        onKeyDown={e => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (driver.current) driver.current.react({ kind:'tap', key:0, atMs:Date.now() });
+          else fallback.current?.dispatchEvent(new MouseEvent('click', {clientX:e.currentTarget.getBoundingClientRect().left + e.currentTarget.clientWidth/2, clientY:e.currentTarget.getBoundingClientRect().top + e.currentTarget.clientHeight*.4}));
+        }}
+        className={`relative touch-pan-y ${props.promoted ? 'min-h-0 flex-1' : cinematic ? 'h-[220px] sm:h-[260px]' : 'h-[clamp(300px,94cqw,492px)]'}`}>
+        <div ref={fallback} className={`absolute inset-0 [perspective:900px] ${gpu ? 'invisible' : ''}`}>
+          <canvas className="absolute inset-0 size-full" />
+          <div className="absolute inset-0">{figure({ ...props, rank }, id)}</div>
+          <canvas className="pointer-events-none absolute inset-0 size-full" />
+        </div>
       </div>
-      {!cinematic && (
-        <footer className="space-y-2.5 px-2 pb-3 @lg:px-4">
-          <p aria-live="polite" className="m-0 text-center text-sm text-[#ffdfa1]">{notes[displayRank - 1]}</p>
-          <div role="group" aria-label="نطاق العالم" className="grid grid-cols-3 gap-1 rounded-xl border border-sky-200/20 bg-black/25 p-1">
-            {scopes.map(([key, label]) =>
-              <button key={key} type="button" aria-pressed={scope === key} onClick={() => props.onScopeChange?.(key)}
-                className="min-h-[44px] min-w-0 cursor-pointer rounded-lg border border-transparent px-1 py-1 text-xs leading-relaxed font-semibold text-balance text-sky-100 hover:bg-sky-200/10 focus-visible:outline-2 focus-visible:outline-amber-200 aria-pressed:border-cyan-200/60 aria-pressed:bg-cyan-300/15 aria-pressed:text-cyan-100 @lg:text-sm">
-                {label}
-              </button>)}
+      <p aria-live="polite" className="m-0 px-3 py-2 text-center text-sm text-[#ffdfa1]">{noteAr}</p>
+      {!cinematic && !props.promoted && <footer className="space-y-2 px-3 pb-3">
+        {gpu && <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" className={button} aria-pressed={orbit} onClick={() => {
+            driver.current?.setOrbit(!orbit); setOrbit(!orbit);
+          }}>دوران حر <bdi dir="ltr">360°</bdi></button>
+          <button type="button" className={button} onClick={() => driver.current?.reset()}>ضبط الكاميرا</button>
+        </div>}
+        {props.onScopeChange && <div role="group" aria-label="نطاق العالم" className="grid grid-cols-3 gap-1">
+          {(['total','primary','cells'] as const).map(key =>
+            <button type="button" key={key} className={button} aria-pressed={props.scope === key}
+              onClick={() => props.onScopeChange?.(key)}>
+              {key === 'total' ? 'الإجمالي' : key === 'primary' ? 'الأصلي' : <><bdi dir="ltr">50T</bdi> خلية</>}
+            </button>)}
+        </div>}
+        {props.scope === 'cells' && rank < 13 && <p className="text-center text-xs">الخلايا ساكنة حتى بناء الأساس.</p>}
+        {props.onPreviewRankChange && live > 1 && <>
+          {preview && <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-amber-200">
+            معاينة تاريخية
+            <button type="button" className={button} onClick={() => inspect(live)}>العودة للحاضر</button>
+          </div>}
+          <div className="flex items-center gap-2">
+            <button type="button" className={button} disabled={rank <= 1} onClick={() => inspect(rank-1)}>السابق</button>
+            <input type="range" min={1} max={live} value={rank} className="tap-target w-0 flex-1 accent-teal-300"
+              aria-label="استعراض المراتب السابقة" onChange={e => inspect(+e.target.value)} />
+            <button type="button" className={button} disabled={rank >= live} onClick={() => inspect(rank+1)}>التالي</button>
           </div>
-          {liveRank > 1 && props.onPreviewRankChange && (
-            <div className="rounded-xl border border-sky-200/20 bg-black/30 px-2.5 py-2">
-              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-sky-100">
-                  أرشيف تطور الشكل (رتبة <bdi dir="ltr">1–{liveRank}</bdi>)
-                </span>
-                {isPreviewingHistory ? (
-                  <button
-                    type="button"
-                    onClick={() => props.onPreviewRankChange?.(null)}
-                    className="min-h-[32px] cursor-pointer rounded-lg border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[11px] font-bold text-amber-100 hover:bg-amber-300/25"
-                  >
-                    العودة لمرتبتي (<bdi dir="ltr">#{liveRank}</bdi>)
-                  </button>
-                ) : (
-                  <span className="text-[11px] text-[#c2d9ee]">مرتبتك الحالية</span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={props.rank <= 1}
-                  onClick={() => props.onPreviewRankChange?.(Math.max(1, props.rank - 1))}
-                  aria-label="المرتبة السابقة"
-                  className="min-h-[44px] min-w-[44px] shrink-0 cursor-pointer rounded-lg border border-sky-200/25 bg-black/30 px-2 text-xs font-bold text-sky-100 hover:bg-sky-200/15 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  السابق
-                </button>
-                <input
-                  type="range"
-                  dir="ltr"
-                  min={1}
-                  max={liveRank}
-                  step={1}
-                  value={props.rank}
-                  aria-label="استعراض شكل المراتب السابقة"
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    props.onPreviewRankChange?.(next >= liveRank ? null : next);
-                  }}
-                  className="min-h-[44px] min-w-0 flex-1 accent-[#56e4ac]"
-                />
-                <button
-                  type="button"
-                  disabled={props.rank >= liveRank}
-                  onClick={() => {
-                    const next = Math.min(liveRank, props.rank + 1);
-                    props.onPreviewRankChange?.(next >= liveRank ? null : next);
-                  }}
-                  aria-label="المرتبة التالية"
-                  className="min-h-[44px] min-w-[44px] shrink-0 cursor-pointer rounded-lg border border-sky-200/25 bg-black/30 px-2 text-xs font-bold text-sky-100 hover:bg-sky-200/15 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  التالي
-                </button>
-              </div>
-            </div>
-          )}
-        </footer>
-      )}
+        </>}
+      </footer>}
     </section>
   );
 }

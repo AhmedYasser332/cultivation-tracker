@@ -12,7 +12,8 @@ interface Props {
   rank: number;
   worldEssence: number;
   isOffline: boolean;
-  onUpgraded: () => Promise<void>;
+  onBeforeAction: () => void;
+  onUpgraded: (nameAr: string, essenceCost?: number) => Promise<void>;
   pushToast: (text: string, tone?: 'success' | 'warning' | 'danger' | 'info') => void;
 }
 
@@ -27,6 +28,7 @@ export function InnerWorldLandmarksGrid({
   rank,
   worldEssence,
   isOffline,
+  onBeforeAction,
   onUpgraded,
   pushToast,
 }: Props) {
@@ -34,15 +36,15 @@ export function InnerWorldLandmarksGrid({
 
   async function handleUpgrade(landmarkId: InnerWorldLandmarkId, nextLevel: number, nameAr: string) {
     if (busyId || isOffline) return;
+    onBeforeAction();
     setBusyId(landmarkId);
     try {
-      await apiFetchJson('/api/inner-world/upgrade', {
+      const res = await apiFetchJson<{ essenceCost?: number }>('/api/inner-world/upgrade', {
         method: 'POST',
         idempotencyIntent: `iw-upgrade:${landmarkId}:lv${nextLevel}`,
         body: { landmarkId },
       });
-      pushToast(`تمت ترقية «${nameAr}» إلى المستوى ${nextLevel} بنجاح`, 'success');
-      await onUpgraded();
+      await onUpgraded(nameAr, res.essenceCost);
     } catch (err) {
       if (err instanceof ApiRequestError) {
         if (err.payload.error === 'INSUFFICIENT_ESSENCE') {
