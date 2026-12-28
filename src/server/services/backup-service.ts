@@ -1,19 +1,35 @@
 import { z } from 'zod';
+import { normalizeWard } from '@/domain/shop/effects';
+import { assertPublicZeroLeak } from '@/domain/public-privacy';
 import { validateRealmsList } from '@/domain/realms';
 import { BackupDocumentSchema, SettingsConfigSchema } from '@/domain/validation';
 import { dbRpc } from '@/server/db/rpc';
 import { getLatestSettingsVersion, saveSettingsWithCoolingOff } from '@/server/services/settings-service';
+export { assertPublicZeroLeak } from '@/domain/public-privacy';
 
 export async function exportWorkspaceBackup(): Promise<Record<string, unknown>> {
-  return dbRpc.exportBackup();
+  const raw = await dbRpc.exportBackup();
+  assertPublicZeroLeak(raw, { rawBackup: true });
+  if (!BackupDocumentSchema.safeParse(raw).success) throw new Error('INVALID_BACKUP');
+  return raw;
 }
 
 export async function restoreEmptyWorkspaceBackup(
   rawBody: unknown, idemKey?:string
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  const parsed = BackupDocumentSchema.safeParse(rawBody);
+  let normalized: unknown;
+  try {
+    normalized = normalizeWard(rawBody, 'in');
+    const version = (normalized as {format_version?:unknown})?.format_version;
+    // Legacy v1 active_effects_json also used a snake-case ward flag.
+    if (version === 2) assertPublicZeroLeak(normalized, {rawBackup:true});
+    else assertPublicZeroLeak(normalizeWard(normalized, 'out'));
+  } catch {
+    return { status: 400, body: { error: 'VALIDATION_ERROR' } };
+  }
+  const parsed = BackupDocumentSchema.safeParse(normalized);
   if (!parsed.success) {
-    return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
+    return { status: 400, body: { error: 'VALIDATION_ERROR' } };
   }
 
   const realmCheck = validateRealmsList(parsed.data.realm_definitions);

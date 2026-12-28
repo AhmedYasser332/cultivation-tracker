@@ -344,6 +344,8 @@ export function applyDaoHeartModifiers(params: {
   tribulationDate: string | null;
   incenseBonus: number;
   incenseDate: string | null;
+  crisisHeartBonus?: number;
+  heartStrainPoints?: number;
   floorPct: number;
   maxBonusPct: number;
 }): EffectiveDaoHeartSnapshot {
@@ -356,8 +358,12 @@ export function applyDaoHeartModifiers(params: {
     params.incenseDate === params.todayIso && Number.isFinite(params.incenseBonus)
       ? Math.max(0, Math.min(20, params.incenseBonus))
       : 0;
-  const effectiveScorePct = Math.round(Math.max(0, Math.min(100, rawScorePct - activeDebuff + activeIncense)) * 100) / 100;
-  const effectiveBonusPct = computeDaoHeartBonusPct(effectiveScorePct, params.floorPct, params.maxBonusPct);
+  const bonus = Math.max(0, Math.min(20, params.crisisHeartBonus || 0));
+  const strain = Math.max(0, Math.min(25, params.heartStrainPoints || 0));
+  const score = rawScorePct - activeDebuff + activeIncense + bonus - strain;
+  const effectiveScorePct = Math.round(Math.max(0, Math.min(100, score)) * 100) / 100;
+  const effectiveBonusPct = params.floorPct >= 100 ? 0 :
+    computeDaoHeartBonusPct(effectiveScorePct, params.floorPct, Math.min(25, params.maxBonusPct));
   return {
     rawScorePct,
     activeDebuff,

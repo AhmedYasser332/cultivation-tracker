@@ -1,6 +1,7 @@
 import {callRpc, type RpcStatusBody} from './caller'
 import {shopRpc} from './shop-rpc'
 import {focusRpc} from './focus-rpc'
+import {vaultRpc} from './vault-rpc'
 export type {RpcStatusBody} from './caller'
 export const dbRpc = {
   syncOwnerPassword: (passwordHash: string) =>
@@ -66,6 +67,7 @@ export const dbRpc = {
 
   ...shopRpc,
   ...focusRpc,
+  ...vaultRpc,
   breakthrough: (expectedRank: number, claimAll = false, todayIso?: string, idemKey?: string) =>
     callRpc<RpcStatusBody>('rpc_breakthrough', {
       p_expected_rank: expectedRank,

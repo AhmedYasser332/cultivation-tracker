@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
+import { VaultBoundary } from '../vault/VaultBoundary';
 import { ActionFxOverlay } from './ActionFxOverlay';
 import { IconX } from '@/client/components/icons';
 import { LedgerView } from '@/client/components/ledger/LedgerView';
@@ -37,6 +38,10 @@ function subscribeWidth(update: () => void) {
 }
 
 export function AppShell() {
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const shellRef = useCallback((el: HTMLDivElement | null) => {
+    if (el) el.inert = vaultOpen;
+  }, [vaultOpen]);
   const {
     data,
     loading,
@@ -128,7 +133,9 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh w-full tabular-nums [overflow-wrap:anywhere]">
+    <>
+    <div ref={shellRef} aria-hidden={vaultOpen || undefined}
+      className="min-h-dvh w-full tabular-nums [overflow-wrap:anywhere]">
       <CompactHeader inline={inline} />
       <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6">
         {activeTab === 'sanctum' && <SkyHero />}
@@ -181,7 +188,7 @@ export function AppShell() {
 
       </div>
       {!inline && <PrimaryNav variant="dock" />}
-      {atlasOpen && <AtlasDrawer />}
+      {atlasOpen && !vaultOpen && <AtlasDrawer />}
 
       {/* Global Overlays */}
       <BreakthroughModal />
@@ -193,5 +200,7 @@ export function AppShell() {
       <ShortcutsHelpModal />
       <ActionFxOverlay />
     </div>
+    <VaultBoundary onOpenChange={setVaultOpen} />
+    </>
   );
 }

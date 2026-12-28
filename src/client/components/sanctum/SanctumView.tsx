@@ -77,6 +77,10 @@ export function SanctumView() {
         </div>
       </div>
 
+      {!isOffline && (data.wave3?.sealWhisperDue ?? data.sealWhisperDue) && (
+        <p className="text-xs text-(--ink-muted)">همسة هادئة: ثمة ما يستحق مراجعتك اليوم.</p>
+      )}
+
       {/* Offline Read-Only Snapshot Banner */}
       {isOffline ? (
         <div

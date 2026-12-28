@@ -11,7 +11,7 @@ export interface ItemQuote {
   itemId:string; rev:number; category:1|2|3|4|5|6; version:ShopVersion
   price:number; settingsVersion:number; fingerprint:string; delta:Delta; resolved:GameEffect[]; amounts:number[]
   soleDose?:boolean; reservedBp?:number; reservedQi?:number; purchasedToday:number; purchasedWeek:number; eligible:boolean
-  reasons:string[]; nextAt:string|null; held:number; owned:boolean
+  eligibilityCodes:string[]; nextAt:string|null; held:number; owned:boolean
 }
 
 export type Clock = { serverNow:string; todayIso:string }

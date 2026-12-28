@@ -30,8 +30,8 @@ export function ShopItemCard({
   const { version } = quote;
   const currency = CURRENCY_META[version.currency];
   const primaryReason = !quote.eligible
-    ? quote.reasons.length > 0
-      ? translateShopReason(quote.reasons[0]!)
+    ? quote.eligibilityCodes.length > 0
+      ? translateShopReason(quote.eligibilityCodes[0]!)
       : 'غير متاح للشراء حالياً'
     : null;
   const canClickBuy = !isOffline && quote.eligible;

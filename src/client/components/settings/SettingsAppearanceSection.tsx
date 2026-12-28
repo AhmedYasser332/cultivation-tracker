@@ -1,5 +1,8 @@
 'use client';
 
+import { clearOfflineSnapshot } from '@/client/store/offline-snapshot';
+import { broadcastLock } from '@/client/vault/lease';
+
 import { useState, type FormEvent } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { playNaturalSound } from '@/client/audio/natural-audio';
@@ -97,12 +100,15 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
   async function handleLogout(allDevices: boolean) {
     if (loggingOut) return;
     setLoggingOut(true);
+    broadcastLock();
     try {
       await apiFetchJson('/api/auth/logout', {
         method: 'POST',
         body: { allDevices },
         skipAuthRedirect: true,
       });
+      clearOfflineSnapshot();
+      broadcastLock();
       window.location.assign('/login');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'تعذر تسجيل الخروج', 'danger');

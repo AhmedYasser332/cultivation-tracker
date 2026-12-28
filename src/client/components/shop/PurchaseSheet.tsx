@@ -197,7 +197,7 @@ export function PurchaseSheet({
           </div>
         ) : null}
 
-        {!quote.eligible && quote.reasons.length > 0 ? (
+        {!quote.eligible && quote.eligibilityCodes.length > 0 ? (
           <div
             className="rounded-xl border px-3 py-2 text-xs font-semibold"
             style={{
@@ -206,7 +206,7 @@ export function PurchaseSheet({
               color: 'var(--crimson-text)',
             }}
           >
-            {translateShopReason(quote.reasons[0]!)}
+            {translateShopReason(quote.eligibilityCodes[0]!)}
           </div>
         ) : null}
 

@@ -1,4 +1,15 @@
 import { getSupabaseAdmin } from '@/server/db/supabase';
+import { assertPublicZeroLeak, maskedTitles } from '@/domain/public-privacy';
+
+export function maskInnerBalance(r: Record<string,unknown>) {
+  return {
+    id:r.id, created_at:r.created_at, effective_date:r.effective_date, entry_type:'ledger',
+    source:'tribulation', kind:'inner_balance', external_id:null, metadata_json:{},
+    title:typeof r.title==='string' && maskedTitles.has(r.title) ? r.title : 'توازن داخلي',
+    qi_delta:Number(r.qi_delta), stone_delta:Number(r.stone_delta), credit_delta:0,
+    essence_delta:Number(r.essence_delta), contribution_delta:Number(r.contribution_delta), committed_delta:0,
+  };
+}
 
 export type LedgerFilter =
   | 'all'
@@ -60,7 +71,11 @@ export async function queryLedgerFeed(params: {
     const nextCursor = hasMore ? String(page[page.length - 1]!.id) : null;
 
     return {
-      items: page.map((r) => ({ ...r, entry_type: 'audit' })),
+      items: page.flatMap((r) => {
+        if (/vault|relapse|inner_?demon|habit|streak|crisis|wound|covenant|whisper/i.test(r.event_type)) return [];
+        try { assertPublicZeroLeak(r.payload_json); } catch { return []; }
+        return [{ id:r.id, created_at:r.created_at, event_type:r.event_type, payload_json:{}, entry_type:'audit' }];
+      }),
       nextCursor,
     };
   }
@@ -109,6 +124,7 @@ export async function queryLedgerFeed(params: {
   const blockKeySet = new Set<string>();
   const directEntryIdSet = new Set<number>();
   for (const r of page) {
+    if (r.kind === 'inner_balance') continue;
     const meta = asRecord(r.metadata_json);
     if (typeof meta.block_key === 'string' && meta.block_key.trim().length > 0) {
       blockKeySet.add(meta.block_key.trim());
@@ -247,6 +263,7 @@ export async function queryLedgerFeed(params: {
   const nextCursor = hasMore ? String(page[page.length - 1]!.id) : null;
   return {
     items: page.map((r) => {
+      if (r.kind === 'inner_balance') return maskInnerBalance(r);
       const meta = asRecord(r.metadata_json);
       const blockKey = typeof meta.block_key === 'string' ? meta.block_key.trim() : '';
       const block = blockKey ? blockByKey.get(blockKey) : undefined;

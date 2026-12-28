@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { VaultCommand, VaultQuery, VaultSnapshot } from '@/domain/vault/contracts';
+import { PreviewChanged, RequestFailed, type Result, type Transport } from './transport';
+
+export type Tab = 'live' | 'analytics' | 'settings';
+export type SessionProps = { client: Transport; onPublicBalanceMutated: () => void };
+export type Session = ReturnType<typeof useVaultSession>;
+export type Ready = Session & { snapshot: VaultSnapshot };
+
+export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps) {
+  const { lease } = client;
+  const [snapshot, setSnapshot] = useState<VaultSnapshot | null>(null);
+  const [selectedHabitId, selectHabit] = useState<string | null>(null);
+  const [activeSubTab, setTab] = useState<Tab>('live');
+  const [notice, notify] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [allowances, setAllowances] = useState<Record<string, number>>({});
+  const writing = useRef(false);
+  const version = useRef(0);
+  const panicHide = useCallback(() => lease.lock(), [lease]);
+
+  const report = useCallback((error: unknown) => {
+    if (lease.signal.aborted) return;
+    const status = error instanceof RequestFailed ? error.status : 400;
+    if (!status) setOffline(true);
+    notify(status === 429 ? 'تمهّل قليلاً ثم أعد المحاولة.' :
+      status === 409 ? 'تغيّرت البيانات أو تعذّر تنفيذ الطلب. حدّث العرض قبل المحاولة.' :
+      status === 400 ? 'تعذّر اعتماد البيانات. راجع القيم والتوقيت.' :
+      'تعذّر تأكيد العملية. حدّث العرض للتحقق من النتيجة قبل المحاولة.');
+  }, [lease]);
+
+  const read = useCallback(async <Q extends VaultQuery>(query: Q, changed?: (error: PreviewChanged) => void) => {
+    try { return await client.read(query); }
+    catch (error) {
+      if (error instanceof PreviewChanged && changed) changed(error);
+      else report(error);
+    }
+  }, [client, report]);
+
+  const refresh = useCallback(async () => {
+    const id = ++version.current;
+    setLoading(true);
+    const data = await read({ op: 'snapshot' });
+    if (lease.signal.aborted || id !== version.current) return;
+    if (data) {
+      lease.calibrate(data.serverNow);
+      if (lease.signal.aborted) return;
+      setSnapshot(data);
+      setOffline(false);
+    } else setOffline(true);
+    setLoading(false);
+  }, [lease, read]);
+
+  useEffect(() => {
+    const wake = () => { if (!document.hidden && !writing.current) void refresh(); };
+    const disconnect = () => setOffline(true);
+    const interact = (event: Event) => { if (event.isTrusted) lease.interact(); };
+    const inputs = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input'];
+    inputs.forEach(type => window.addEventListener(type, interact, { capture: true, passive: true }));
+    window.addEventListener('online', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('offline', disconnect);
+    const initial = setTimeout(wake, 0);
+    return () => {
+      clearTimeout(initial);
+      inputs.forEach(type => window.removeEventListener(type, interact, true));
+      window.removeEventListener('online', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('offline', disconnect);
+    };
+  }, [lease, refresh]);
+
+  // Reconcile at the next day boundary only, including when a card sits open.
+  useEffect(() => {
+    if (!snapshot || offline || busy || loading) return;
+    const period = 86_400_000;
+    const next = Math.min(...snapshot.habits.filter(h => !h.archivedAt).map(h => {
+      const start = Date.parse(h.streakStartedAt);
+      return start + (1 + Math.floor((Date.parse(snapshot.serverNow) - start) / period)) * period;
+    }));
+    if (!Number.isFinite(next) || next - lease.now() > 3_600_000) return;
+    const timer = setTimeout(refresh, Math.max(1000, next - lease.now() + 250));
+    return () => clearTimeout(timer);
+  }, [snapshot, lease, offline, busy, loading, refresh]);
+
+  async function run<T>(action: () => Promise<T>) {
+    if (writing.current || offline || lease.signal.aborted) return;
+    writing.current = true;
+    setBusy(true);
+    notify('');
+    try { return await action(); }
+    catch (error) { report(error); }
+    finally {
+      writing.current = false;
+      if (!lease.signal.aborted) setBusy(false);
+    }
+  }
+
+  function write<C extends VaultCommand>(command: C, changed?: (error: PreviewChanged) => void) {
+    return run(async (): Promise<Result<C['op']> | undefined> => {
+      try {
+        const result = await client.write(command);
+        if (!result || lease.signal.aborted) return;
+        if ('remainingThisWeek' in result) {
+          const id = command.op === 'resisted' ? command.habitId :
+            'crisisId' in command && snapshot?.habits.find(h => h.crisis?.id === command.crisisId)?.id;
+          if (id) setAllowances(old => ({ ...old, [id]: result.remainingThisWeek }));
+        }
+        if (['claim', 'penalty', 'finish', 'resisted'].includes(command.op)) onPublicBalanceMutated();
+        if ('target' in result) {
+          notify(result.state === 'applied' ? 'حُفظ التعديل.' : 'أُدرج التعديل المؤجّل في قائمة الانتظار.');
+        }
+        await refresh();
+        if (!lease.signal.aborted) return result;
+      } catch (error) {
+        if (error instanceof PreviewChanged && changed) changed(error);
+        else throw error;
+      }
+    });
+  }
+
+  function restore(file: File) {
+    return run(async () => {
+      if (await client.restore(file) && !lease.signal.aborted) {
+        panicHide();
+        onPublicBalanceMutated();
+      }
+    });
+  }
+
+  function download() {
+    return run(async () => {
+      const blob = await client.exportArchive();
+      if (!blob || lease.signal.aborted) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      const revoke = () => URL.revokeObjectURL(link.href);
+      lease.signal.addEventListener('abort', revoke, { once: true });
+      try {
+        link.download = 'archive-v2.bin';
+        link.click();
+      } finally {
+        revoke();
+        lease.signal.removeEventListener('abort', revoke);
+      }
+    });
+  }
+
+  return {
+    snapshot, selectedHabitId, selectHabit, activeSubTab, setTab, notice, notify, loading, busy,
+    offline, allowances, disabled: busy || offline || loading, panicHide, lease, refresh, read, write, restore, download,
+  };
+}

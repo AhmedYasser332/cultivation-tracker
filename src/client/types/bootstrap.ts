@@ -276,6 +276,8 @@ export interface LedgerFeedItem {
 }
 
 export interface BootstrapSnapshot {
+  wave3?: Partial<import('@/domain/shop/model').Hints>;
+  effectiveScore?:number; effectiveBonusPct?:number;
   availableContribution?:number; equippedAura?:string|null; effectsRevision?:number; shopRevision?:number;
   bottleneckBonusQi?:number; bottleneckHeartReduction?:number; sessionOffer?:SessionOffer|null; timedOffer?:TimedOffer|null;
   graceMinutes?:number; baseMicroBreakGraceMinutes?:number; graceByDate?:Record<string,number>;

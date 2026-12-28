@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {assertPublicZeroLeak} from '@/domain/public-privacy'
 import {Aura,Effect,ItemVersion,ItemId,normalizeWard,Edit} from '@/domain/shop/effects'
 import type {ShopSnapshot} from '@/domain/shop/model'
 import {dbRpc} from '../db/rpc'
@@ -24,7 +25,10 @@ export function response<T>(res:{status:number;body:Record<string,unknown>},sche
 }
 export async function shopCatalog():Promise<ShopSnapshot>{
  const res=await dbRpc.shopSnapshot()
- return Snapshot.parse(normalizeWard(res.body,'out'))
+ const snapshot=Snapshot.parse(normalizeWard(res.body,'out'))
+ const safe={...snapshot,items:snapshot.items.map(({reasons,...item})=>({...item,eligibilityCodes:reasons}))}
+ assertPublicZeroLeak(safe)
+ return safe
 }
 export async function editCatalog(raw:unknown,key:string,legacyIntent?:unknown){
  const parsed=Edit.safeParse(raw)

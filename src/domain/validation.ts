@@ -461,8 +461,8 @@ export const RealmDefinitionSchema = z.object({
   breakthrough_sign: z.string().trim().min(1).max(300),
 });
 
-export const BackupDocumentSchema = z.object({
-  schema_version: z.literal(1),
+const BackupBase = z.strictObject({
+  schema_version: z.literal(1).default(1),
   exported_at: z.string().min(1),
   account_state: z
     .object({
@@ -494,3 +494,38 @@ export const BackupDocumentSchema = z.object({
   inner_world_state: z.record(z.string(), z.unknown()).nullable().optional().default(null),
   inner_world_upgrades: z.array(z.record(z.string(), z.unknown())).optional().default([]),
 });
+
+const rows = z.array(z.record(z.string(), z.unknown()));
+const mark = z.int().nonnegative();
+export const BackupV1Schema = BackupBase.extend({ format_version: z.literal(1).optional() });
+export const BackupV2Schema = BackupBase.extend({
+  format_version: z.literal(2),
+  factory_release: z.literal('wave3-r1'),
+  account_state: BackupBase.shape.account_state.extend({
+    world_essence: mark, sect_contribution: mark, sect_committed: mark, shop_locked: z.boolean(),
+    shop_lock_revision: mark.positive(), shop_revision: mark.positive(), effects_revision: mark.positive(),
+    grace_passes_available: mark, grace_pass_last_refill_week: z.string().nullable(),
+    grace_pass_weekly_bonus_week: z.string().nullable(),
+  }),
+  ledger_entries: z.array(z.looseObject({
+    id: z.int().positive(), essence_delta: z.int(), contribution_delta: mark, committed_delta: mark,
+  })),
+  pending_settings_changes: rows.refine(list => list.every(x => !String(x.setting_key).startsWith('pavilion.items.'))),
+  grace_day_activations: rows, shop_items: rows, shop_versions: rows, shop_orders: rows,
+  shop_effects: rows, shop_unlocks: rows, shop_pending: rows, shop_qadaa: rows, wave3_focus_proof: rows,
+  sect_mission_claims: rows, breakthrough_chronicle: rows, tribulation_evaluations: rows,
+  pavilion_purchases: rows, inner_world_state: z.record(z.string(), z.unknown()).nullable(), inner_world_upgrades: rows,
+  idempotency_keys: z.array(z.strictObject({
+    key: z.string().min(8).max(128), request_params_hash: z.string().min(1),
+    response_status: z.int().min(200).max(299), response_body: z.record(z.string(), z.unknown()),
+    created_at: z.iso.datetime({ offset: true }), expires_at: z.literal('infinity'),
+    route: z.enum(['/api/shop/buy','/api/shop/catalog','/api/shop/aura','/api/sect/missions/claim',
+      '/api/breakthrough','/api/backup/restore','/api/shop/purchase','/api/shop/pavilion/buy',
+      '/api/shop/custom','/api/shop/custom/edit','/api/shop/custom/redeem','/api/shop/custom/archive']),
+  })),
+  high_water: z.strictObject({
+    settings_versions: mark, ledger_entries: mark, audit_log: mark, breakthrough_chronicle: mark,
+    pavilion_purchases: mark, inner_world_upgrades: mark,
+  }),
+});
+export const BackupDocumentSchema = z.union([BackupV1Schema, BackupV2Schema]);

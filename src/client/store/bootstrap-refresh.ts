@@ -5,7 +5,7 @@ import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import type { BootstrapSnapshot } from '@/client/types/bootstrap';
 import type { ThemeId } from '@/domain/types';
 
-const OFFLINE_SNAPSHOT_KEY = 'ct_offline_snapshot_v1';
+import {clearOfflineSnapshot, offlineHints, readOfflineSnapshot, writeOfflineSnapshot} from './offline-snapshot';
 
 export function useBootstrapRefresh(applyThemePreview: (theme: ThemeId) => void, settingsDirty: boolean) {
   const [data, setData] = useState<BootstrapSnapshot | null>(null);
@@ -33,31 +33,23 @@ export function useBootstrapRefresh(applyThemePreview: (theme: ThemeId) => void,
         setIsOffline(false);
         setLoadError(null);
         if (!settingsDirtyRef.current) applyThemePreview(snap.settings.account.theme);
-        try {
-          window.localStorage.setItem(OFFLINE_SNAPSHOT_KEY, JSON.stringify(snap));
-        } catch {
-          // Ignore quota error
-        }
+        writeOfflineSnapshot(snap);
         return snap;
       } catch (err) {
         if (generation !== refreshGenerationRef.current) return null;
         live.current = null;
         setIsOffline(true);
         if (err instanceof ApiRequestError && err.status === 401) {
+          clearOfflineSnapshot();
+          setData(null);
           return null;
         }
         // Fallback to cached offline snapshot for read-only continuity
-        try {
-          const cached = window.localStorage.getItem(OFFLINE_SNAPSHOT_KEY);
-          if (cached) {
-            const parsed = JSON.parse(cached) as BootstrapSnapshot;
-            setData((prev) => prev ?? parsed);
-            setIsOffline(true);
-            setLoadError(null);
-            return null;
-          }
-        } catch {
-          // Ignore corrupt cache
+        const cached = readOfflineSnapshot();
+        setData(prev => cached ?? (prev && {...prev,...offlineHints,activeSeclusion:null}));
+        if (cached) {
+          setLoadError(null);
+          return null;
         }
         setLoadError(err instanceof Error ? err.message : 'تعذر تحميل بيانات الصقل');
         return null;

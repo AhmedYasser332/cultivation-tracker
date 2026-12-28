@@ -22,6 +22,7 @@ const EnvSchema = z
       .transform((v) => v === 'true'),
     SUPABASE_URL: z.string().url(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
+    VAULT_BACKUP_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional().or(z.literal('')),
     APP_ENCRYPTION_KEY: z
       .string()
       .regex(/^[0-9a-fA-F]{64}$/, 'APP_ENCRYPTION_KEY must be a 64-char hex string (32 bytes)'),
