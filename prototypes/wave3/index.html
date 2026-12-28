@@ -75,6 +75,11 @@ a strong { display:flex; align-items:center; justify-content:space-between; min-
 .layout .smoke { fill:var(--hairline) }
 .letter { color:var(--gold); font:700 1.45rem Georgia,serif }
 aside { margin:30px 0; text-align:center }
+.featured,.featured:hover { flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(115deg,#123645,#091322);color:var(--sky-ink);border-color:var(--sky-gold);margin-bottom:20px;padding:22px 26px }
+.featured p { color:var(--sky-muted);min-height:0;margin-top:6px }
+.featured strong { color:var(--sky-gold);border:none;padding:0;gap:16px;margin:0 }
+.featured svg { width:74px;height:74px;stroke:var(--sky-gold);fill:none }
+.featured div { flex:1 1 260px }
 @media(max-width:850px) {
   section { grid-template-columns:1fr }
   main { width:min(480px,92%) }
@@ -90,6 +95,19 @@ aside { margin:30px 0; text-align:center }
   <p>قارن سرعة الوصول ووضوح الأرصدة وهدوء مساحة التركيز بنفس البيانات والألوان.</p>
 </header>
 <main>
+  <a class="featured" href="./cultivator-3d-stage.html">
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <circle cx="40" cy="38" r="34" stroke-dasharray="2 4"/>
+      <circle cx="40" cy="38" r="29"/>
+      <path stroke="#77e5d1" stroke-width="2" d="M40 61Q18 41 40 19Q62 41 40 61ZM40 61Q16 59 15 32Q38 37 40 61ZM40 61Q64 59 65 32Q42 37 40 61Z"/>
+      <path d="M40 30L44 40L40 50L36 40Z"/>
+    </svg>
+    <div>
+      <h2>محراب الصقل ثلاثي الأبعاد</h2>
+      <p>استكشف المراتب الـ<bdi dir="ltr">39</bdi>، ودُر حول الصاقل، وشاهد تحوّل عالمه الداخلي مع كل اختراق.</p>
+    </div>
+    <strong>دخول المشهد <span aria-hidden="true">←</span></strong>
+  </a>
   <section aria-label="نماذج المقارنة">
     <a href="a-command-row.html">
       <div class="spread"><h2>صفّ القيادة</h2><bdi dir="ltr" class="letter">A</bdi></div>
