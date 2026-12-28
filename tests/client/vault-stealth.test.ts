@@ -31,9 +31,10 @@ describe('rank activation', () => {
   });
 
   it('requires the chord and excludes editable targets, IME and repeats', () => {
-    const key = { code: 'KeyH', altKey: true, shiftKey: true, repeat: false, isComposing: false, target: null };
+    const key = { code: 'KeyH', altKey: true, shiftKey: true, ctrlKey: false, repeat: false, isComposing: false, target: null };
     expect(isStealthShortcut(key)).toBe(true);
-    for (const flag of [{ repeat: true }, { isComposing: true }, { shiftKey: false }, { altKey: false }, { code: 'KeyJ' }]) {
+    expect(isStealthShortcut({ ...key, shiftKey: false, ctrlKey: true })).toBe(true);
+    for (const flag of [{ repeat: true }, { isComposing: true }, { shiftKey: false }, { altKey: false }, { altKey: false, ctrlKey: true }, { code: 'KeyJ' }]) {
       expect(isStealthShortcut({ ...key, ...flag })).toBe(false);
     }
     for (const target of [{ tagName: 'INPUT' }, { tagName: 'TEXTAREA' }, { tagName: 'SELECT' }, { isContentEditable: true }]) {

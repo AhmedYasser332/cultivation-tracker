@@ -3,6 +3,7 @@ export function createTapCounter({ required, windowMs }: { required: number; win
   const reset = () => { times.length = 0; };
   return {
     reset,
+    size() { return times.length; },
     tap(now = performance.now()) {
       if (times.length && now < times[times.length - 1]!) reset();
       while (times.length && now - times[0]! > windowMs) times.shift();
@@ -14,10 +15,13 @@ export function createTapCounter({ required, windowMs }: { required: number; win
   };
 }
 
-type Shortcut = Pick<KeyboardEvent, 'altKey' | 'shiftKey' | 'code' | 'repeat' | 'isComposing' | 'target'>;
+type Shortcut = Pick<KeyboardEvent, 'altKey' | 'shiftKey' | 'code' | 'repeat' | 'isComposing' | 'target'> & {
+  ctrlKey?: boolean;
+};
 
 export function isStealthShortcut(ev: Shortcut) {
   const target = ev.target as HTMLElement | null;
-  return ev.altKey && ev.shiftKey && ev.code === 'KeyH' && !ev.repeat && !ev.isComposing &&
+  const chord = ev.altKey && (ev.shiftKey || Boolean(ev.ctrlKey));
+  return chord && ev.code === 'KeyH' && !ev.repeat && !ev.isComposing &&
     !target?.isContentEditable && !['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '');
 }

@@ -13,26 +13,41 @@ function onStealthOpen(click: MouseEvent) {
 export function RankBadge({ mirror = false }: { mirror?: boolean }) {
   const { data, toggleAtlas, atlasOpen, activeTab, overlay, setAtlasOpen } = useCultivation();
   const pointer = useRef({ x: 0, y: 0, cancelled: false });
+  const atlasTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearAtlasTimer = () => {
+    if (atlasTimer.current !== null) {
+      clearTimeout(atlasTimer.current);
+      atlasTimer.current = null;
+    }
+  };
   useEffect(() => {
     if (mirror) return;
     taps.reset();
-    const outside = (event: Event) => {
-      if (!(event.target as Element)?.closest?.('[data-rank-badge]')) taps.reset();
+    clearAtlasTimer();
+    const resetAll = () => {
+      clearAtlasTimer();
+      taps.reset();
     };
-    window.addEventListener('blur', taps.reset);
-    window.addEventListener('pagehide', taps.reset);
-    document.addEventListener('visibilitychange', taps.reset);
+    const outside = (event: Event) => {
+      const el = event.target as Element | null;
+      if (el?.closest?.('[data-rank-badge]')) return;
+      if (event.type === 'focusin' && el?.closest?.('dialog[open]')) return;
+      resetAll();
+    };
+    window.addEventListener('blur', resetAll);
+    window.addEventListener('pagehide', resetAll);
+    document.addEventListener('visibilitychange', resetAll);
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('focusin', outside, true);
-    document.addEventListener('cancel', taps.reset, true);
+    document.addEventListener('cancel', resetAll, true);
     return () => {
-      window.removeEventListener('blur', taps.reset);
-      window.removeEventListener('pagehide', taps.reset);
-      document.removeEventListener('visibilitychange', taps.reset);
+      window.removeEventListener('blur', resetAll);
+      window.removeEventListener('pagehide', resetAll);
+      document.removeEventListener('visibilitychange', resetAll);
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('focusin', outside, true);
-      document.removeEventListener('cancel', taps.reset, true);
-      taps.reset();
+      document.removeEventListener('cancel', resetAll, true);
+      resetAll();
     };
   }, [activeTab, overlay, mirror]);
   if (!data) return null;
@@ -44,16 +59,25 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
         const p = pointer.current;
         if (e.buttons && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) p.cancelled = true;
       }}
-      onPointerCancel={() => { pointer.current.cancelled = true; taps.reset(); }}
+      onPointerCancel={() => { pointer.current.cancelled = true; clearAtlasTimer(); taps.reset(); }}
       onClick={event => {
-        if (event.detail && pointer.current.cancelled) return taps.reset();
+        if (event.detail && pointer.current.cancelled) {
+          clearAtlasTimer();
+          return taps.reset();
+        }
+        clearAtlasTimer();
         if (event.isTrusted && taps.tap()) {
           if (atlasOpen) setAtlasOpen(false);
           onStealthOpen(event.nativeEvent);
           return;
         }
         event.currentTarget.focus({ preventScroll: true });
-        toggleAtlas();
+        if (taps.size() === 1) {
+          atlasTimer.current = setTimeout(() => {
+            atlasTimer.current = null;
+            toggleAtlas();
+          }, 380);
+        }
       }}
       aria-label={`المرتبة ${rank} من 39، عرض أطلس المراتب`}
       className="tap-target relative shrink-0 touch-manipulation rounded-full border border-(--sky-border) bg-(--sky-surface) px-2 text-xs font-bold text-(--sky-gold)">
