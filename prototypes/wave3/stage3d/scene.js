@@ -3,7 +3,7 @@
   const S=window.CULTIVATOR_STAGE, T=window.THREE;
   const $=id=>document.getElementById(id), canvas=$('stage'), view=$('viewport');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const state={rank:1,scope:'total',level:8,potential:5,aura:0,storm:false,orbit:false,paused:reduced.matches};
+  const state={rank:1,scope:'total',level:8,potential:5,aura:0,storm:false,orbit:false,paused:false};
   const chapters=['العوالم الفانية','بناء الأساس','الكوارث العظمى','الخالد المزيّف','عوالم الخالد'];
   const tiers=[...new Set(S.recipes.map(r=>r.tier))];
   const durations={breakthrough:2.8,upgrade:.95,refine:1.25,pill:.85,claim:.7};
@@ -139,7 +139,7 @@
   function init() {
     const {EffectComposer,RenderPass,UnrealBloomPass,OutputPass,RoomEnvironment,OrbitControls}=window.THREE_STAGE;
     const {v,seed,series,mesh,group,points,ring,basic,dispose}=S.geo, F=S.fx, U=F.shared;
-    const context=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
+    const context=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
     if(!context) throw new Error('WebGL2 unavailable');
     const renderer=new T.WebGLRenderer({canvas,context,alpha:false});
     renderer.toneMapping=T.ACESFilmicToneMapping;
