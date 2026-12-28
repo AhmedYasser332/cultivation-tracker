@@ -1,4 +1,5 @@
-import { addDaysIso, formatIsoDateInTimezone } from '@/domain/dao-heart';
+import {withFocusRevision} from '@/server/services/wave3-state-service'
+import { formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { filterLookbackCandidateBlocks } from '@/domain/reconciliation';
 import {
   getProjectWeight,
@@ -134,6 +135,9 @@ export async function resolveQuarantineItem(params: {
       if (weight > 0) {
         const scored = scoreManualFocusSession(remainingSec / 60, weight, ver.config_json, 0);
         lateBlock = {
+          heavy_runs:weight>=2 && qItem.project_id!=null ? remaining.map(r=>({
+            start_at:new Date(r.startAtMs).toISOString(),end_at:new Date(r.endAtMs).toISOString(),min_weight:weight
+          })):[],
           settings_version_id: ver.id,
           start_at: new Date(remaining[0]!.startAtMs).toISOString(),
           end_at: new Date(remaining[remaining.length - 1]!.endAtMs).toISOString(),
@@ -324,24 +328,15 @@ export async function resolveQuarantineItem(params: {
     }
 
     const freshTodayIso = formatIsoDateInTimezone(Date.now(), freshTz);
-    const freshReconcileFromDate = formatIsoDateInTimezone(freshReconcileFromMs, freshTz);
-    const { data: sandglassRows } = await db
-      .from('pavilion_purchases')
-      .select('effective_date')
-      .eq('item_id', 'extended_sandglass')
-      .gte('effective_date', addDaysIso(freshReconcileFromDate, -1));
-    const extendedGraceDates = new Set<string>(
-      (sandglassRows ?? []).map((r) => String(r.effective_date))
-    );
-
+    return await withFocusRevision(({effectsRevision,graceByDate})=>{
     const scored = stitchAndScoreSeclusion(eligibleEntries, freshVersions, {
-      extendedGraceDates,
+      graceByDate,
       ianaTimezone: freshTz,
     });
     const filtered = filterLookbackCandidateBlocks(scored, freshReconcileFromMs, existingMutableBlocks);
 
     const candidateBlocks = filtered.map((b) => ({
-      block_key: b.blockKey,
+      block_key: b.blockKey, effects_revision:effectsRevision, heavy_runs:b.heavyRuns,
       settings_version_id: b.settingsVersionId,
       start_at: new Date(b.startAtMs).toISOString(),
       end_at: new Date(b.endAtMs).toISOString(),
@@ -354,7 +349,7 @@ export async function resolveQuarantineItem(params: {
       title: b.title,
     }));
 
-    return await dbRpc.resolveQuarantine({
+    return dbRpc.resolveQuarantine({
       entryId: params.entryId,
       action,
       expectedStatus,
@@ -369,6 +364,7 @@ export async function resolveQuarantineItem(params: {
       route: params.route,
       paramsHash,
       todayIso: freshTodayIso,
+    });
     });
   } finally {
     await dbRpc.releaseSyncLock('sync:toggl', lockOwnerId).catch(() => undefined);

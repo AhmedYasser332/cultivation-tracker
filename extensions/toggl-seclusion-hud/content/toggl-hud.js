@@ -479,7 +479,7 @@
 
   function scanTodayCompletedEntriesFromDom(nowMs, domState) {
     const cfg = hudConfig || {};
-    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const graceMin = cfg;
     const contextRule = cfg.context_rule || 'same_project';
     const excludeRunning =
       domState && domState.running
@@ -1251,7 +1251,7 @@
 
     const cfg = hudConfig || {};
     const nowMs = Date.now();
-    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const graceMin = cfg;
     const contextRule = cfg.context_rule || 'same_project';
     const liveProjName = (domRunning ? liveDomState.projectName : '') || (activeTimer && activeTimer.projectName) || '';
 
@@ -1291,7 +1291,7 @@
 
     const graceState = !running
       ? MATH.computeGraceWindowState(effectiveStopped, nowMs, graceMin, cfg.qi_brackets)
-      : { active: false, remainingSeconds: 0, totalGraceSeconds: graceMin * 60, carryoverSeconds: 0, projectName: '', preservedQiMult: 1.0 };
+      : { active: false, remainingSeconds: 0, totalGraceSeconds: MATH.graceForGap(cfg, nowMs, nowMs) * 60, carryoverSeconds: 0, projectName: '', preservedQiMult: 1.0 };
 
     const effectiveSeconds = running ? rawSeconds + carryoverSeconds : 0;
     const projMeta = MATH.resolveProjectMetaByName(liveProjName, cfg);
@@ -1304,6 +1304,8 @@
       daoHeartBonusPct: cfg.dao_heart_bonus_pct,
       innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
       innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
+      sessionOffer: cfg.session_offer, timedOffer: cfg.timed_offer,
+      startAtMs: carryoverSeconds ? (effectiveStopped?.blockStartMs ?? effectiveStopped?.rawStartMs ?? activeTimer?.blockStartMs ?? nowMs - effectiveSeconds * 1000) : nowMs - rawSeconds * 1000, endAtMs: nowMs,
       qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && effectiveSeconds >= 900 ? 1.25 : 1.0,
       elixirQiCap: cfg.meridian_elixir_qi_cap,
     });
@@ -1423,7 +1425,7 @@
         stonesPill.className = 'pill hidden';
       } else {
         stonesPill.className = 'pill';
-        stonesPill.textContent = `سماح الراحة: ${graceMin}د`;
+        stonesPill.textContent = `سماح الراحة: ${graceState.totalGraceSeconds / 60}د`;
       }
     }
 
@@ -1505,7 +1507,7 @@
 
   function buildSessionSnapshot(domState, nowMs) {
     const cfg = hudConfig || {};
-    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const graceMin = cfg;
     const contextRule = cfg.context_rule || 'same_project';
     const rawSec = Math.max(0, Math.floor(domState.rawElapsedSeconds || 0));
     let carrySec = activeTimer && activeTimer.running ? Math.max(0, Math.floor(activeTimer.carryoverSeconds || 0)) : 0;
@@ -1646,7 +1648,7 @@
     // Live adaptive reconciliation against Today's visible Calendar / List entries (catches deletes & time/duration edits within 1s!)
     let domSyncChanged = false;
     const cfg = hudConfig || {};
-    const graceMin = cfg.micro_break_grace_minutes ?? 7;
+    const graceMin = cfg;
     const contextRule = cfg.context_rule || 'same_project';
     const domScan = scanTodayCompletedEntriesFromDom(now, {
       running: effectiveDomRunning,

@@ -1,5 +1,5 @@
 import { formatIsoDateInTimezone } from '@/domain/dao-heart';
-import { getPavilionItemById } from '@/domain/pavilion';
+import { purchasePavilion } from './shop-settlement-service';
 import { getIsoWeekBounds } from '@/domain/sect';
 import { DaoTitleUpdateSchema, PavilionBuyRequestSchema } from '@/domain/validation';
 import { dbRpc } from '@/server/db/rpc';
@@ -16,25 +16,21 @@ export async function buyPavilionItem(params: {
     return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
   }
 
-  const item = getPavilionItemById(parsed.data.itemId);
+  const itemId = parsed.data.itemId;
   const latest = await getLatestSettingsVersion();
   const tz = latest.config_json.account.iana_timezone || 'Africa/Cairo';
   const effectiveDate = formatIsoDateInTimezone(Date.now(), tz);
   const { weekKey } = getIsoWeekBounds(effectiveDate);
-  const paramsHash = sha256Hex(JSON.stringify({ itemId: item.id, effectiveDate }));
+  const paramsHash = sha256Hex(JSON.stringify({ itemId, effectiveDate }));
 
-  return dbRpc.buyPavilionItem({
-    itemId: item.id,
-    title: item.nameAr,
+  return purchasePavilion({
+    itemId,
+    title: '',
     effectiveDate,
     periodWeek: weekKey,
-    defaultCost: item.defaultCostStones,
-    minContribution: item.minContribution,
-    dailyLimit: item.dailyLimit,
-    weeklyLimit: item.weeklyLimit,
-    maxHeld: item.maxHeld,
-    sameDayUnique: item.sameDayUnique,
-    oneTimeUnlock: item.oneTimeUnlock,
+    // Signature compatibility only. SQL resolves all economic arguments.
+    defaultCost: 0,minContribution: 0,dailyLimit: null,weeklyLimit: null,maxHeld: null,
+    sameDayUnique:false,oneTimeUnlock:false,
     idemKey: params.idemKey,
     route: params.route,
     paramsHash,

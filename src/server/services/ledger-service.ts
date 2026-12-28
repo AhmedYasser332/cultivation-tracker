@@ -91,7 +91,7 @@ export async function queryLedgerFeed(params: {
       'buy_bundle',
       'unlock_chapter',
       'redeem_custom',
-      'buy_pavilion_item',
+      'buy_pavilion_item','shop_exchange','world_action',
     ]);
   }
 
@@ -304,6 +304,7 @@ export async function queryLedgerFeed(params: {
       return {
         ...r,
         entry_type: 'ledger',
+        essence_delta:Number(r.essence_delta),contribution_delta:Number(r.contribution_delta),committed_delta:Number(r.committed_delta),
         is_voided: voidedSet.has(Number(r.id)),
         duration_seconds: durationSeconds,
         projects,

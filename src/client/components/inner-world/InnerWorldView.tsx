@@ -127,6 +127,13 @@ export function InnerWorldView() {
         awakenedCellsRatioPct={innerWorld.cells.ratioPct}
         scope={scope}
         onScopeChange={handleScopeChange}
+        equippedAura={
+          data.equippedAura
+            ? data.equippedAura.startsWith('aura_')
+              ? data.equippedAura
+              : `aura_${data.equippedAura}`
+            : null
+        }
         actionEvent={actionEvent && (actionEvent.atMs ?? 0) > (latestStageEvent?.atMs ?? 0) ? actionEvent : latestStageEvent}
         paused={atlasOpen || (overlay !== null && !activeBreakthroughCelebration)}
         motionMode={motionMode}
@@ -201,6 +208,7 @@ export function InnerWorldView() {
         innerWorld={innerWorld}
         rank={rank}
         worldEssence={accountState.world_essence}
+        foundationDiscountBp={data.foundationDiscountBp ?? 0}
         isOffline={isOffline}
         onBeforeAction={returnToLive}
         onRefined={handleFoundationRefined}
@@ -220,6 +228,7 @@ export function InnerWorldView() {
         landmarks={innerWorld.landmarks}
         rank={rank}
         worldEssence={accountState.world_essence}
+        landmarkDiscountBp={data.landmarkDiscountBp ?? 0}
         isOffline={isOffline}
         onBeforeAction={returnToLive}
         onUpgraded={handleLandmarkUpgrade}

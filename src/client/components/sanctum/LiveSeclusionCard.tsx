@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { IconClock, IconSparkles } from '@/client/components/icons';
 import type { ActiveSeclusionSnapshot, SettingsConfig } from '@/domain/types';
+import type { SessionOffer, TimedOffer } from '@/domain/shop/model';
 import type { TogglProjectRow } from '@/client/types/bootstrap';
 import { computeLiveSeclusionProgress, SECLUSION_CHECKPOINTS_MIN } from '@/domain/gamification';
 import { formatHmsDuration, formatNumber } from '@/domain/i18n/ar';
@@ -14,6 +15,9 @@ interface Props {
   togglProjects: TogglProjectRow[];
   daoHeartBonusPct: number;
   meridianElixirCharges: number;
+  sessionOffer?: SessionOffer | null;
+  timedOffer?: TimedOffer | null;
+  graceMinutes?: number;
   extendedSandglassToday: boolean;
   innerWorldQiBonusPct?: number;
   innerWorldStoneBonusPct?: number;
@@ -27,6 +31,9 @@ export function LiveSeclusionCard({
   togglProjects,
   daoHeartBonusPct,
   meridianElixirCharges,
+  sessionOffer,
+  timedOffer,
+  graceMinutes,
   extendedSandglassToday,
   innerWorldQiBonusPct = 0,
   innerWorldStoneBonusPct = 0,
@@ -56,11 +63,17 @@ export function LiveSeclusionCard({
     projectWeight: weight,
     stoneWeightCap: settings.toggl.stone_project_weight_cap,
     daoHeartBonusPct,
+    sessionOffer,
+    timedOffer,
+    startAtMs: Number.isFinite(startMs) ? startMs : undefined,
+    endAtMs: nowMs,
     qiMultiplier: willUseElixir ? 1.25 : 1,
     elixirQiCap,
     innerWorldQiBonusPct,
     innerWorldStoneBonusPct,
   });
+  const effectiveGraceMin =
+    graceMinutes ?? (extendedSandglassToday ? Math.max(settings.toggl.micro_break_grace_minutes, 15) : settings.toggl.micro_break_grace_minutes);
 
   const nextLabel =
     progress.nextMilestoneMin !== null
@@ -104,7 +117,17 @@ export function LiveSeclusionCard({
                 <bdi>{project.name}</bdi>
               </span>
             ) : null}
-            {meridianElixirCharges > 0 ? (
+            {sessionOffer && sessionOffer.charges > 0 ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}
+              >
+                <IconSparkles size={12} />
+                <span>
+                  إكسير <bdi dir="ltr">×{(sessionOffer.mult_milli / 1000).toFixed(2)}</bdi> (سقف <bdi dir="ltr">+{formatNumber(sessionOffer.cap)} Qi</bdi>)
+                </span>
+              </span>
+            ) : meridianElixirCharges > 0 ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
                 style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}
@@ -113,12 +136,23 @@ export function LiveSeclusionCard({
                 <span>إكسير الميريديان ×1.25 (سقف +{elixirQiCap} Qi)</span>
               </span>
             ) : null}
-            {extendedSandglassToday ? (
+            {timedOffer && timedOffer.remainingQi > 0 ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                style={{ background: 'var(--surface-lift)', color: 'var(--gold)' }}
+              >
+                <IconSparkles size={12} />
+                <span>
+                  تركيز عميق <bdi dir="ltr">+{(timedOffer.bp / 100).toFixed(0)}%</bdi> (متبقٍ <bdi dir="ltr">{formatNumber(timedOffer.remainingQi)} Qi</bdi>)
+                </span>
+              </span>
+            ) : null}
+            {effectiveGraceMin > settings.toggl.micro_break_grace_minutes ? (
               <span
                 className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                 style={{ background: 'var(--surface-lift)', color: 'var(--gold)' }}
               >
-                استراحة 15د مفعّلة
+                استراحة <bdi dir="ltr">{effectiveGraceMin}</bdi>د مفعّلة
               </span>
             ) : null}
           </div>

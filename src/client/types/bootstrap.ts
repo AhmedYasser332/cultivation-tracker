@@ -1,3 +1,4 @@
+import type {SessionOffer,TimedOffer} from '@/domain/shop/model'
 import type {
   AccountStateRow,
   ActiveEffectsState,
@@ -33,6 +34,7 @@ export type AppTab = (typeof import('@/domain/shortcuts').APP_TABS)[number]['id'
 export type MotionMode = 'full' | 'system' | 'reduced';
 
 export interface SeclusionBlockRow {
+  projectName?: string|null;
   block_key: string;
   source: 'toggl' | 'quarantine_late';
   settings_version_id: number;
@@ -137,6 +139,7 @@ export interface TribulationBootstrapStatus {
   gracePassesAvailable?: number;
   gracePassMaxBank?: number;
   innerDemonWardActive: boolean;
+  steadfastWardActive?: boolean;
   pausedYesterdayByQuarantine: boolean;
   yesterdayEvaluation: TribulationEvaluationRow | null;
   recentEvaluations: TribulationEvaluationRow[];
@@ -260,6 +263,7 @@ export interface LedgerFeedItem {
   qi_delta?: number;
   stone_delta?: number;
   credit_delta?: number;
+  essence_delta?: number; contribution_delta?: number; committed_delta?: number;
   metadata_json?: Record<string, unknown>;
   is_voided?: boolean;
   duration_seconds?: number | null;
@@ -272,6 +276,11 @@ export interface LedgerFeedItem {
 }
 
 export interface BootstrapSnapshot {
+  availableContribution?:number; equippedAura?:string|null; effectsRevision?:number; shopRevision?:number;
+  bottleneckBonusQi?:number; bottleneckHeartReduction?:number; sessionOffer?:SessionOffer|null; timedOffer?:TimedOffer|null;
+  graceMinutes?:number; baseMicroBreakGraceMinutes?:number; graceByDate?:Record<string,number>;
+  sealPendingHint?:boolean; sealWhisperDue?:boolean; heartStrainPoints?:number;
+  densityBonusBp?:number; landmarkDiscountBp?:number; foundationDiscountBp?:number; weeklyAcceleratorMinutes?:number;
   serverNow: string;
   authRequired?: boolean;
   todayIso: string;

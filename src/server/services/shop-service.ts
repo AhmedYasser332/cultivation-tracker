@@ -1,3 +1,6 @@
+import {editCatalog,invalid,shopCatalog} from './shop-catalog-service'
+import {purchasePack,redeemTreat} from './shop-settlement-service'
+import type {ShopVersion} from '@/domain/shop/model'
 import { z } from 'zod';
 import { formatIsoDateInTimezone } from '@/domain/dao-heart';
 import {
@@ -8,7 +11,7 @@ import {
 
 const UuidSchema = z.string().uuid();
 import { dbRpc } from '@/server/db/rpc';
-import { getSupabaseAdmin } from '@/server/db/supabase';
+
 import { sha256Hex } from '@/server/security/crypto';
 import { getLatestSettingsVersion } from '@/server/services/settings-service';
 
@@ -31,7 +34,7 @@ export async function purchaseBundle(params: {
   const effectiveDate = await getTodayIsoInOwnerTimezone();
   const paramsHash = sha256Hex(JSON.stringify({ bundleId: parsed.data.bundleId }));
 
-  return dbRpc.buyBundle({
+  return purchasePack({
     bundleId: parsed.data.bundleId,
     effectiveDate,
     idemKey: params.idemKey,
@@ -63,78 +66,35 @@ export async function unlockNovelChapter(params: {
   });
 }
 
-export async function listCustomRewards() {
-  const db = getSupabaseAdmin();
-  const { data, error } = await db
-    .from('custom_rewards')
-    .select('*')
-    .eq('is_archived', false)
-    .order('created_at', { ascending: true });
-
-  if (error) throw new Error(`Failed to list custom rewards: ${error.message}`);
-  return data ?? [];
+function customRow(id:string,v:ShopVersion,nextAt:string|null=null){
+ return {id,title:v.title,description:v.description,cost_stones:v.price,cooldown_minutes:v.cooldown_minutes,is_archived:!v.enabled,
+ last_redeemed_at:nextAt?new Date(Date.parse(nextAt)-v.cooldown_minutes*60000).toISOString():null}
 }
-
-export async function createCustomReward(rawBody: unknown) {
-  const parsed = CustomRewardCreateSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
-  }
-
-  const db = getSupabaseAdmin();
-  const { data, error } = await db
-    .from('custom_rewards')
-    .insert({
-      title: parsed.data.title,
-      description: parsed.data.description,
-      cost_stones: parsed.data.cost_stones,
-      cooldown_minutes: parsed.data.cooldown_minutes,
-    })
-    .select('*')
-    .single();
-
-  if (error) return { status: 500, body: { error: 'INTERNAL_ERROR' } };
-  return { status: 201, body: { item: data } };
+export async function listCustomRewards(){
+ const {items}=await shopCatalog()
+ return items.filter(i=>i.category===6&&i.version.currency==='stones'&&!i.version.effect_spec.effects.length)
+  .map(i=>customRow(i.itemId,i.version,i.nextAt))
 }
-
-export async function updateCustomReward(itemId: string, rawBody: unknown) {
-  if (!UuidSchema.safeParse(itemId).success) {
-    return { status: 400, body: { error: 'VALIDATION_ERROR', detail: 'Invalid itemId UUID' } };
-  }
-  const parsed = CustomRewardPatchSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
-  }
-
-  const db = getSupabaseAdmin();
-  const { data, error } = await db
-    .from('custom_rewards')
-    .update(parsed.data)
-    .eq('id', itemId)
-    .select('*')
-    .maybeSingle();
-
-  if (error) return { status: 400, body: { error: 'VALIDATION_ERROR' } };
-  if (!data) return { status: 404, body: { error: 'NOT_FOUND' } };
-  return { status: 200, body: { item: data } };
+export async function createCustomReward(raw:unknown,key:string){
+ const parsed=CustomRewardCreateSchema.strict().safeParse(raw)
+ if(!parsed.success)return invalid
+ const {title,description,cost_stones:price,cooldown_minutes}=parsed.data
+ const res=await editCatalog({op:'create',value:{title,description,price,cooldown_minutes,effect_spec:{real_world_treat:title}}},key,{create:parsed.data})
+ if('error' in res.body)return res
+ return {status:res.body.state==='pending'?202:201,body:{...res.body,item:{id:res.body.target,...parsed.data,is_archived:false,last_redeemed_at:null}}}
 }
-
-export async function archiveCustomReward(itemId: string) {
-  if (!UuidSchema.safeParse(itemId).success) {
-    return { status: 400, body: { error: 'VALIDATION_ERROR', detail: 'Invalid itemId UUID' } };
-  }
-  const db = getSupabaseAdmin();
-  const { data, error } = await db
-    .from('custom_rewards')
-    .update({ is_archived: true })
-    .eq('id', itemId)
-    .select('id')
-    .maybeSingle();
-
-  if (error) return { status: 400, body: { error: 'VALIDATION_ERROR' } };
-  if (!data) return { status: 404, body: { error: 'NOT_FOUND' } };
-  return { status: 200, body: { archived: true, id: itemId } };
+export async function updateCustomReward(itemId:string,raw:unknown,key:string){
+ const parsed=CustomRewardPatchSchema.strict().safeParse(raw)
+ if(!parsed.success||!UuidSchema.safeParse(itemId).success)return invalid
+ const i=(await shopCatalog()).items.find(row=>row.itemId===itemId)
+ if(!i||i.category!==6||i.version.currency!=='stones'||i.version.effect_spec.effects.length)return {status:409,body:{error:'REFRESH_REQUIRED'}}
+ const {cost_stones,is_archived,...patch}=parsed.data
+ const value={...i.version,...patch,price:cost_stones??i.version.price,effect_spec:{...i.version.effect_spec,real_world_treat:patch.title??i.version.effect_spec.real_world_treat}}
+ const res=await editCatalog({op:is_archived?'archive':'edit',itemId,expectedRev:i.rev,...(is_archived?{}:{value})},key,{itemId,patch:parsed.data})
+ if('error' in res.body)return res
+ return {status:res.body.state==='applied'?200:202,body:{...res.body,...(is_archived?{archived:true,id:itemId}:{item:customRow(itemId,value,i.nextAt)})}}
 }
+export const archiveCustomReward=(id:string,key:string)=>updateCustomReward(id,{is_archived:true},key)
 
 export async function redeemCustomReward(params: {
   itemId: string;
@@ -147,7 +107,7 @@ export async function redeemCustomReward(params: {
   const effectiveDate = await getTodayIsoInOwnerTimezone();
   const paramsHash = sha256Hex(JSON.stringify({ itemId: params.itemId }));
 
-  return dbRpc.redeemCustomReward({
+  return redeemTreat({
     itemId: params.itemId,
     effectiveDate,
     idemKey: params.idemKey,

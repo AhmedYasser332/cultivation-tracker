@@ -411,7 +411,9 @@ export function InnerWorld3DStage(props: Stage) {
   const driver = useRef<StageDriver | null>(null);
   const latest = useRef(props);
   const sync = useRef<() => void>(() => {});
-  const [gpu, setGpu] = useState(false);
+  const [stageMode, setStageMode] = useState<'loading' | 'webgl' | 'fallback'>(() =>
+    props.staticFallback || props.motionMode === 'reduced' ? 'fallback' : 'loading');
+  const gpu = stageMode === 'webgl';
   const [orbit, setOrbit] = useState(false);
   const [shown, setShown] = useState(props.fromRank ?? props.rank);
   const cinematic = props.mode === 'breakthrough';
@@ -421,12 +423,12 @@ export function InnerWorld3DStage(props: Stage) {
   const { noteAr } = getRealmStageRecipe(rank);
   const id = useId();
 
-  useLayoutEffect(() => { latest.current = props; sync.current(); }, [props]);
+  useLayoutEffect(() => { latest.current = props; sync.current(); }, [props, stageMode]);
   useEffect(() => {
     const view = host.current!, layer = fallback.current!;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const canvas = document.createElement('canvas');
-    canvas.className = 'absolute inset-0 size-full';
+    canvas.className = 'absolute inset-0 size-full opacity-0 transition-opacity duration-200';
     let context: WebGL2RenderingContext | null = null;
     let alive = true, visible = false, loading = false, failed = false;
     let previous: Stage | undefined, handled: number | undefined;
@@ -437,17 +439,19 @@ export function InnerWorld3DStage(props: Stage) {
       canvas, rank: s.rank, scope: s.scope, level: s.fledglingColorLevel, potential: s.immortalPotentialTier,
       storm: s.tribulationActive, equippedAura: s.equippedAura, onFailure: fail, onRank: setShown,
     });
-    function release() {
+    function release(nextMode: 'loading' | 'fallback' = 'fallback') {
       driver.current?.dispose();
       driver.current = null;
+      canvas.classList.add('opacity-0');
+      canvas.classList.remove('opacity-100');
       canvas.remove();
       previous = undefined;
-      if (alive) { setGpu(false); setOrbit(false); }
+      if (alive) { setStageMode(nextMode); setOrbit(false); }
     }
     function fail() {
       if (!alive) return;
       failed = true;
-      release();
+      release('fallback');
       refresh();
     }
     const active = () => visible && !document.hidden && (!latest.current.paused || latest.current.promoted);
@@ -462,7 +466,12 @@ export function InnerWorld3DStage(props: Stage) {
         view.appendChild(canvas);
         driver.current = mountCultivatorStage(view, options(latest.current));
         previous = undefined;
-        setGpu(true);
+        setStageMode('webgl');
+        requestAnimationFrame(() => {
+          if (!alive || !driver.current) return;
+          canvas.classList.remove('opacity-0');
+          canvas.classList.add('opacity-100');
+        });
         refresh();
       } catch { fail(); }
       finally { loading = false; }
@@ -470,17 +479,27 @@ export function InnerWorld3DStage(props: Stage) {
     function refresh() {
       if (!alive) return;
       const s = latest.current;
-      if (!allowed() && driver.current) release();
+      const canUseWebgl = allowed() && !failed;
+      if (!canUseWebgl && driver.current) release('fallback');
       const d = driver.current;
       const running = active();
       d?.pause(!running);
-      if (!d && running && allowed() && !failed && !loading) void load();
+      if (!d && running && canUseWebgl && !loading) {
+        setStageMode('loading');
+        void load();
+      }
       if (d) {
         renderer?.dispose();
         renderer = undefined;
         if (!running) return;
+      } else if (!canUseWebgl) {
+        setStageMode('fallback');
+        if (layer.clientWidth > 0 && layer.clientHeight > 0) {
+          renderer ??= mountScene(layer, setShown, { current: undefined });
+        }
       } else {
-        renderer ??= mountScene(layer, setShown, { current: undefined });
+        renderer?.dispose();
+        renderer = undefined;
       }
       const ready = running && (d || failed || !allowed());
       const rawPending = getLatestUnseenWorldEvent();
@@ -555,11 +574,23 @@ export function InnerWorld3DStage(props: Stage) {
           else fallback.current?.dispatchEvent(new MouseEvent('click', {clientX:e.currentTarget.getBoundingClientRect().left + e.currentTarget.clientWidth/2, clientY:e.currentTarget.getBoundingClientRect().top + e.currentTarget.clientHeight*.4}));
         }}
         className={`relative touch-pan-y ${props.promoted ? 'min-h-0 flex-1' : cinematic ? 'h-[220px] sm:h-[260px]' : 'h-[clamp(300px,94cqw,492px)]'}`}>
-        <div ref={fallback} className={`absolute inset-0 [perspective:900px] ${gpu ? 'invisible' : ''}`}>
+        <div ref={fallback} className={stageMode === 'fallback' ? 'absolute inset-0 [perspective:900px]' : 'hidden'}>
           <canvas className="absolute inset-0 size-full" />
           <div className="absolute inset-0">{figure({ ...props, rank }, id)}</div>
           <canvas className="pointer-events-none absolute inset-0 size-full" />
         </div>
+        {stageMode === 'loading' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_46%,rgba(45,212,191,0.16),rgba(6,18,42,0.98)_70%)]"
+          >
+            <span className="relative flex size-16 items-center justify-center">
+              <span className="absolute inset-0 animate-ping rounded-full border border-cyan-300/35" />
+              <span className="size-10 rounded-full border border-amber-200/55 bg-cyan-400/10 shadow-[0_0_28px_rgba(45,212,191,0.35)]" />
+            </span>
+            <span className="text-xs font-medium text-sky-200/80">جارٍ إيقاظ تجسيد العالم…</span>
+          </div>
+        )}
       </div>
       <p aria-live="polite" className="m-0 px-3 py-2 text-center text-sm text-[#ffdfa1]">{noteAr}</p>
       {!cinematic && !props.promoted && <footer className="space-y-2 px-3 pb-3">

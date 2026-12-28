@@ -5,6 +5,7 @@ import { dbRpc } from '@/server/db/rpc';
 import { getSupabaseAdmin } from '@/server/db/supabase';
 import { sha256Hex } from '@/server/security/crypto';
 import { loadInnerWorldStateRow, resolveEffectiveMaxDaoHeartBonus } from '@/server/services/inner-world-service';
+import { getWave3State } from '@/server/services/wave3-state-service';
 import { getLatestSettingsVersion, promoteDuePendingIfNeeded } from '@/server/services/settings-service';
 
 export async function recordManualEntry(params: {
@@ -20,7 +21,7 @@ export async function recordManualEntry(params: {
   await promoteDuePendingIfNeeded();
 
   const db = getSupabaseAdmin();
-  const [acctRes, latestSettings, iwRow] = await Promise.all([
+  const [acctRes, latestSettings, iwRow, wave] = await Promise.all([
     db
       .from('account_state')
       .select(
@@ -30,6 +31,7 @@ export async function recordManualEntry(params: {
       .single(),
     getLatestSettingsVersion(),
     loadInnerWorldStateRow(),
+    getWave3State(),
   ]);
   if (acctRes.error || !acctRes.data) {
     throw new Error(`Failed to load account_state: ${acctRes.error?.message}`);
@@ -55,7 +57,7 @@ export async function recordManualEntry(params: {
     floorPct: cfg.mohasba.dao_heart_floor,
     maxBonusPct: resolveEffectiveMaxDaoHeartBonus(cfg.mohasba.max_dao_heart_bonus_pct, iwRow.landmarks_json),
   });
-  const daoHeartBonusPct = effDh.effectiveBonusPct;
+  const daoHeartBonusPct = wave.effectiveBonusPct ?? effDh.effectiveBonusPct;
   const paramsHash = sha256Hex(JSON.stringify(parsed.data));
 
   let qiDelta: number;

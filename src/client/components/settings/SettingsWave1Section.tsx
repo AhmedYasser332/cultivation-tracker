@@ -1,6 +1,6 @@
 'use client';
 
-import { PAVILION_CATALOG } from '@/domain/pavilion';
+import { useCultivation } from '@/client/store/cultivation-provider';
 import type { SettingsConfig } from '@/domain/types';
 
 interface Props {
@@ -19,6 +19,7 @@ const WEEKDAYS_AR: Array<{ dow: number; label: string }> = [
 ];
 
 export function SettingsWave1Section({ draft, updateDraft }: Props) {
+  const { setActiveTab } = useCultivation();
   const inputStyle = {
     background: 'var(--surface)',
     borderColor: 'var(--hairline-strong)',
@@ -417,10 +418,10 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--hairline)' }}>
           <div>
             <h3 className="m-0 text-lg font-bold" style={{ color: 'var(--ink)' }}>
-              أسعار وتفعيل كنوز خزانة الطائفة
+              خزانة الطائفة والمتجر الشامل
             </h3>
             <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
-              تخصيص أسعار الأحجار أو تعطيل أي كنز من الـ 10 كنوز في المتجر
+              تم نقل تعديل أسعار وتأثيرات جميع العناصر الـ 38 والمكافآت المخصصة إلى محرر التأثيرات الشامل داخل المتجر.
             </p>
           </div>
           <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-bold">
@@ -439,106 +440,22 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="pav-elixir-cap" className="mb-1 block text-xs font-semibold">
-              سقف مكافأة إكسير الميريديان (+Qi لكل خلوة: 50–1000)
-            </label>
-            <input
-              id="pav-elixir-cap"
-              type="number"
-              min={50}
-              max={1000}
-              value={draft.pavilion.meridian_elixir_qi_cap ?? 250}
-              onChange={(e) =>
-                updateDraft((p) => ({
-                  ...p,
-                  pavilion: {
-                    ...p.pavilion,
-                    meridian_elixir_qi_cap: Math.max(50, Math.min(1000, Number(e.target.value) || 250)),
-                  },
-                }))
-              }
-              className="tap-target tabular w-full rounded-xl border px-3 text-sm"
-              style={inputStyle}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {PAVILION_CATALOG.map((item) => {
-            const override = draft.pavilion.items?.[item.id];
-            const itemEnabled = override ? override.enabled : true;
-            const itemCost = override ? override.cost_stones : item.defaultCostStones;
-            const masterDisabled = !draft.pavilion.enabled;
-            return (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
-                style={{
-                  background: 'var(--surface)',
-                  borderColor: 'var(--hairline)',
-                  opacity: masterDisabled ? 0.55 : 1,
-                }}
-              >
-                <label className="flex min-w-0 cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    disabled={masterDisabled}
-                    checked={itemEnabled}
-                    onChange={(e) =>
-                      updateDraft((p) => ({
-                        ...p,
-                        pavilion: {
-                          ...p.pavilion,
-                          items: {
-                            ...p.pavilion.items,
-                            [item.id]: { enabled: e.target.checked, cost_stones: itemCost },
-                          },
-                        },
-                      }))
-                    }
-                    className="h-4 w-4 accent-[var(--jade)]"
-                  />
-                  <span className="truncate font-semibold" style={{ color: 'var(--ink)' }}>
-                    {item.nameAr}
-                  </span>
-                </label>
-                <div className="flex shrink-0 items-center gap-1">
-                  <input
-                    type="number"
-                    min={1}
-                    max={10000}
-                    disabled={masterDisabled}
-                    aria-label={`سعر ${item.nameAr}`}
-                    value={itemCost}
-                    onChange={(e) =>
-                      updateDraft((p) => ({
-                        ...p,
-                        pavilion: {
-                          ...p.pavilion,
-                          items: {
-                            ...p.pavilion.items,
-                            [item.id]: {
-                              enabled: itemEnabled,
-                              cost_stones: Math.max(1, Math.min(10_000, Number(e.target.value) || 1)),
-                            },
-                          },
-                        },
-                      }))
-                    }
-                    className="tap-target tabular w-16 rounded-lg border px-2 text-xs disabled:opacity-50"
-                    style={{
-                      background: 'var(--surface-lift)',
-                      borderColor: 'var(--hairline-strong)',
-                      color: 'var(--ink)',
-                    }}
-                  />
-                  <span style={{ color: 'var(--ink-muted)' }}>حجر</span>
-                </div>
-              </div>
-            );
-          })}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-xs"
+          style={{ background: 'var(--surface)', borderColor: 'var(--hairline)' }}
+        >
+          <p className="m-0 max-w-xl leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
+            يمكنك تعديل سعر وعملة وحدود وتأثيرات أي عنصر من العناصر الـ 38، أو استعادة الإعدادات الافتراضية، أو تفعيل
+            قفل العهد (24 ساعة تهدئة) مباشرة من تبويب المتجر.
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab('shop')}
+            className="tap-target rounded-xl px-4 py-2 text-xs font-bold"
+            style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
+          >
+            فتح المتجر ومحرر التأثيرات
+          </button>
         </div>
       </section>
     </div>

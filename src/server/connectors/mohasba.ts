@@ -291,7 +291,7 @@ export async function executeMohasbaSync(lockOwnerId: string): Promise<MohasbaSy
     catalogPeriods: periods,
     catalogActions: actions,
     catalogSettings: mohasbaSettings,
-    stateOps: ops,
+    stateOps: ops.map(({ was_qadaa, completed_at, ...base }) => ({ ...base, was_qadaa, completed_at })),
     todayIso,
   });
 

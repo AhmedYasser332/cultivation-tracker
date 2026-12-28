@@ -6,12 +6,14 @@ import { IconAlert, IconBook, IconShield, IconSparkles } from '@/client/componen
 import { FoundationGuideDialog } from '@/client/components/inner-world/FoundationGuideDialog';
 import type { InnerWorldSnapshot } from '@/client/types/bootstrap';
 import { FLEDGLING_SPECTRUM, IMMORTAL_POTENTIALS } from '@/domain/inner-world';
+import { discountedCost } from '@/domain/shop/quote';
 import { formatNumber } from '@/domain/i18n/ar';
 
 interface Props {
   innerWorld: InnerWorldSnapshot;
   rank: number;
   worldEssence: number;
+  foundationDiscountBp?: number;
   isOffline: boolean;
   onBeforeAction: () => void;
   onRefined: (accentHex?: string, essenceCost?: number, subtitleAr?: string) => Promise<void>;
@@ -22,6 +24,7 @@ export function InnerWorldBalancePanel({
   innerWorld,
   rank,
   worldEssence,
+  foundationDiscountBp = 0,
   isOffline,
   onBeforeAction,
   onRefined,
@@ -56,10 +59,14 @@ export function InnerWorldBalancePanel({
     lockedFledgling < 8 &&
     eligibility.eligibleFledglingColor > lockedFledgling;
   const fledglingTarget = eligibility.eligibleFledglingColor;
-  const fledglingRefineCost =
+  const rawFledglingCost =
     canRefineFledgling && lockedFledgling !== null
       ? (fledglingTarget - lockedFledgling) * innerWorld.refineCostPerDeltaFledgling
       : 0;
+  const fledglingRefineCost =
+    rawFledglingCost > 0 && foundationDiscountBp > 0
+      ? discountedCost(rawFledglingCost, foundationDiscountBp)
+      : rawFledglingCost;
 
   const canRefineImmortal =
     rank >= 33 &&
@@ -67,10 +74,14 @@ export function InnerWorldBalancePanel({
     lockedImmortal < 9 &&
     eligibility.eligibleImmortalPotential > lockedImmortal;
   const immortalTarget = eligibility.eligibleImmortalPotential;
-  const immortalRefineCost =
+  const rawImmortalCost =
     canRefineImmortal && lockedImmortal !== null
       ? (immortalTarget - lockedImmortal) * innerWorld.refineCostPerDeltaImmortal
       : 0;
+  const immortalRefineCost =
+    rawImmortalCost > 0 && foundationDiscountBp > 0
+      ? discountedCost(rawImmortalCost, foundationDiscountBp)
+      : rawImmortalCost;
 
   async function handleRefine(gate: 'fledgling' | 'immortal', targetLevel: number) {
     if (refining || isOffline) return;

@@ -2,14 +2,14 @@ import { z } from 'zod';
 import { validateRealmsList } from '@/domain/realms';
 import { BackupDocumentSchema, SettingsConfigSchema } from '@/domain/validation';
 import { dbRpc } from '@/server/db/rpc';
-import { saveSettingsWithCoolingOff } from '@/server/services/settings-service';
+import { getLatestSettingsVersion, saveSettingsWithCoolingOff } from '@/server/services/settings-service';
 
 export async function exportWorkspaceBackup(): Promise<Record<string, unknown>> {
   return dbRpc.exportBackup();
 }
 
 export async function restoreEmptyWorkspaceBackup(
-  rawBody: unknown
+  rawBody: unknown, idemKey?:string
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const parsed = BackupDocumentSchema.safeParse(rawBody);
   if (!parsed.success) {
@@ -32,7 +32,7 @@ export async function restoreEmptyWorkspaceBackup(
   }
 
   try {
-    return await dbRpc.restoreBackup(parsed.data as unknown as Record<string, unknown>);
+    return await dbRpc.restoreBackup(parsed.data as unknown as Record<string, unknown>,idemKey);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Backup restore failed';
     if (
@@ -41,7 +41,7 @@ export async function restoreEmptyWorkspaceBackup(
       msg.includes('violates') ||
       msg.includes('null value')
     ) {
-      return { status: 400, body: { error: 'VALIDATION_ERROR', detail: msg } };
+      return { status: 400, body: { error: 'VALIDATION_ERROR' } };
     }
     throw err;
   }
@@ -60,12 +60,22 @@ export async function importSettingsOnly(
     return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
   }
 
+  // Preserve current pavilion.items overrides since Grand Pavilion owns item pricing/effects now
+  const latest = await getLatestSettingsVersion();
+  const mergedConfig = {
+    ...parsed.data.config,
+    pavilion: {
+      ...parsed.data.config.pavilion,
+      items: latest.config_json.pavilion.items,
+    },
+  };
+
   // Preserves gate_initialized = true, routes diff through 24h cooling-off,
   // and atomically blocks with 409 inside rpc_save_settings if stone_balance < 0 or pending queue non-empty
   return saveSettingsWithCoolingOff(
     {
       expectedSettingsVersion: parsed.data.expectedSettingsVersion,
-      config: parsed.data.config,
+      config: mergedConfig,
     },
     { isSettingsImport: true }
   );

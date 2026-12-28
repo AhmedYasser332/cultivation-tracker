@@ -1,0 +1,45 @@
+import {versionFor} from './effects'
+import type {ShopCategoryId} from './model'
+export const SHOP_CATEGORIES=[{"id":1,"title":"بوابة الرواية والفصول"},{"id":2,"title":"حبوب وإكسير الصقل"},{"id":3,"title":"حماية قلب الداو والمحن والأختام"},{"id":4,"title":"آثار ومسرّعات العالم الداخلي"},{"id":5,"title":"مخطوطات الطائفة والهيبة ومظاهر الـ 3D"},{"id":6,"title":"مكافآتي المخصصة"}] as const
+const factory=[
+["pack_1",1,"فصل واحد","stones",null,null,null,0,{"kind":"grant_chapter_credits","count":1}],
+["pack_5",1,"حزمة خمسة فصول","stones",null,null,null,0,{"kind":"grant_chapter_credits","count":5}],
+["pack_10",1,"حزمة عشرة فصول","stones",null,null,null,0,{"kind":"grant_chapter_credits","count":10}],
+["debt_waiver",1,"إذن إعفاء الزيادة","stones",2,1,2,0,{"kind":"arm_debt_surcharge_waiver"}],
+["debt_relief",1,"قسيمة سداد طارئ","stones",12,1,1,0,{"kind":"arm_emergency_relief","amount":20}],
+["qi_gathering_pill",2,"حبة جمع التشي","stones",45,1,2,0,{"kind":"grant_qi_realm_gap_pct","bp":800,"floor":20}],
+["pure_condensation",2,"حبة التكثيف النقي","stones",90,1,1,250,{"kind":"grant_qi_realm_gap_pct","bp":1500,"floor":40}],
+["weekly_surge",2,"حبة الدفعة الأسبوعية","stones",160,1,1,750,{"kind":"grant_qi_realm_gap_pct","bp":2500,"floor":60}],
+["meridian_elixir_v2",2,"إكسير صفاء المسارات","stones",75,1,2,0,{"kind":"arm_session_qi_multiplier","mult_milli":1300,"charges":1,"window":"any","cap_bp":600,"floor":25}],
+["dual_seclusion",2,"شراب الخلوتين","stones",100,1,1,0,{"kind":"arm_session_qi_multiplier","mult_milli":1250,"charges":2,"window":"any","cap_bp":500,"floor":20}],
+["dawn_awakening",2,"إكسير يقظة الفجر","stones",35,1,2,0,{"kind":"arm_session_qi_multiplier","mult_milli":1200,"charges":1,"window":"dawn","cap_bp":400,"floor":15}],
+["bottleneck_pill",2,"حبة كسر عنق الزجاجة","stones",75,1,1,250,{"kind":"arm_bottleneck_discount","bp":1000,"floor":30,"heart":10}],
+["deep_focus",2,"كبسولة التركيز العميق","stones",80,1,1,0,{"kind":"arm_timed_qi_boost","bp":2000,"hours":3,"cap_bp":700,"floor":30}],
+["qadaa_harmonizer",2,"إكسير اتساق القضاء","stones",30,1,2,0,{"kind":"arm_qadaa","bp":1500,"cap_bp":300,"floor":10}],
+["heart_calming_incense",3,"بخور صفاء القلب","stones",20,1,3,0,{"kind":"boost_dao_heart_today","points":8,"clear":true}],
+["supreme_clarity",3,"بخور الصفاء الأسمى","stones",45,1,1,0,{"kind":"boost_dao_heart_today","points":15,"clear":true}],
+["seclusion_leave_talisman",3,"تعويذة الإجازة المشروعة","stones",35,1,2,0,{"kind":"grant_tribulation_leave"}],
+["inner_demon_ward",3,"درع الثبات","stones",25,1,2,0,{"kind":"arm_tribulation_ward","bp":5000}],
+["extra_grace",3,"تصريح سماح إضافي","stones",60,1,1,0,{"kind":"grant_grace_day_pass"}],
+["heart_salve",3,"بلسم سكينة القلب","stones",60,1,2,0,{"kind":"heal_heart_strain","points":25}],
+["extended_sandglass",3,"ساعة الرمل الممدودة","stones",25,1,3,0,{"kind":"extend_micro_break_today","minutes":15}],
+["grand_sandglass",3,"ساعة الرمل الكبرى","stones",50,1,1,0,{"kind":"extend_micro_break_today","minutes":20}],
+["world_essence_crystal",4,"بلورة جوهر العالم","stones",30,2,5,0,{"kind":"grant_world_essence_scaled","base":60}],
+["starlight_geode",4,"صخرة ضوء النجوم الكثيف","stones",85,1,2,0,{"kind":"grant_world_essence_scaled","base":180}],
+["foundation_voucher",4,"إذن إعادة صقل الأساس","sect_contribution",110,1,1,0,{"kind":"arm_foundation_discount","bp":3000}],
+["vitality_dew",4,"ندى الحيوية السماوية","world_essence",90,1,2,0,{"kind":"boost_density_today","bp":1500}],
+["landmark_permit",4,"تصريح ترقية معلم","sect_contribution",80,1,2,0,{"kind":"arm_landmark_discount","bp":2000}],
+["dao_convergence",4,"نواة التقاء المسارات","world_essence",120,1,1,0,{"kind":"arm_foundation_discount","bp":1500}],
+["horizon_expansion",4,"حجر اتساع الأفق","sect_contribution",140,1,1,0,{"kind":"arm_landmark_discount","bp":3500}],
+["sect_bounty_scroll",5,"لفيفة المهمة الإضافية","stones",20,1,3,0,{"kind":"grant_extra_daily_mission"}],
+["double_contribution",5,"مرسوم مضاعفة المساهمة","stones",45,1,2,0,{"kind":"arm_sect_double_contribution"}],
+["weekly_accelerator",5,"مسرّع المهمة الأسبوعية","stones",70,1,1,0,{"kind":"accelerate_weekly","minutes":60}],
+["dao_title_seal",5,"ختم لقب الداو","stones",80,1,1,750,{"kind":"unlock_dao_title"}],
+["aura_jade",5,"وشاح اليشم","sect_contribution",300,1,1,0,{"kind":"unlock_3d_aura","code":"jade"}],
+["aura_ember",5,"شفق الجمر","world_essence",240,1,1,0,{"kind":"unlock_3d_aura","code":"ember"}],
+["aura_rain",5,"مطر الفضة","stones",150,1,1,0,{"kind":"unlock_3d_aura","code":"rain"}],
+["aura_filament",5,"خيوط الأفق","sect_contribution",750,1,1,0,{"kind":"unlock_3d_aura","code":"filament"}],
+["aura_lotus",5,"ضياء اللوتس","world_essence",450,1,1,0,{"kind":"unlock_3d_aura","code":"lotus"}]
+] as const
+export const SHOP_CATALOG=factory.map(([itemId,category,title,currency,price,daily_limit,weekly_limit,min_contribution,effect])=>({
+itemId,category:category satisfies ShopCategoryId,version:versionFor(itemId).parse({title,currency,price,daily_limit,weekly_limit,min_contribution,effect_spec:{effects:[effect]}})}))

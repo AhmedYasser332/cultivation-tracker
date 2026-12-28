@@ -7,7 +7,7 @@ function render() {
   const cfg = state.hudConfig || {};
   const timer = state.activeTimer;
   const nowMs = Date.now();
-  const graceMin = cfg.micro_break_grace_minutes ?? 7;
+  const graceMin = cfg;
   const running = Boolean(timer && timer.running && timer.effectiveStartMs);
   const elapsedSeconds = running
     ? Math.max(0, Math.floor((nowMs - timer.effectiveStartMs) / 1000))
@@ -19,7 +19,7 @@ function render() {
     : null;
   const graceState = !running
     ? MATH.computeGraceWindowState(effectiveStopped, nowMs, graceMin, cfg.qi_brackets)
-    : { active: false, remainingSeconds: 0, totalGraceSeconds: graceMin * 60, carryoverSeconds: 0, projectName: '', preservedQiMult: 1.0 };
+    : { active: false, remainingSeconds: 0, totalGraceSeconds: MATH.graceForGap(cfg, nowMs, nowMs) * 60, carryoverSeconds: 0, projectName: '', preservedQiMult: 1.0 };
 
   const projMeta = MATH.resolveProjectMetaByName(timer?.projectName, cfg);
   const prog = MATH.computeHudProgress({
@@ -31,6 +31,8 @@ function render() {
     daoHeartBonusPct: cfg.dao_heart_bonus_pct,
     innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
     innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
+    sessionOffer: cfg.session_offer, timedOffer: cfg.timed_offer,
+    startAtMs: timer?.blockStartMs ?? timer?.effectiveStartMs, endAtMs: nowMs,
     qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && elapsedSeconds >= 900 ? 1.25 : 1.0,
     elixirQiCap: cfg.meridian_elixir_qi_cap,
   });
@@ -89,7 +91,7 @@ function render() {
   document.getElementById('est-display').textContent = !running && graceState.active
     ? `محفوظ ${MATH.formatHms(graceState.carryoverSeconds)}`
     : `≈ +${prog.estimatedQi} Qi · +${prog.estimatedStones} حجر`;
-  document.getElementById('grace-info').textContent = `سماح الراحة: ${graceMin}د${cfg.extended_sandglass_active ? ' (ساعة الرمل)' : ''}`;
+  document.getElementById('grace-info').textContent = `سماح الراحة: ${graceState.totalGraceSeconds / 60}د${cfg.extended_sandglass_active ? ' (ساعة الرمل)' : ''}`;
 }
 
 function syncPrefsUi() {

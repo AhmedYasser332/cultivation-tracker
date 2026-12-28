@@ -9,12 +9,28 @@ export interface ApiErrorPayload {
   [key: string]: unknown;
 }
 
+const ARABIC_ERROR_MESSAGES: Record<string, string> = {
+  VALIDATION_ERROR: 'البيانات المدخلة غير صالحة — تحقق من القيم وحاول مجدداً',
+  USE_SHOP_CATALOG: 'تعديل عناصر وأسعار المتجر يتم من محرر التأثيرات داخل تبويب المتجر',
+  MISSING_IDEMPOTENCY_KEY: 'مفتاح منع التكرار مفقود — أعد المحاولة',
+  COUPLED_PENDING_SPLIT_REQUIRED: 'يلزم فصل تعديل سعر البوابة عن تعديل خصائص العنصر في طلبين منفصلين',
+  STALE_ITEM: 'تغيّر إصدار العنصر — تم تحديث العرض، حاول مرة أخرى',
+  STALE_LOCK: 'تغيّرت حالة قفل العهد — أعد تحديث الصفحة وحاول مجدداً',
+  STALE_QUOTE: 'تغيّر السعر أو الرصيد قبل التأكيد — راجع العرض المحدّث',
+  TOO_LARGE: 'حجم الطلب أكبر من الحد المسموح',
+  RATE_LIMITED: 'طلبات كثيرة متتالية — انتظر لحظات ثم أعد المحاولة',
+  UNAVAILABLE: 'الخدمة غير متاحة مؤقتاً — أعد المحاولة بعد قليل',
+};
+
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly payload: ApiErrorPayload;
 
   constructor(status: number, payload: ApiErrorPayload) {
-    super(payload.detail ?? payload.error ?? `HTTP ${status}`);
+    super(
+      payload.detail ??
+        (payload.error ? ARABIC_ERROR_MESSAGES[payload.error] ?? payload.error : `HTTP ${status}`)
+    );
     this.status = status;
     this.payload = payload;
   }

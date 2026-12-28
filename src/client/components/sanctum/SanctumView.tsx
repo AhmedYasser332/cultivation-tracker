@@ -172,6 +172,9 @@ export function SanctumView() {
           togglProjects={togglProjects}
           daoHeartBonusPct={effDhBonus}
           meridianElixirCharges={activeEffects?.meridian_elixir_charges ?? 0}
+          sessionOffer={data.sessionOffer}
+          timedOffer={data.timedOffer}
+          graceMinutes={data.graceMinutes}
           extendedSandglassToday={Boolean(todayPavilionFlags?.hasExtendedSandglassToday)}
           innerWorldQiBonusPct={data.innerWorld?.passives.totalQiBonusPct ?? 0}
           innerWorldStoneBonusPct={data.innerWorld?.passives.totalStonesBonusPct ?? 0}

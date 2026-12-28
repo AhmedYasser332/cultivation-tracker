@@ -53,12 +53,15 @@ async function refreshHudConfig() {
     }
     if (!res.ok) return { ok: false, status: res.status };
     const cfg = await res.json();
+    const previous = (await chrome.storage.local.get('hudConfig')).hudConfig;
+    const effectsChanged = previous?.effects_revision !== cfg.effects_revision;
     await chrome.storage.local.set({
       hudConfig: cfg,
       authNeeded: false,
       configSyncedAt: Date.now(),
     });
     broadcastConfigToTogglTabs(cfg);
+    if (effectsChanged) void updateBadgeAndNotifications();
     return { ok: true, config: cfg };
   } catch {
     return { ok: false, offline: true };
@@ -83,7 +86,7 @@ async function updateBadgeAndNotifications() {
   const timer = state.activeTimer;
   const nowMs = Date.now();
   const cfg = state.hudConfig || {};
-  const graceMin = cfg.micro_break_grace_minutes ?? 7;
+  const graceMin = cfg;
 
   if (!timer || !timer.running || !timer.effectiveStartMs) {
     const effectiveStopped = MATH.resolveEffectiveLastStopped(
@@ -130,6 +133,8 @@ async function updateBadgeAndNotifications() {
     daoHeartBonusPct: cfg.dao_heart_bonus_pct,
     innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
     innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
+    sessionOffer: cfg.session_offer, timedOffer: cfg.timed_offer,
+    startAtMs: timer?.blockStartMs ?? timer?.effectiveStartMs, endAtMs: nowMs,
     qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && elapsedSeconds >= 900 ? 1.25 : 1.0,
     elixirQiCap: cfg.meridian_elixir_qi_cap,
   });
@@ -191,7 +196,7 @@ async function updateBadgeAndNotifications() {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
-  chrome.alarms.create('config-refresh', { periodInMinutes: 30 });
+  chrome.alarms.create('config-refresh', { periodInMinutes: 5 });
   // Preserve any valid recent lastStopped across extension reloads; only prune stale entries (> 60m old)
   loadState()
     .then((state) => {
@@ -211,7 +216,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onStartup.addListener(() => {
   chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
-  chrome.alarms.create('config-refresh', { periodInMinutes: 30 });
+  chrome.alarms.create('config-refresh', { periodInMinutes: 5 });
   void refreshHudConfig();
 });
 
@@ -219,6 +224,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'config-refresh') {
     void refreshHudConfig();
   } else if (alarm.name === 'hud-tick') {
+    void loadState().then(({ hudConfig }) => {
+      if (hudConfig?.today_iso && MATH.localDate(Date.now(), hudConfig.iana_timezone) !== hudConfig.today_iso) {
+        return refreshHudConfig();
+      }
+    });
     void updateBadgeAndNotifications();
   }
 });
@@ -270,7 +280,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         if (msg.running) {
           const rawElapsedSeconds = Math.max(0, Math.floor(msg.rawElapsedSeconds || 0));
           const incomingRawStartMs = nowMs - rawElapsedSeconds * 1000;
-          const graceMin = cfg.micro_break_grace_minutes ?? 7;
+          const graceMin = cfg;
           const contextRule = cfg.context_rule || 'same_project';
           const incomingProj = String(msg.projectName || '').trim();
           let carryover = 0;
@@ -379,6 +389,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             rawElapsedSeconds,
             carryoverSeconds: carryover,
             effectiveStartMs,
+            blockStartMs: carryover ? (effectiveStopped?.blockStartMs ?? effectiveStopped?.rawStartMs ?? state.activeTimer?.blockStartMs ?? effectiveStartMs) : incomingRawStartMs,
             projectName: msg.projectName || '',
             description: msg.description || '',
             sessionKey,
@@ -434,6 +445,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const finalTotal = Math.max(computedTotal, snappedTotal);
           const nextStopped = {
             stoppedAtMs: effectiveStopMs,
+            blockStartMs: state.activeTimer.blockStartMs,
             totalSeconds: finalTotal,
             carryoverSeconds: state.activeTimer.carryoverSeconds || (snapped ? Number(snapped.carryoverSeconds || 0) : 0),
             rawStartMs: state.activeTimer.rawStartMs || (snapped ? snapped.rawStartMs || null : null),
@@ -485,7 +497,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
         const domSyncStopped = msg.domSync && typeof msg.domSync === 'object' ? msg.domSync : null;
         if (domSyncStopped && domSyncStopped.scanned) {
-          const graceMin = cfg.micro_break_grace_minutes ?? 7;
+          const graceMin = cfg;
           const rec = MATH.reconcileStoppedWithDomBlock({
             localLastStopped: state.lastStopped,
             domScanned: true,

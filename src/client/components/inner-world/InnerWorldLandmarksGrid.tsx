@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconLock, IconSparkles } from '@/client/components/icons';
 import { INNER_WORLD_LANDMARKS } from '@/domain/inner-world';
+import { discountedCost } from '@/domain/shop/quote';
 import { formatNumber } from '@/domain/i18n/ar';
 import type { InnerWorldLandmarkId, InnerWorldLandmarksMap } from '@/domain/types';
 
@@ -11,6 +12,7 @@ interface Props {
   landmarks: InnerWorldLandmarksMap;
   rank: number;
   worldEssence: number;
+  landmarkDiscountBp?: number;
   isOffline: boolean;
   onBeforeAction: () => void;
   onUpgraded: (nameAr: string, essenceCost?: number) => Promise<void>;
@@ -27,6 +29,7 @@ export function InnerWorldLandmarksGrid({
   landmarks,
   rank,
   worldEssence,
+  landmarkDiscountBp = 0,
   isOffline,
   onBeforeAction,
   onUpgraded,
@@ -93,7 +96,11 @@ export function InnerWorldLandmarksGrid({
           const curLv = landmarks[lm.id] ?? 0;
           const isLocked = rank < lm.unlockRank;
           const isMaxed = curLv >= lm.maxLevel;
-          const nextCost = isMaxed ? 0 : (lm.costs[curLv] ?? 0);
+          const baseNextCost = isMaxed ? 0 : (lm.costs[curLv] ?? 0);
+          const nextCost =
+            baseNextCost > 0 && landmarkDiscountBp > 0
+              ? discountedCost(baseNextCost, landmarkDiscountBp)
+              : baseNextCost;
           const canAfford = worldEssence >= nextCost;
           const isBusy = busyId === lm.id;
 
@@ -195,7 +202,9 @@ export function InnerWorldLandmarksGrid({
                     <span>
                       {isBusy
                         ? 'جارٍ الترقية...'
-                        : `ترقية للمستوى ${curLv + 1} (${formatNumber(nextCost)} جوهر)`}
+                        : landmarkDiscountBp > 0 && nextCost < baseNextCost
+                          ? `ترقية للمستوى ${curLv + 1} (${formatNumber(nextCost)} جوهر بعد خصم ${(landmarkDiscountBp / 100).toFixed(0)}%)`
+                          : `ترقية للمستوى ${curLv + 1} (${formatNumber(nextCost)} جوهر)`}
                     </span>
                   </button>
                 )}

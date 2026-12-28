@@ -1,6 +1,7 @@
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { IconGlobe } from '../icons';
 import { formatNumber } from '@/domain/i18n/ar';
+import { prewarmCultivatorStage } from '../inner-world/stage/prewarm';
 
 export function WorldShortcut() {
   const { data, setActiveTab } = useCultivation();
@@ -19,6 +20,8 @@ export function WorldShortcut() {
         </div>
       </div>
       <button type="button" className="tap-target rounded-xl border border-(--sky-border) bg-(--sky-surface) px-4 text-sm font-bold text-(--sky-gold)"
+        onPointerEnter={prewarmCultivatorStage}
+        onFocus={prewarmCultivatorStage}
         onClick={() => setActiveTab('world')}>فتح العالم الداخلي ثلاثي الأبعاد</button>
     </section>
   );

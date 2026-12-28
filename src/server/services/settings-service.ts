@@ -1,3 +1,5 @@
+import {getWave3State} from '@/server/services/wave3-state-service'
+import {isDeepStrictEqual} from 'node:util'
 import { classifySettingsDiff } from '@/domain/cooling-off';
 import { addDaysIso, applyDaoHeartModifiers, formatIsoDateInTimezone, getIsoDayOfWeek } from '@/domain/dao-heart';
 import { buildJourneyHeatmap, evaluateStaminaBadges } from '@/domain/gamification';
@@ -100,6 +102,9 @@ export async function saveSettingsWithCoolingOff(
   }
 
   const latest = await getLatestSettingsVersion();
+  if (!isDeepStrictEqual(config.pavilion.items,latest.config_json.pavilion.items)) {
+    return {status:400,body:{error:'USE_SHOP_CATALOG'}}
+  }
   const classification = classifySettingsDiff(
     latest.config_json,
     config as SettingsConfig,
@@ -154,7 +159,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     connectorsRes,
     budgetRes,
     recentRunsRes,
-    customRewardsRes,
+    wave,
     togglProjectsRes,
     mohasbaCatalogRes,
     innerWorldRow,
@@ -167,11 +172,12 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     db.from('connector_secrets').select('source, masked_hint, status, updated_at'),
     db.from('toggl_http_budget_log').select('requested_at').gt('requested_at', oneHourAgoIso).order('requested_at', { ascending: true }),
     db.from('sync_runs').select('*').order('started_at', { ascending: false }).limit(30),
-    db.from('custom_rewards').select('*').eq('is_archived', false).order('created_at', { ascending: true }),
+    getWave3State(),
     db.from('toggl_projects').select('*').eq('active', true).order('name', { ascending: true }),
     db.from('mohasba_catalog_cache').select('*').eq('id', 1).maybeSingle(),
     loadInnerWorldStateRow(),
   ]);
+  const customRewards: [] = [];
 
   if (acctRes.error || !acctRes.data) {
     throw new Error(`Failed to load account_state: ${acctRes.error?.message}`);
@@ -183,7 +189,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     ['connector_secrets', connectorsRes],
     ['toggl_http_budget_log', budgetRes],
     ['sync_runs', recentRunsRes],
-    ['custom_rewards', customRewardsRes],
+
     ['toggl_projects', togglProjectsRes],
     ['mohasba_catalog_cache', mohasbaCatalogRes],
   ] as const) {
@@ -353,6 +359,8 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     settings.progression.realm_pacing_scale
   );
 
+  accountState.dao_heart_incense_bonus=wave.incensePoints;
+  accountState.dao_heart_incense_date=wave.incensePoints?todayIso:null;
   const effectiveDaoHeart = applyDaoHeartModifiers({
     rawScorePct: Number(accountState.dao_heart_score ?? 0),
     todayIso,
@@ -367,7 +375,10 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     ),
   });
 
+  effectiveDaoHeart.effectiveScorePct=wave.effectiveScore;
+  effectiveDaoHeart.effectiveBonusPct=wave.effectiveBonusPct;
   const innerWorld = await buildInnerWorldSnapshot({
+    densityBonusBp:wave.densityBonusBp,
     accountState,
     innerWorldRow,
     settings,
@@ -376,22 +387,19 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     tribulationActiveToday: effectiveDaoHeart.activeDebuff > 0,
   });
 
-  const activeEffects = normalizeActiveEffects(accountState.active_effects_json);
+  const activeEffects = normalizeActiveEffects({...accountState.active_effects_json,
+    inner_demon_ward_active:wave.steadfastWardActive, dao_title_unlocked:wave.titleUnlocked,
+    bottleneck_pill_active:wave.bottleneckBonusQi>0, meridian_elixir_charges:wave.sessionOffer?.charges??0,
+    meridian_elixir_armed_at:wave.sessionOffer?.starts_at??null});
   const recentPurchases = (pavilionPurchasesRes.data ?? []).map((p) => ({
     item_id: String(p.item_id),
     effective_date: String(p.effective_date),
     period_week: String(p.period_week),
   }));
 
-  const hasLeaveTalismanToday = recentPurchases.some(
-    (p) => p.item_id === 'seclusion_leave_talisman' && p.effective_date === todayIso
-  );
-  const hasExtendedSandglassToday = recentPurchases.some(
-    (p) => p.item_id === 'extended_sandglass' && p.effective_date === todayIso
-  );
-  const hasBountyScrollToday = recentPurchases.some(
-    (p) => p.item_id === 'sect_bounty_scroll' && p.effective_date === todayIso
-  );
+  const hasLeaveTalismanToday=wave.leaveToday;
+  const hasExtendedSandglassToday=wave.graceMinutes>wave.baseMicroBreakGraceMinutes;
+  const hasBountyScrollToday=wave.bountyToday;
 
   const claimedKeys = new Set((sectClaimsRes.data ?? []).map((c) => String(c.claim_key)));
   const sectSnapshot = await evaluateSectSnapshotFromData({
@@ -409,6 +417,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     verifiedPbSeconds: verifiedTogglPbSec,
     claimedKeys,
     totalClaims: claimedKeys.size,
+    weeklyAcceleratorMinutes:wave.weeklyAcceleratorMinutes,effectiveScore:wave.effectiveScore,
     bountyScrollActiveToday: hasBountyScrollToday,
     landmarks: innerWorldRow.landmarks_json,
   });
@@ -473,7 +482,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     }
   }
   const debtStatus = computeDebtGateStatus(
-    settings.novel_gate,
+    wave.waiverActive?{...settings.novel_gate,debt_surcharge_pct:0}:settings.novel_gate,
     Number(accountState.stone_balance ?? 0),
     dailyBorrowedStones
   );
@@ -486,7 +495,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
       : storedGracePasses;
 
   return {
-    serverNow: new Date().toISOString(),
+    ...wave,
     authRequired: getEnv().AUTH_REQUIRED,
     todayIso,
     accountState,
@@ -502,7 +511,10 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     settingsVersion: latestSettings.version_num,
     pendingCoolingOff: (pendingRes.data ?? []) as PendingSettingChangeRow[],
     realms,
-    todayBlocks,
+    todayBlocks:todayBlocks.map(b=>({...b,projectName:[...new Set((b.constituent_entry_ids as number[]).map(id=>{
+      const pid=todayEntryProjectMap.get(Number(id));
+      return (togglProjectsRes.data??[]).find(p=>Number(p.project_id)===pid)?.name;
+    }).filter(Boolean))].join(' · ')||null})),
     last7dBlocks,
     manualStonesUsedToday,
     personalBests: {
@@ -563,7 +575,7 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
       togglNextAvailableAt: nextAvailableAt,
       recentRuns: runs.slice(0, 10),
     },
-    customRewards: customRewardsRes.data ?? [],
+    customRewards,
     connectorsSummary: connectorsRes.data ?? [],
     togglProjects: (togglProjectsRes.data ?? []).map((p) => ({
       toggl_project_id: Number(p.project_id),

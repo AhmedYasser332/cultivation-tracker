@@ -415,21 +415,22 @@ export const CustomRewardPatchSchema = z.object({
   is_archived: z.boolean().optional(),
 });
 
-export const BreakthroughRequestSchema = z.object({
+export const BreakthroughRequestSchema = z.strictObject({
   expectedRank: z.number().int().min(1).max(39),
   claimAll: z.boolean().optional().default(false),
 });
 
-export const PurchaseBundleRequestSchema = z.object({
+export const PurchaseBundleRequestSchema = z.strictObject({
   bundleId: z.enum(['pack_1', 'pack_5', 'pack_10']),
 });
 
-export const SectClaimMissionRequestSchema = z.object({
+export const SectClaimMissionRequestSchema = z.strictObject({
+  expectedClaimKey: z.string().regex(/^(daily:\d{4}-\d{2}-\d{2}|weekly:\d{4}-W\d{2}):[a-z_]{1,64}$/).optional(),
   missionId: z.string().trim().min(1).max(64),
   periodType: z.enum(['daily', 'weekly']),
 });
 
-export const PavilionBuyRequestSchema = z.object({
+export const PavilionBuyRequestSchema = z.strictObject({
   itemId: z.enum(PAVILION_ITEM_IDS),
 });
 

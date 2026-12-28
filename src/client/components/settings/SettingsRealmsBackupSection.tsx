@@ -90,8 +90,10 @@ export function SettingsRealmsBackupSection() {
         });
         pushToast('تم تحديث تعريفات المراتب الـ 39 بنجاح', 'success');
       } else if (previewMode === 'restore') {
+        const exportedAt = String((parsedPayload as Record<string, unknown>)?.exported_at ?? '');
         await apiFetchJson('/api/backup/restore', {
           method: 'POST',
+          idempotencyIntent: `backup_restore:${exportedAt}:${JSON.stringify(parsedPayload).length}`,
           body: parsedPayload,
         });
         pushToast('تمت استعادة النسخة الاحتياطية الكاملة بنجاح', 'success');

@@ -1,22 +1,3 @@
-import { jsonNoStore, requireOwnerMutation, requireOwnerSession } from '@/server/security/auth';
-import { claimSectMission } from '@/server/services/sect-service';
-
-export const dynamic = 'force-dynamic';
-
-export async function POST(req: Request) {
-  const csrfErr = requireOwnerMutation(req);
-  if (csrfErr) return csrfErr;
-
-  const auth = await requireOwnerSession(req);
-  if (!auth.ok) return auth.response;
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonNoStore({ error: 'VALIDATION_ERROR' }, 400);
-  }
-
-  const res = await claimSectMission(body);
-  return jsonNoStore(res.body, res.status);
-}
+import {claimSectMission} from '@/server/services/sect-service'
+import {ownerAction} from '@/server/security/owner-action'
+export const POST=(req:Request)=>ownerAction(req,'shop',claimSectMission,'json')

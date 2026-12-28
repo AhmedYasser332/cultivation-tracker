@@ -20,7 +20,23 @@ export interface ResolvedSegment {
   weight: number;
 }
 
+export interface HeavyRun { start_at:string; end_at:string; min_weight:number }
+export function heavyRuns(segments:readonly ResolvedSegment[]):HeavyRun[]{
+ const runs:HeavyRun[]=[]
+ for(const s of segments){
+  if(s.projectId==null || !Number.isFinite(s.weight) || s.weight<2 || s.stopAtMs<=s.startAtMs) continue
+  const start_at=new Date(s.startAtMs).toISOString(), end_at=new Date(s.stopAtMs).toISOString()
+  const last=runs.at(-1)
+  if(last?.end_at===start_at){
+    last.end_at=end_at
+    last.min_weight=Math.min(last.min_weight,s.weight)
+  } else runs.push({start_at,end_at,min_weight:s.weight})
+ }
+ return runs
+}
+
 export interface ScoredSeclusionBlock {
+  heavyRuns: HeavyRun[];
   blockKey: string;
   settingsVersionId: number;
   startAtMs: number;
@@ -206,6 +222,7 @@ export function stitchAndScoreSeclusion(
   entries: readonly EligibleTogglEntry[],
   versions: readonly SettingsVersionRow[],
   options?: {
+    graceByDate?: ReadonlyMap<string,number>;
     extendedGraceDates?: ReadonlySet<string>;
     ianaTimezone?: string;
   }
@@ -272,6 +289,7 @@ export function stitchAndScoreSeclusion(
 
     return {
       blockKey,
+      heavyRuns: heavyRuns(segs),
       settingsVersionId: ver.id,
       startAtMs: segs[0]!.startAtMs,
       endAtMs: segs[segs.length - 1]!.stopAtMs,
@@ -291,11 +309,12 @@ export function stitchAndScoreSeclusion(
     const prev = currentSegments[currentSegments.length - 1]!;
     const next = segments[i]!;
     let graceMin = currentVersion.config_json.toggl.micro_break_grace_minutes;
-    if (options?.extendedGraceDates && options.extendedGraceDates.size > 0) {
+    if (options?.graceByDate || options?.extendedGraceDates) {
       const tz = options.ianaTimezone || currentVersion.config_json.account.iana_timezone || 'Africa/Cairo';
       const prevDate = formatIsoDateInTimezone(prev.stopAtMs, tz);
       const nextDate = formatIsoDateInTimezone(next.startAtMs, tz);
-      if (options.extendedGraceDates.has(prevDate) || options.extendedGraceDates.has(nextDate)) {
+      graceMin = Math.max(graceMin, options.graceByDate?.get(prevDate) ?? 0, options.graceByDate?.get(nextDate) ?? 0);
+      if (options.extendedGraceDates?.has(prevDate) || options.extendedGraceDates?.has(nextDate)) {
         graceMin = Math.max(graceMin, 15);
       }
     }

@@ -308,3 +308,11 @@ export function IconGlobe(props: IconProps) {
     </svg>
   );
 }
+
+export function IconArrowUp(props: IconProps) {
+  return (
+    <svg {...base(props.size, props)}>
+      <path d="m18 15-6-6-6 6" />
+    </svg>
+  );
+}

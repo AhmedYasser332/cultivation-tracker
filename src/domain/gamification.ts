@@ -1,3 +1,4 @@
+import type { SessionOffer, TimedOffer } from './shop/model';
 import { addDaysIso } from './dao-heart';
 import { BASE_QI_PER_MIN, BASE_STONES_PER_MIN } from './defaults';
 import { applyDaoHeartBonus, evaluateBracketIntegral } from './seclusion';
@@ -189,6 +190,10 @@ export function computeLiveSeclusionProgress(params: {
   projectWeight: number;
   stoneWeightCap: number;
   daoHeartBonusPct: number;
+  sessionOffer?: SessionOffer | null;
+  timedOffer?: TimedOffer | null;
+  startAtMs?: number;
+  endAtMs?: number;
   qiMultiplier?: number;
   elixirQiCap?: number;
   innerWorldQiBonusPct?: number;
@@ -210,14 +215,25 @@ export function computeLiveSeclusionProgress(params: {
   const iwStonePct = Math.max(0, Number(params.innerWorldStoneBonusPct ?? 0) || 0);
   const baseQi = params.projectWeight * BASE_QI_PER_MIN * qiIntegral;
   const normalQi = applyDaoHeartBonus(baseQi, params.daoHeartBonusPct + iwQiPct);
-  const elixirBonus =
+  const legacyBonus =
     qiMult > 1
       ? Math.min(Math.max(0, Math.round(params.elixirQiCap ?? 250)), Math.round(normalQi * (qiMult - 1)))
       : 0;
-  const estimatedQi = normalQi + elixirBonus;
+  const { sessionOffer: session, timedOffer: timed } = params;
+  const start = params.startAtMs ?? (params.endAtMs ?? NaN) - elapsedSeconds * 1000;
+  const end = params.endAtMs ?? start + elapsedSeconds * 1000;
+  const active = (at: number, offer: SessionOffer | TimedOffer) =>
+    elapsedSeconds >= 900 && at >= Date.parse(offer.starts_at) &&
+    (offer.ends_at === null || at < Date.parse(offer.ends_at));
+  const sessionExtra = session?.charges && active(session.match_by === 'start_at' ? start : end, session)
+    ? Math.min(session.cap, Math.round(normalQi * (session.mult_milli - 1000) / 1000))
+    : session === undefined ? legacyBonus : 0;
+  const timedExtra = timed && active(start, timed)
+    ? Math.min(timed.remainingQi, Math.round(normalQi * timed.bp / 10000)) : 0;
+  const estimatedQi = normalQi + sessionExtra + timedExtra;
   const stoneWeight = Math.min(params.projectWeight, params.stoneWeightCap);
   const estimatedStones = Math.round(
-    stoneWeight * BASE_STONES_PER_MIN * stIntegral * (1 + iwStonePct / 100)
+    Math.round(stoneWeight * BASE_STONES_PER_MIN * stIntegral) * (100 + iwStonePct) / 100
   );
 
   const completedCheckpoints = SECLUSION_CHECKPOINTS_MIN.filter((cp) => elapsedSeconds >= cp * 60).length;

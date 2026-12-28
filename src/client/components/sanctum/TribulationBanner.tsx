@@ -145,7 +145,7 @@ export function TribulationBanner({ tribulation, activeDebuff, onGoToShop }: Pro
                 تم تجاوز الحد بأمان
               </span>
             ) : null}
-            {tribulation.innerDemonWardActive ? (
+            {tribulation.steadfastWardActive ?? tribulation.innerDemonWardActive ? (
               <span
                 className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                 style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}

@@ -4,6 +4,7 @@ import { IconBook, IconCompass, IconGlobe, IconScroll, IconShield, IconSliders }
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { useSectClaims } from '@/client/hooks/use-sect-claims';
 import { APP_TABS } from '@/domain/shortcuts';
+import { prewarmCultivatorStage } from '../inner-world/stage/prewarm';
 
 const icons = {
   sanctum: IconCompass, world: IconGlobe, sect: IconShield,
@@ -29,6 +30,8 @@ export function PrimaryNav({ variant }: { variant: 'inline' | 'dock' }) {
           <button key={id} type="button" tabIndex={active ? 0 : -1}
             aria-current={active ? 'page' : undefined} aria-keyshortcuts={String(i + 1)}
             onClick={() => setActiveTab(id)}
+            onPointerEnter={id === 'world' ? prewarmCultivatorStage : undefined}
+            onFocus={id === 'world' ? prewarmCultivatorStage : undefined}
             onKeyDown={event => {
               if (event.repeat || event.nativeEvent.isComposing || event.metaKey || event.altKey || event.ctrlKey) return;
               const n = APP_TABS.length;

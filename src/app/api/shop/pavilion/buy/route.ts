@@ -1,34 +1,3 @@
-import {
-  jsonNoStore,
-  requireIdempotencyKey,
-  requireOwnerMutation,
-  requireOwnerSession,
-} from '@/server/security/auth';
-import { buyPavilionItem } from '@/server/services/pavilion-service';
-
-export const dynamic = 'force-dynamic';
-
-export async function POST(req: Request) {
-  const csrfErr = requireOwnerMutation(req);
-  if (csrfErr) return csrfErr;
-
-  const auth = await requireOwnerSession(req);
-  if (!auth.ok) return auth.response;
-
-  const idem = requireIdempotencyKey(req);
-  if (!idem.ok) return idem.response;
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonNoStore({ error: 'VALIDATION_ERROR' }, 400);
-  }
-
-  const res = await buyPavilionItem({
-    rawBody: body,
-    idemKey: idem.key,
-    route: '/api/shop/pavilion/buy',
-  });
-  return jsonNoStore(res.body, res.status);
-}
+import {buyPavilionItem} from '@/server/services/pavilion-service'
+import {ownerAction} from '@/server/security/owner-action'
+export const POST=(req:Request)=>ownerAction(req,'shop',(rawBody,idemKey)=>buyPavilionItem({rawBody,idemKey,route:'/api/shop/pavilion/buy'}),'json')

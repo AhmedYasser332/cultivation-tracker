@@ -1,3 +1,4 @@
+import {withFocusRevision} from '@/server/services/wave3-state-service'
 import { addDaysIso, formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { TOGGL_CRON_SOFT_BUDGET, TOGGL_HARD_HOURLY_BUDGET } from '@/domain/defaults';
 import { filterLookbackCandidateBlocks } from '@/domain/reconciliation';
@@ -505,18 +506,9 @@ export async function executeTogglSync(
   }
 
   const todayIso = formatIsoDateInTimezone(Date.now(), tz);
-  const reconcileFromDate = formatIsoDateInTimezone(reconcileFromMs, tz);
-  const { data: sandglassRows } = await db
-    .from('pavilion_purchases')
-    .select('effective_date')
-    .eq('item_id', 'extended_sandglass')
-    .gte('effective_date', addDaysIso(reconcileFromDate, -1));
-  const extendedGraceDates = new Set<string>(
-    (sandglassRows ?? []).map((r) => String(r.effective_date))
-  );
-
+  const rpcRes = await withFocusRevision(({effectsRevision,graceByDate})=>{
   const scored = stitchAndScoreSeclusion(eligibleEntries, versions, {
-    extendedGraceDates,
+    graceByDate,
     ianaTimezone: tz,
   });
   const filtered = filterLookbackCandidateBlocks(scored, reconcileFromMs, existingMutableBlocks);
@@ -543,7 +535,7 @@ export async function executeTogglSync(
     );
 
     return {
-      block_key: b.blockKey,
+      block_key: b.blockKey, effects_revision:effectsRevision,heavy_runs:b.heavyRuns,
       settings_version_id: b.settingsVersionId,
       start_at: new Date(b.startAtMs).toISOString(),
       end_at: new Date(b.endAtMs).toISOString(),
@@ -568,7 +560,7 @@ export async function executeTogglSync(
     duration_sec: e.duration,
   }));
 
-  const rpcRes = await dbRpc.applyTogglSync({
+  return dbRpc.applyTogglSync({
     lockOwnerId,
     freezeBefore: new Date(reconcileFromMs).toISOString(),
     quarantineUpserts,
@@ -578,6 +570,7 @@ export async function executeTogglSync(
     activeEntryJson,
     candidateBlocks: candidateBlocksPayload,
     todayIso,
+  });
   });
 
   if (rpcRes.status !== 200) {

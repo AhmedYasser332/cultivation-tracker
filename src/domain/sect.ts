@@ -128,6 +128,7 @@ export function evaluateSectMissions(params: {
   verifiedPbSeconds: number;
   claimedKeys: ReadonlySet<string>;
   bountyScrollActiveToday: boolean;
+  weeklyAcceleratorMinutes?: number;
 }): SectMissionEvaluation[] {
   const cfg = params.sectConfig ?? DEFAULT_SECT_CONFIG;
   const { weekKey, weekStartIso, weekEndIso } = getIsoWeekBounds(params.todayIso);
@@ -150,6 +151,8 @@ export function evaluateSectMissions(params: {
   );
   const todayTotalMin = Math.floor(todayTotalSec / 60);
   const todayMaxMin = Math.floor(todayMaxBlockSec / 60);
+  const weeklySeconds = 36_000 - Math.max(0, Math.min(60, params.weeklyAcceleratorMinutes ?? 0)) * 60;
+  const weeklyHours = weeklySeconds / 3600;
   const weekTotalHours = Math.round((weekTotalSec / 3600) * 10) / 10;
 
   const dailyRewards = {
@@ -261,12 +264,12 @@ export function evaluateSectMissions(params: {
       claimKey: mkWeeklyKey('weekly_hours_pillar'),
       periodType: 'weekly',
       periodKey: weekKey,
-      titleAr: 'ركيزة الـ 10 ساعات الأسبوعية',
-      descriptionAr: 'اجمع 10 ساعات تركيز موثق خلال الأسبوع الحالي (الإثنين → الأحد).',
-      currentValue: Math.min(weekTotalHours, 10),
-      targetValue: 10,
+      titleAr: `ركيزة الـ ${Number(weeklyHours.toFixed(2))} ساعات الأسبوعية`,
+      descriptionAr: `اجمع ${Number(weeklyHours.toFixed(2))} ساعات تركيز موثق خلال الأسبوع الحالي (الإثنين → الأحد).`,
+      currentValue: Math.min(weekTotalHours, weeklyHours),
+      targetValue: weeklyHours,
       unitAr: 'س',
-      completed: weekTotalSec >= 36_000,
+      completed: weekTotalSec >= weeklySeconds,
       claimed: params.claimedKeys.has(mkWeeklyKey('weekly_hours_pillar')),
       rewards: weeklyRewards,
     }

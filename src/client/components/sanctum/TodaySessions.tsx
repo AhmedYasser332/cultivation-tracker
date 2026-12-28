@@ -11,11 +11,12 @@ const projectNamesCache = new Map<string, Map<string, string>>();
 export function TodaySessions() {
   const { data, isOffline, setActiveTab } = useCultivation();
   const blockKeys = data?.todayBlocks.map(b => b.block_key).join('|') ?? '';
+  const needsLedgerFallback = Boolean(data?.todayBlocks.some((b) => b.projectName === undefined));
   const [projects, setProjects] = useState<Map<string, string>>(
     () => (blockKeys ? projectNamesCache.get(blockKeys) : undefined) ?? new Map()
   );
   useEffect(() => {
-    if (!blockKeys || isOffline) return;
+    if (!blockKeys || isOffline || !needsLedgerFallback) return;
     const cached = projectNamesCache.get(blockKeys);
     if (cached) {
       setProjects(cached);
@@ -41,7 +42,7 @@ export function TodaySessions() {
       })
       .catch(() => { /* Keep sessions available without optional project metadata. */ });
     return () => { active = false; controller.abort(); };
-  }, [blockKeys, isOffline]);
+  }, [blockKeys, isOffline, needsLedgerFallback]);
 
   if (!data) return null;
   const { todayBlocks, last7dBlocks } = data;
@@ -95,7 +96,7 @@ export function TodaySessions() {
                   ) : null}
                 </div>
                 <div className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                  {projects.get(b.block_key) ?? (b.constituent_entry_ids.length > 1
+                  {b.projectName ?? projects.get(b.block_key) ?? (b.constituent_entry_ids.length > 1
                     ? `مجمّعة من ${b.constituent_entry_ids.length} جلسات متتالية`
                     : b.source === 'quarantine_late'
                       ? 'معتمدة من الحجر الصحي'

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconAlert, IconChevronDown, IconClock, IconTrash } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
+import { BalanceDeltaRow } from '@/client/components/ledger/BalanceDeltaRow';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { LedgerFeedItem } from '@/client/types/bootstrap';
 import { formatHmsDuration, formatNumber, formatSignedDelta } from '@/domain/i18n/ar';
@@ -294,35 +295,7 @@ export function LedgerView() {
 
                     {/* Deltas + Controls */}
                     <div className="flex flex-wrap items-center gap-2">
-                      {!isAudit ? (
-                        <div className="tabular flex flex-wrap items-center gap-2 text-xs font-bold">
-                          {(item.qi_delta ?? 0) !== 0 ? (
-                            <span
-                              style={{
-                                color:
-                                  (item.qi_delta ?? 0) > 0 ? 'var(--jade)' : 'var(--crimson-text)',
-                              }}
-                            >
-                              <bdi dir="ltr">{formatSignedDelta(item.qi_delta ?? 0, 'Qi')}</bdi>
-                            </span>
-                          ) : null}
-                          {(item.stone_delta ?? 0) !== 0 ? (
-                            <span
-                              style={{
-                                color:
-                                  (item.stone_delta ?? 0) > 0 ? 'var(--gold)' : 'var(--crimson-text)',
-                              }}
-                            >
-                              <bdi dir="ltr">{formatSignedDelta(item.stone_delta ?? 0, 'حجر')}</bdi>
-                            </span>
-                          ) : null}
-                          {(item.credit_delta ?? 0) !== 0 ? (
-                            <span style={{ color: 'var(--jade)' }}>
-                              <bdi dir="ltr">{formatSignedDelta(item.credit_delta ?? 0, 'رصيد')}</bdi>
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
+                      {!isAudit ? <BalanceDeltaRow item={item} /> : null}
 
                       {canVoid ? (
                         <button

@@ -1,596 +1,474 @@
 'use client';
 
-import { unlockChapter } from '@/client/api/unlock-chapter';
-
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { IconAlert, IconBook, IconEdit, IconPlus, IconTrash, IconUnlock } from '@/client/components/icons';
-import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { PavilionShopSection } from '@/client/components/shop/PavilionShopSection';
+import { unlockChapter } from '@/client/api/unlock-chapter';
+import { IconBook, IconPlus, IconUnlock } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
-import type { CustomRewardRow } from '@/client/types/bootstrap';
-import { formatNumber } from '@/domain/i18n/ar';
-import type { BundleId } from '@/domain/types';
+import { matchesArabicQuery } from '@/domain/i18n/ar';
+import { INNER_WORLD_LANDMARKS } from '@/domain/inner-world';
+import type { ItemQuote, Receipt, ShopCategoryId, ShopSnapshot } from '@/domain/shop/model';
+import { realmGap } from '@/domain/shop/quote';
+import { AuraWardrobe } from './AuraWardrobe';
+import { CatalogFilters } from './CatalogFilters';
+import { EffectComposerDialog } from './EffectComposerDialog';
+import { PurchaseSheet } from './PurchaseSheet';
+import { ShopBalancesHeader } from './ShopBalancesHeader';
+import { ShopItemCard } from './ShopItemCard';
+import { formatShortDueAt } from './shop-labels';
 
 export function ShopView() {
-  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
-  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound, emitStageEvent } = useCultivation();
+
+  const [snapshot, setSnapshot] = useState<ShopSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ShopCategoryId>(2);
+  const [query, setQuery] = useState('');
+  const [onlyEligible, setOnlyEligible] = useState(false);
+
+  const [buyQuote, setBuyQuote] = useState<ItemQuote | null>(null);
+  const [editorState, setEditorState] = useState<{ open: boolean; quote: ItemQuote | null }>({
+    open: false,
+    quote: null,
+  });
+  const [busyLock, setBusyLock] = useState(false);
   const [chapterInput, setChapterInput] = useState('');
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editingReward, setEditingReward] = useState<CustomRewardRow | null>(null);
-  const [formTitle, setFormTitle] = useState('');
-  const [formDesc, setFormDesc] = useState('');
-  const [formCost, setFormCost] = useState('10');
-  const [formCooldown, setFormCooldown] = useState('0');
+  const [unlockingChapter, setUnlockingChapter] = useState(false);
+
+  const loadCatalog = useCallback(async () => {
+    try {
+      setLoadError(null);
+      const snap = await apiFetchJson<ShopSnapshot>('/api/shop/catalog');
+      setSnapshot(snap);
+      return snap;
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'تعذر تحميل كتالوج المتجر');
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog, data?.shopRevision, data?.effectsRevision, data?.settingsVersion]);
+
+  const items = snapshot?.items ?? [];
+  const pendingByTarget = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of snapshot?.pending ?? []) map.set(p.target, p.dueAt);
+    return map;
+  }, [snapshot]);
+
+  const pendingCreates = useMemo(
+    () => (snapshot?.pending ?? []).filter((p) => p.baseRev === 0 && p.target !== 'lock'),
+    [snapshot]
+  );
+
+  const countsByCategory = useMemo(() => {
+    const counts: Record<ShopCategoryId, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+    for (const item of items) counts[item.category] = (counts[item.category] ?? 0) + 1;
+    return counts;
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = query.trim();
+    return items.filter((item) => {
+      if (!q && item.category !== activeCategory) return false;
+      if (q && !matchesArabicQuery(`${item.version.title} ${item.version.description} ${item.version.effect_spec.real_world_treat ?? ''}`, q)) {
+        return false;
+      }
+      if (onlyEligible && (!item.eligible || isOffline)) return false;
+      return true;
+    });
+  }, [items, activeCategory, query, onlyEligible, isOffline]);
+
+  const gapQi = useMemo(() => {
+    if (!data || data.realms.length !== 39) return null;
+    try {
+      return realmGap(
+        data.realms.map((r) => r.base_qi_threshold),
+        data.accountState.current_realm_rank,
+        data.settings.progression.realm_pacing_scale
+      ).gap;
+    } catch {
+      return null;
+    }
+  }, [data]);
+
+  const landmarkLevels = useMemo(
+    () => INNER_WORLD_LANDMARKS.map((l) => data?.innerWorld?.landmarks[l.id] ?? 0),
+    [data]
+  );
+
   if (!data) return null;
-  const { accountState, novelGateQuickState, customRewards } = data;
-  const hasDebt = accountState.stone_balance < 0;
+
+  const { accountState, novelGateQuickState, settingsVersion, settings } = data;
+  const availableContribution =
+    data.availableContribution ?? Math.max(0, accountState.sect_contribution - (accountState.sect_committed ?? 0));
   const debtStatus = novelGateQuickState.debtStatus;
   const canDirectUnlock =
     !isOffline &&
     (accountState.credit_balance >= 1 ||
       accountState.stone_balance >= novelGateQuickState.singleChapterCost ||
       Boolean(debtStatus?.canBorrowNextChapter));
-  async function handleBuyBundle(bundleId: BundleId) {
-    if (busyKey || isOffline || hasDebt) return;
-    setBusyKey(`bundle:${bundleId}`);
-    try {
-      await apiFetchJson('/api/shop/purchase', {
-        method: 'POST',
-        body: { bundleId },
-        idempotencyIntent: `bundle:${bundleId}`,
-      });
-      playFeedbackSound();
-      pushToast('تمت إضافة أرصدة الفصول إلى رصيدك بنجاح', 'success');
-      await refreshBootstrap(true);
-    } catch (err) {
-      if (err instanceof ApiRequestError) {
-        if (err.payload.error === 'RECONCILIATION_DEBT') {
-          pushToast('يوجد دين تسوية سالب — سدد الرصيد قبل الشراء', 'danger');
-        } else if (err.payload.error === 'INSUFFICIENT_FUNDS') {
-          pushToast('الأحجار الروحية غير كافية لهذه الباقة', 'warning');
-        } else {
-          pushToast(err.message, 'danger');
-        }
-      }
-    } finally {
-      setBusyKey(null);
-    }
-  }
-  async function handleUnlockChapter(chapterNum: number) {
-    if (busyKey || !canDirectUnlock || !Number.isInteger(chapterNum) || chapterNum < 1) return;
-    setBusyKey(`unlock:${chapterNum}`);
-    try {
-      const slug = novelGateQuickState.novelSlug;
-      const res = await unlockChapter(slug, chapterNum);
-      if (res.alreadyUnlocked) pushToast('هذا الفصل مفتوح بالفعل', 'info');
-      else playFeedbackSound();
-      setChapterInput('');
-      await refreshBootstrap(true);
-    } catch (err) {
-      if (err instanceof ApiRequestError) {
-        const code = err.payload.error;
-        pushToast(
-          code === 'DEBT_LIMIT_REACHED'
-            ? 'بلغت سقف الاستدانة الكلي — سدد جزءاً من الدين أولاً'
-            : code === 'DEBT_DAILY_LIMIT_REACHED'
-              ? 'بلغت الحد اليومي للاستدانة'
-              : code === 'INSUFFICIENT_FUNDS'
-                ? 'الرصيد غير كافٍ لفتح هذا الفصل'
-                : err.message,
-          'danger'
-        );
-      }
-    } finally {
-      setBusyKey(null);
-    }
-  }
-  function openCreateReward() {
-    setEditingReward(null);
-    setFormTitle('');
-    setFormDesc('');
-    setFormCost('10');
-    setFormCooldown('0');
-    setEditorOpen(true);
-  }
-  function openEditReward(item: CustomRewardRow) {
-    setEditingReward(item);
-    setFormTitle(item.title);
-    setFormDesc(item.description);
-    setFormCost(String(item.cost_stones));
-    setFormCooldown(String(item.cooldown_minutes));
-    setEditorOpen(true);
-  }
-  async function handleSaveReward(ev: FormEvent) {
-    ev.preventDefault();
-    if (busyKey || isOffline) return;
-    const cost = Math.max(1, Math.round(Number(formCost) || 1));
-    const cooldown = Math.max(0, Math.round(Number(formCooldown) || 0));
 
-    setBusyKey('save_reward');
-    try {
-      if (editingReward) {
-        await apiFetchJson(`/api/shop/custom/${editingReward.id}`, {
-          method: 'PATCH',
-          body: {
-            title: formTitle.trim(),
-            description: formDesc.trim(),
-            cost_stones: cost,
-            cooldown_minutes: cooldown,
-          },
-        });
-        pushToast('تم تحديث المكافأة المخصصة', 'success');
-      } else {
-        await apiFetchJson('/api/shop/custom', {
-          method: 'POST',
-          body: {
-            title: formTitle.trim(),
-            description: formDesc.trim(),
-            cost_stones: cost,
-            cooldown_minutes: cooldown,
-          },
-        });
-        pushToast('تمت إضافة المكافأة المخصصة', 'success');
-      }
-      setEditorOpen(false);
-      await refreshBootstrap(true);
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'تعذر حفظ المكافأة', 'danger');
-    } finally {
-      setBusyKey(null);
-    }
+  async function refreshAll() {
+    await Promise.all([refreshBootstrap(true), loadCatalog()]);
   }
-  async function handleArchiveReward(item: CustomRewardRow) {
-    if (busyKey || isOffline) return;
-    setBusyKey(`archive:${item.id}`);
-    try {
-      await apiFetchJson(`/api/shop/custom/${item.id}`, { method: 'DELETE' });
-      pushToast('تمت أرشفة المكافأة', 'info');
-      await refreshBootstrap(true);
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'تعذرت الأرشفة', 'danger');
-    } finally {
-      setBusyKey(null);
-    }
+
+  async function handleBuySuccess(receipt: Receipt, quote: ItemQuote) {
+    playFeedbackSound();
+    emitStageEvent('pill', {
+      titleAr: quote.version.title,
+      subtitleAr: quote.version.effect_spec.real_world_treat ?? 'تم تنفيذ أثر العنصر بنجاح',
+      deltas: {
+        qi: receipt.delta.qi,
+        stones: receipt.delta.stones,
+        essence: receipt.delta.essence,
+        contribution: receipt.delta.contribution,
+      },
+    });
+    pushToast(`تم شراء «${quote.version.title}» بنجاح`, 'success');
+    await refreshAll();
   }
-  async function handleRedeemReward(item: CustomRewardRow) {
-    if (busyKey || isOffline || hasDebt) return;
-    setBusyKey(`redeem:${item.id}`);
+
+  async function handleStaleRefresh(itemId: string) {
+    const fresh = await loadCatalog();
+    const updated = fresh?.items.find((i) => i.itemId === itemId) ?? null;
+    if (updated) setBuyQuote(updated);
+  }
+
+  async function handleToggleLock() {
+    if (!snapshot || busyLock || isOffline) return;
+    setBusyLock(true);
     try {
-      await apiFetchJson(`/api/shop/custom/${item.id}/redeem`, {
+      const res = await apiFetchJson<{ state: string; dueAt: string | null }>('/api/shop/catalog', {
         method: 'POST',
-        idempotencyIntent: `redeem:${item.id}`,
+        body: {
+          op: 'lock',
+          enabled: !snapshot.locked,
+          expectedRev: snapshot.lockRevision ?? 1,
+        },
+        idempotencyIntent: `shop_lock:${!snapshot.locked}:${snapshot.lockRevision ?? 1}`,
       });
-      playFeedbackSound();
-      pushToast(`تم صرف المكافأة: ${item.title}`, 'success');
-      await refreshBootstrap(true);
+      pushToast(
+        res.state === 'pending' && res.dueAt
+          ? `فك قفل العهد يدخل فترة تهدئة 24 ساعة (${formatShortDueAt(res.dueAt)})`
+          : !snapshot.locked
+            ? 'تم تفعيل قفل العهد (24 ساعة تهدئة على أي تخفيف)'
+            : 'تم فك قفل العهد',
+        'info'
+      );
+      await refreshAll();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'تعذر تعديل قفل العهد', 'danger');
+    } finally {
+      setBusyLock(false);
+    }
+  }
+
+  async function handleCancelPendingLock() {
+    if (!snapshot || busyLock || isOffline) return;
+    setBusyLock(true);
+    try {
+      await apiFetchJson('/api/shop/catalog', {
+        method: 'POST',
+        body: { op: 'cancel', itemId: 'lock', expectedRev: snapshot.lockRevision ?? 1 },
+        idempotencyIntent: `shop_cancel_lock:${snapshot.lockRevision ?? 1}`,
+      });
+      pushToast('تم إلغاء طلب فك قفل العهد', 'info');
+      await refreshAll();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'تعذر إلغاء طلب فك القفل', 'danger');
+    } finally {
+      setBusyLock(false);
+    }
+  }
+
+  async function handleCancelPendingCreate(targetId: string) {
+    if (busyLock || isOffline) return;
+    setBusyLock(true);
+    try {
+      await apiFetchJson('/api/shop/catalog', {
+        method: 'POST',
+        body: { op: 'cancel', itemId: targetId, expectedRev: 0 },
+        idempotencyIntent: `shop_cancel_create:${targetId}`,
+      });
+      pushToast('تم إلغاء إنشاء المكافأة المخصصة المعلّقة', 'info');
+      await refreshAll();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'تعذر إلغاء الإنشاء المعلّق', 'danger');
+    } finally {
+      setBusyLock(false);
+    }
+  }
+
+  async function handleDirectUnlock(chapterNum: number) {
+    if (unlockingChapter || !canDirectUnlock || !Number.isInteger(chapterNum) || chapterNum < 1) return;
+    setUnlockingChapter(true);
+    try {
+      const res = await unlockChapter(novelGateQuickState.novelSlug, chapterNum);
+      if (res.alreadyUnlocked) pushToast('هذا الفصل مفتوح بالفعل', 'info');
+      else {
+        playFeedbackSound();
+        emitStageEvent('pill', { titleAr: `فُتح الفصل #${chapterNum}` });
+      }
+      setChapterInput('');
+      await refreshAll();
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        if (err.payload.error === 'COOLDOWN_ACTIVE') {
-          pushToast('المكافأة ما زالت في فترة التهدئة', 'warning');
-        } else if (err.payload.error === 'INSUFFICIENT_FUNDS') {
-          pushToast('الأحجار الروحية غير كافية', 'warning');
-        } else {
-          pushToast(err.message, 'danger');
-        }
+        pushToast(err.message, 'danger');
       }
     } finally {
-      setBusyKey(null);
+      setUnlockingChapter(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Debt Guard Banner */}
-      {hasDebt ? (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-2xl border p-4 text-sm"
-          style={{
-            background: 'var(--crimson-wash)',
-            borderColor: 'var(--crimson-border)',
-            color: 'var(--ink)',
-          }}
+    <div className="space-y-5">
+      {/* 1. VERY TOP: Four Large Tabular Resource Balances */}
+      <ShopBalancesHeader
+        stoneBalance={accountState.stone_balance}
+        availableContribution={availableContribution}
+        lifetimeContribution={accountState.sect_contribution}
+        worldEssence={accountState.world_essence}
+        creditBalance={accountState.credit_balance}
+        nextLockedChapter={novelGateQuickState.nextLockedChapter}
+        debtStatus={debtStatus}
+      />
+
+      {/* 2. Wrapped 6 Category Pills + Search + Eligibility + Covenant Lock */}
+      <CatalogFilters
+        activeCategory={activeCategory}
+        onCategoryChange={setActiveCategory}
+        countsByCategory={countsByCategory}
+        query={query}
+        onQueryChange={setQuery}
+        onlyEligible={onlyEligible}
+        onToggleOnlyEligible={() => setOnlyEligible((v) => !v)}
+        onResetFilters={() => {
+          setQuery('');
+          setOnlyEligible(false);
+        }}
+        hasActiveFilters={Boolean(query.trim() || onlyEligible)}
+        onCreateCustom={() => setEditorState({ open: true, quote: null })}
+        shopLocked={snapshot?.locked ?? Boolean(accountState.shop_locked)}
+        pendingLockDueAt={pendingByTarget.get('lock') ?? null}
+        onToggleLock={() => void handleToggleLock()}
+        onCancelPendingLock={() => void handleCancelPendingLock()}
+        busyLock={busyLock}
+        isOffline={isOffline}
+      />
+
+      {/* 2b. Pending Custom Item Creations (under 24h Covenant Lock) */}
+      {pendingCreates.length > 0 ? (
+        <section
+          aria-label="مكافآت مخصصة معلّقة تحت قفل العهد"
+          className="space-y-2 rounded-2xl border p-3.5 text-xs"
+          style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)', color: 'var(--ink)' }}
         >
-          <IconAlert size={20} className="mt-0.5 shrink-0" style={{ color: 'var(--crimson-text)' }} />
-          <div>
-            <div className="font-bold">
-              {debtStatus?.debtEnabled
-                ? 'وضع الاستدانة الطارئة نشط — الباقات ومتجر الطائفة موقوفة مؤقتاً'
-                : 'الإنفاق موقوف مؤقتاً بسبب دين تسوية'}
-            </div>
-            <p className="m-0 mt-1 text-xs" style={{ color: 'var(--ink-soft)' }}>
-              رصيدك الحالي{' '}
-              <bdi dir="ltr" className="tabular font-bold">
-                {formatNumber(accountState.stone_balance)}
-              </bdi>{' '}
-              حجر روحي.{' '}
-              {debtStatus?.debtEnabled
-                ? `يظل فتح الفصول الفردية بالاستدانة (+${debtStatus.debtSurchargePct}%) أو بتذاكر الإحماء متاحاً أدناه، وأول ${debtStatus.debtWarmupMinutes}د مذاكرة اليوم تمنحك تذكرة فصل فورية.`
-                : 'اكتسب أحجاراً إضافية لتغطية الرصيد السالب واستعادة الشراء والفتح.'}
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Cultivation Pavilion RPG Shop (10 Items) */}
-      <PavilionShopSection />
-
-      {/* Novel Chapter Packs */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="m-0 text-xl font-bold" style={{ color: 'var(--ink)' }}>
-              باقات فصول الرواية
-            </h2>
-            <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
-              رصيدك الحالي:{' '}
-              <strong className="tabular" style={{ color: 'var(--gold)' }}>
-                {formatNumber(accountState.stone_balance)} حجر
-              </strong>{' '}
-              •{' '}
-              <strong className="tabular" style={{ color: 'var(--jade)' }}>
-                {formatNumber(accountState.credit_balance)} رصيد فصل
-              </strong>
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {novelGateQuickState.bundles.map((b) => {
-            const affordable = !hasDebt && !isOffline && accountState.stone_balance >= b.cost_stones;
-            const isBest = b.id === 'pack_10';
-            return (
-              <div
-                key={b.id}
-                className="ct-card-hover flex flex-col justify-between rounded-2xl border p-4"
-                style={{
-                  background: 'var(--surface-lift)',
-                  borderColor: isBest ? 'var(--jade-border)' : 'var(--hairline)',
-                }}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-lg font-bold" style={{ color: 'var(--ink)' }}>
-                      {b.credits === 1 ? 'فصل واحد' : `باقة ${b.credits} فصول`}
-                    </span>
-                    {b.savings_pct > 0 ? (
-                      <span
-                        className="tabular rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                        style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
-                      >
-                        وفّر <bdi dir="ltr">{b.savings_pct}%</bdi>
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="tabular mt-2 text-2xl font-bold" style={{ color: 'var(--gold)' }}>
-                    <bdi dir="ltr">{formatNumber(b.cost_stones)}</bdi>{' '}
-                    <span className="text-sm font-normal" style={{ color: 'var(--ink-muted)' }}>
-                      حجر روحي
-                    </span>
-                  </div>
-                  <div className="tabular mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                    <bdi dir="ltr">{b.per_chapter_cost}</bdi> حجر / فصل
-                    {b.credits > 1 && b.savings_pct > 0 ? (
-                      <span className="ms-1.5 font-semibold" style={{ color: 'var(--jade)' }}>
-                        • توفير{' '}
-                        <bdi dir="ltr">
-                          {novelGateQuickState.singleChapterCost * b.credits - b.cost_stones}
-                        </bdi>{' '}
-                        حجر{b.id === 'pack_10' ? ' (≈ فصلين مجاناً!)' : ''}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-
+          <div className="font-bold">مكافآت مخصصة في فترة تهدئة 24 ساعة قبل الإتاحة:</div>
+          <ul className="m-0 list-none space-y-1.5 p-0">
+            {pendingCreates.map((p) => (
+              <li key={p.target} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  عنصر جديد (<bdi dir="ltr" className="tabular font-semibold">{p.target.slice(0, 12)}</bdi>) — يُتاح في{' '}
+                  <strong className="tabular">{formatShortDueAt(p.dueAt)}</strong>
+                </span>
                 <button
                   type="button"
-                  disabled={!affordable || busyKey !== null}
-                  onClick={() => handleBuyBundle(b.id)}
-                  className={`${isBest ? '' : 'ct-surface-btn border '}tap-target mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-45`}
-                  style={
-                    isBest
-                      ? { background: 'var(--jade)', color: 'var(--jade-contrast)' }
-                      : undefined
-                  }
+                  disabled={busyLock || isOffline}
+                  onClick={() => void handleCancelPendingCreate(p.target)}
+                  className="ct-surface-btn tap-target rounded-lg border px-2.5 py-1 text-xs font-semibold"
                 >
-                  {busyKey === `bundle:${b.id}` ? 'جارٍ الشراء...' : 'شراء الباقة'}
+                  إلغاء الإنشاء
                 </button>
-              </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* 3. Catalog Grid */}
+      {loading && !snapshot ? (
+        <div
+          className="rounded-2xl border p-8 text-center text-sm"
+          style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)', color: 'var(--ink-muted)' }}
+        >
+          جارٍ تحميل كنوز المتجر وحساب التسعير الحي…
+        </div>
+      ) : loadError && !snapshot ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5 text-sm"
+          style={{ background: 'var(--crimson-wash)', borderColor: 'var(--crimson-border)', color: 'var(--ink)' }}
+        >
+          <span>{loadError}</span>
+          <button type="button" onClick={() => void loadCatalog()} className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-bold">
+            إعادة المحاولة
+          </button>
+        </div>
+      ) : filteredItems.length === 0 ? (
+        <div
+          className="space-y-3 rounded-2xl border p-8 text-center"
+          style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)' }}
+        >
+          <p className="m-0 text-sm" style={{ color: 'var(--ink-muted)' }}>
+            {activeCategory === 6 && !query.trim() && !onlyEligible
+              ? 'لم تُضف مكافآت مخصصة بعد — أنشئ مكافأتك الأولى بتأثيرات حقيقية أو مكافأة واقعية.'
+              : 'لا توجد عناصر مطابقة للبحث أو التصفية الحالية.'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {(query.trim() || onlyEligible) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setOnlyEligible(false);
+                }}
+                className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-semibold"
+              >
+                إعادة ضبط التصفية
+              </button>
+            ) : null}
+            {activeCategory === 6 ? (
+              <button
+                type="button"
+                disabled={isOffline}
+                onClick={() => setEditorState({ open: true, quote: null })}
+                className="tap-target inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
+              >
+                <IconPlus size={14} />
+                <span>إنشاء مكافأة مخصصة</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <section aria-label="بطاقات المتجر" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredItems.map((quote) => {
+            const auraEff = quote.resolved.find((e) => e.kind === 'unlock_3d_aura');
+            const isEquippedAura = Boolean(auraEff && snapshot?.equipped === auraEff.code);
+            return (
+              <ShopItemCard
+                key={quote.itemId}
+                quote={quote}
+                isEquippedAura={isEquippedAura}
+                pendingDueAt={pendingByTarget.get(quote.itemId) ?? null}
+                isOffline={isOffline}
+                onBuy={(q) => setBuyQuote(q)}
+                onEdit={(q) => setEditorState({ open: true, quote: q })}
+              />
             );
           })}
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Direct Chapter Unlock */}
-      <section
-        className="rounded-2xl border p-5"
-        style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)' }}
-      >
-        <div className="flex items-center gap-2">
-          <IconBook size={18} style={{ color: 'var(--jade)' }} />
-          <h3 className="m-0 text-lg font-bold" style={{ color: 'var(--ink)' }}>
-            فتح فصل محدد مباشرة
-          </h3>
-        </div>
-        <p className="m-0 mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-          الفصل المغلق التالي هو{' '}
-          <strong className="tabular">#{novelGateQuickState.nextLockedChapter}</strong>. يُخصم أولاً من
-          أرصدة الفصول، ثم{' '}
-          <strong className="tabular">{novelGateQuickState.singleChapterCost}</strong> حجر روحي
-          {debtStatus?.debtEnabled
-            ? `، وعند عدم كفاية الرصيد يتاح الفتح بالاستدانة الطارئة بـ ${debtStatus.debtCost} حجر (+${debtStatus.debtSurchargePct}%) ضمن سقف -${debtStatus.debtMaxTotal} كلي و -${debtStatus.debtDailyLimit}/يوم.`
-            : '.'}
-        </p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={!canDirectUnlock || busyKey !== null}
-            onClick={() => handleUnlockChapter(novelGateQuickState.nextLockedChapter)}
-            className="tap-target inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-45"
-            style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
-          >
-            <IconUnlock size={16} />
-            <span>فتح الفصل التالي #{novelGateQuickState.nextLockedChapter}</span>
-          </button>
-
-          <form
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              const parsed = Number(chapterInput);
-              if (Number.isInteger(parsed) && parsed > 0) {
-                void handleUnlockChapter(parsed);
-              }
-            }}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <input
-              type="number"
-              min={1}
-              inputMode="numeric"
-              value={chapterInput}
-              onChange={(e) => setChapterInput(e.target.value)}
-              placeholder="رقم فصل آخر..."
-              aria-label="رقم الفصل المراد فتحه"
-              className="tap-target w-36 rounded-xl border px-3 text-sm tabular"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
-            />
-            <button
-              type="submit"
-              disabled={!canDirectUnlock || busyKey !== null || !chapterInput.trim()}
-              className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-sm font-semibold disabled:opacity-45"
-            >
-              فتح
-            </button>
-          </form>
-        </div>
-      </section>
-
-      {/* Custom Personal Rewards CRUD */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="m-0 text-xl font-bold" style={{ color: 'var(--ink)' }}>
-              مكافآت شخصية مخصصة
-            </h2>
-            <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
-              أنشئ مكافآتك الخاصة التي يمكنك شراؤها بالأحجار الروحية مع مدة تهدئة اختيارية
-            </p>
+      {/* 4. Category 1 Quick Direct Chapter Unlock */}
+      {activeCategory === 1 && !query.trim() ? (
+        <section
+          className="rounded-2xl border p-4 sm:p-5"
+          style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)' }}
+        >
+          <div className="flex items-center gap-2">
+            <IconBook size={18} style={{ color: 'var(--jade)' }} />
+            <h3 className="m-0 text-base font-bold" style={{ color: 'var(--ink)' }}>
+              فتح فصل محدد مباشرة
+            </h3>
           </div>
-          <button
-            type="button"
-            disabled={isOffline}
-            onClick={openCreateReward}
-            className="ct-lift-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
-          >
-            <IconPlus size={15} />
-            <span>إضافة مكافأة</span>
-          </button>
-        </div>
-
-        {customRewards.length === 0 ? (
-          <div
-            className="rounded-2xl border p-6 text-center text-sm"
-            style={{
-              background: 'var(--surface-lift)',
-              borderColor: 'var(--hairline)',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            لا توجد مكافآت مخصصة بعد — أضف أول مكافأة شخصية لتكافئ نفسك بعد الإنجاز.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {customRewards.map((item) => {
-              const affordable =
-                !hasDebt && !isOffline && accountState.stone_balance >= item.cost_stones;
-              return (
-                <div
-                  key={item.id}
-                  className="ct-card-hover flex flex-col justify-between rounded-2xl border p-4"
-                  style={{
-                    background: 'var(--surface-lift)',
-                    borderColor: 'var(--hairline)',
-                  }}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="m-0 text-base font-bold" style={{ color: 'var(--ink)' }}>
-                        {item.title}
-                      </h3>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditReward(item)}
-                          disabled={isOffline}
-                          aria-label={`تعديل ${item.title}`}
-                          className="ct-surface-btn tap-target inline-flex items-center justify-center rounded-lg border"
-                        >
-                          <IconEdit size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleArchiveReward(item)}
-                          disabled={isOffline || busyKey !== null}
-                          aria-label={`حذف ${item.title}`}
-                          className="ct-surface-btn tap-target inline-flex items-center justify-center rounded-lg border"
-                          style={{ color: 'var(--crimson-text)' }}
-                        >
-                          <IconTrash size={15} />
-                        </button>
-                      </div>
-                    </div>
-                    {item.description ? (
-                      <p className="m-0 mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                        {item.description}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3" style={{ borderTop: '1px solid var(--hairline)' }}>
-                    <div className="text-xs">
-                      <span className="tabular font-bold" style={{ color: 'var(--gold)' }}>
-                        <bdi dir="ltr">{formatNumber(item.cost_stones)}</bdi> حجر
-                      </span>
-                      {item.cooldown_minutes > 0 ? (
-                        <span className="ms-2" style={{ color: 'var(--ink-muted)' }}>
-                          • تهدئة <bdi dir="ltr">{item.cooldown_minutes}د</bdi>
-                        </span>
-                      ) : null}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!affordable || busyKey !== null}
-                      onClick={() => handleRedeemReward(item)}
-                      className="tap-target rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-45"
-                      style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
-                    >
-                      {busyKey === `redeem:${item.id}` ? 'جارٍ الصرف...' : 'صرف المكافأة'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Reward Editor Dialog */}
-      <AppDialog
-        open={editorOpen}
-        onClose={() => setEditorOpen(false)}
-        title={editingReward ? 'تعديل مكافأة مخصصة' : 'إضافة مكافأة مخصصة'}
-        footer={
-          <>
+          <p className="m-0 mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+            الفصل المغلق التالي <strong className="tabular">#{novelGateQuickState.nextLockedChapter}</strong> — يُخصم من
+            رصيد الفصول أولاً ثم <strong className="tabular">{novelGateQuickState.singleChapterCost}</strong> حجر روحي.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setEditorOpen(false)}
-              className="tap-target rounded-xl border px-4 py-2 text-sm"
-              style={{
-                borderColor: 'var(--hairline-strong)',
-                background: 'var(--surface-lift)',
-                color: 'var(--ink)',
-              }}
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              form="custom-reward-form"
-              disabled={busyKey === 'save_reward' || !formTitle.trim()}
-              className="tap-target rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+              disabled={!canDirectUnlock || unlockingChapter}
+              onClick={() => void handleDirectUnlock(novelGateQuickState.nextLockedChapter)}
+              className="tap-target inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-45"
               style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
             >
-              {busyKey === 'save_reward' ? 'جارٍ الحفظ...' : 'حفظ'}
+              <IconUnlock size={15} />
+              <span>فتح الفصل #{novelGateQuickState.nextLockedChapter}</span>
             </button>
-          </>
-        }
-      >
-        <form id="custom-reward-form" onSubmit={handleSaveReward} className="space-y-4">
-          <div>
-            <label htmlFor="reward-title" className="mb-1 block text-xs font-semibold">
-              اسم المكافأة
-            </label>
-            <input
-              id="reward-title"
-              required
-              maxLength={120}
-              value={formTitle}
-              onChange={(e) => setFormTitle(e.target.value)}
-              placeholder="مثال: حلقة أنمي أو قهوة مميزة"
-              className="tap-target w-full rounded-xl border px-3 text-sm"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
+            <form
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                const n = Number(chapterInput);
+                if (Number.isInteger(n) && n > 0) void handleDirectUnlock(n);
               }}
-            />
-          </div>
-          <div>
-            <label htmlFor="reward-desc" className="mb-1 block text-xs font-semibold">
-              وصف اختياري
-            </label>
-            <input
-              id="reward-desc"
-              maxLength={300}
-              value={formDesc}
-              onChange={(e) => setFormDesc(e.target.value)}
-              className="tap-target w-full rounded-xl border px-3 text-sm"
-              style={{
-                background: 'var(--surface)',
-                borderColor: 'var(--hairline-strong)',
-                color: 'var(--ink)',
-              }}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="reward-cost" className="mb-1 block text-xs font-semibold">
-                التكلفة (أحجار)
-              </label>
+              className="flex items-center gap-2"
+            >
               <input
-                id="reward-cost"
                 type="number"
                 min={1}
-                max={10000}
-                required
-                value={formCost}
-                onChange={(e) => setFormCost(e.target.value)}
-                className="tap-target tabular w-full rounded-xl border px-3 text-sm"
-                style={{
-                  background: 'var(--surface)',
-                  borderColor: 'var(--hairline-strong)',
-                  color: 'var(--ink)',
-                }}
+                value={chapterInput}
+                onChange={(e) => setChapterInput(e.target.value)}
+                placeholder="رقم فصل..."
+                aria-label="رقم الفصل للفتح المباشر"
+                className="tap-target tabular w-28 rounded-xl border px-3 text-sm"
+                style={{ background: 'var(--surface)', borderColor: 'var(--hairline-strong)', color: 'var(--ink)' }}
               />
-            </div>
-            <div>
-              <label htmlFor="reward-cd" className="mb-1 block text-xs font-semibold">
-                التهدئة (دقائق)
-              </label>
-              <input
-                id="reward-cd"
-                type="number"
-                min={0}
-                max={10080}
-                value={formCooldown}
-                onChange={(e) => setFormCooldown(e.target.value)}
-                className="tap-target tabular w-full rounded-xl border px-3 text-sm"
-                style={{
-                  background: 'var(--surface)',
-                  borderColor: 'var(--hairline-strong)',
-                  color: 'var(--ink)',
-                }}
-              />
-            </div>
+              <button
+                type="submit"
+                disabled={!canDirectUnlock || unlockingChapter || !chapterInput.trim()}
+                className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-45"
+              >
+                فتح
+              </button>
+            </form>
           </div>
-        </form>
-      </AppDialog>
+        </section>
+      ) : null}
+
+      {/* 5. Category 5 Aura Wardrobe & Dao Title */}
+      {activeCategory === 5 ? (
+        <AuraWardrobe
+          ownedAuras={snapshot?.auras ?? []}
+          equippedAura={snapshot?.equipped ?? null}
+          daoTitleUnlocked={Boolean(data.activeEffects?.dao_title_unlocked)}
+          equippedDaoTitle={data.activeEffects?.equipped_dao_title ?? null}
+          isOffline={isOffline}
+          onRefresh={refreshAll}
+          onToast={pushToast}
+        />
+      ) : null}
+
+      {/* 6. Purchase Confirmation Sheet */}
+      <PurchaseSheet
+        quote={buyQuote}
+        currentBalances={{
+          stones: accountState.stone_balance,
+          availableContribution,
+          worldEssence: accountState.world_essence,
+        }}
+        isOffline={isOffline}
+        onClose={() => setBuyQuote(null)}
+        onSuccess={handleBuySuccess}
+        onStaleRefresh={handleStaleRefresh}
+      />
+
+      {/* 7. Universal Effect Composer Dialog */}
+      <EffectComposerDialog
+        open={editorState.open}
+        quote={editorState.quote}
+        shopLocked={snapshot?.locked ?? Boolean(accountState.shop_locked)}
+        gateInitialized={Boolean(accountState.gate_initialized)}
+        settingsVersion={settingsVersion}
+        pendingDueAt={editorState.quote ? (pendingByTarget.get(editorState.quote.itemId) ?? null) : null}
+        gapQi={gapQi}
+        pacingScale={settings.progression.realm_pacing_scale}
+        landmarkLevels={landmarkLevels}
+        isOffline={isOffline}
+        onClose={() => setEditorState({ open: false, quote: null })}
+        onSaved={async (msg) => {
+          pushToast(msg, 'success');
+          await refreshAll();
+        }}
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import {getWave3State} from '@/server/services/wave3-state-service'
 import { formatIsoDateInTimezone } from '@/domain/dao-heart';
 import { computeBundleOffers, computeDebtGateStatus } from '@/domain/i18n/ar';
 import { getEnv } from '@/server/config/env';
@@ -78,7 +79,8 @@ export async function getNovelGateState(novelSlug: string): Promise<Record<strin
   const todayIso = formatIsoDateInTimezone(Date.now(), tz);
   const dailyBorrowed = await getDailyBorrowedStones(todayIso);
   const stoneBalance = Number(acctRes.data.stone_balance);
-  const debtStatus = computeDebtGateStatus(gate, stoneBalance, dailyBorrowed);
+  const wave=await getWave3State()
+  const debtStatus = computeDebtGateStatus(wave.waiverActive?{...gate,debt_surcharge_pct:0}:gate, stoneBalance, dailyBorrowed);
 
   return {
     novelSlug,
@@ -87,9 +89,9 @@ export async function getNovelGateState(novelSlug: string): Promise<Record<strin
     singleChapterCost: gate.single_chapter_cost,
     stoneBalance,
     creditBalance: Number(acctRes.data.credit_balance),
-    debtStatus,
+    debtStatus, waiverActive: wave.waiverActive,
     bundles: computeBundleOffers(gate),
-    stateVersion: `${acctRes.data.settings_version}:${acctRes.data.stone_balance}:${acctRes.data.credit_balance}:${unlockedRows.length}:${dailyBorrowed}`,
+    stateVersion: `${acctRes.data.settings_version}:${acctRes.data.stone_balance}:${acctRes.data.credit_balance}:${unlockedRows.length}:${dailyBorrowed}:${wave.shopRevision}:${wave.effectsRevision}`,
   };
 }
 
@@ -136,7 +138,8 @@ export async function authorizeNovelChapter(
   const todayIso = formatIsoDateInTimezone(Date.now(), tz);
   const dailyBorrowed = await getDailyBorrowedStones(todayIso);
   const stoneBalance = Number(acctRes.data.stone_balance);
-  const debtStatus = computeDebtGateStatus(gate, stoneBalance, dailyBorrowed);
+  const wave=await getWave3State()
+  const debtStatus = computeDebtGateStatus(wave.waiverActive?{...gate,debt_surcharge_pct:0}:gate, stoneBalance, dailyBorrowed);
 
   return {
     status: 403,
@@ -146,7 +149,7 @@ export async function authorizeNovelChapter(
       singleChapterCost: gate.single_chapter_cost,
       stoneBalance,
       creditBalance: Number(acctRes.data.credit_balance),
-      debtStatus,
+      debtStatus, waiverActive: wave.waiverActive,
       bundles: computeBundleOffers(gate),
     },
   };

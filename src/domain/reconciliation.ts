@@ -52,6 +52,8 @@ export interface TimestripeGoalOp {
 }
 
 export interface MohasbaPersistedState {
+  was_qadaa?: boolean;
+  completed_at?: string | null;
   external_key: string;
   action_id: string;
   log_date: string;
@@ -63,6 +65,8 @@ export interface MohasbaPersistedState {
 }
 
 export interface MohasbaSyncOp {
+  was_qadaa: boolean;
+  completed_at: string | null;
   external_key: string;
   action_id: string;
   log_date: string;
@@ -437,13 +441,17 @@ export function planMohasbaReconciliation(params: {
       continue;
     }
 
-    if (dQi === 0 && dStones === 0) {
-      continue;
-    }
+    const was_qadaa = log?.status === 'QADAA_DONE';
+    const completed_at = was_qadaa && log.updated_at && Number.isFinite(Date.parse(log.updated_at))
+      ? new Date(log.updated_at).toISOString() : null;
+    const previousTime = prev?.completed_at ? Date.parse(prev.completed_at) : null;
+    if (!dQi && !dStones && was_qadaa === !!prev?.was_qadaa &&
+        previousTime === (completed_at ? Date.parse(completed_at) : null)) continue;
 
     const isReversal = targetQi === 0 && targetStones === 0;
     ops.push({
       external_key: key,
+      was_qadaa, completed_at,
       action_id: actionId,
       log_date: logDate,
       settings_version_id: version.id,

@@ -27,6 +27,7 @@ import { DEFAULT_SETTINGS_CONFIG } from '@/domain/defaults';
 import { THEME_CATALOG } from '@/domain/themes';
 import type { SettingsConfig } from '@/domain/types';
 import { SettingsConfigSchema } from '@/domain/validation';
+import { normalizeWard } from '@/domain/shop/effects';
 
 function countCustomizedLeaves(current: unknown, canonical: unknown): number {
   if (current === canonical) return 0;
@@ -130,7 +131,8 @@ export function SettingsView() {
       if (!data || !draftToSave || saving || isOffline) return;
 
       // Cross-section Zod validation so errors in unmounted sections never silently fail
-      const validation = SettingsConfigSchema.safeParse(draftToSave);
+      const normalizedDraft = normalizeWard(draftToSave, 'in');
+      const validation = SettingsConfigSchema.safeParse(normalizedDraft);
       if (!validation.success) {
         const grouped: Partial<Record<SettingsSectionKey, string[]>> = {};
         let firstInvalid: SettingsSectionKey | null = null;

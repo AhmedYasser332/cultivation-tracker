@@ -64,6 +64,7 @@ function BreakthroughModalContent() {
     essenceGained: number;
     contributionGained: number;
     bottleneckPillUsed: boolean;
+    bottleneckBonusQi?: number;
     foundationNote?: string;
   } | null>(null);
 
@@ -80,8 +81,8 @@ function BreakthroughModalContent() {
 
   const { realmProgress, accountState, activeEffects, innerWorld } = data;
   const nextRealm = realmProgress.nextRealm;
-  const pillActive = Boolean(activeEffects?.bottleneck_pill_active);
-  const { progress: effectiveProgress, blocked } = breakthroughReadiness(data);
+  const { progress: effectiveProgress, bonus: bottleneckBonus, heartReduction, blocked } = breakthroughReadiness(data);
+  const pillActive = bottleneckBonus > 0 || heartReduction > 0 || Boolean(activeEffects?.bottleneck_pill_active);
   const promoted = activeTab === 'world' && Boolean(innerWorld);
   const cannotConfirm = claiming || isOffline || !effectiveProgress.canBreakthrough || Boolean(blocked);
 
@@ -103,11 +104,14 @@ function BreakthroughModalContent() {
         essenceGained?: number;
         contributionGained?: number;
         bottleneckPillUsed?: boolean;
+        bonusQi?: number;
+        bottleneckBonusQi?: number;
         fledglingColorLevel?: number | null;
         immortalPotentialTier?: number | null;
         blockedReason?: string | null;
       }>('/api/breakthrough', {
         method: 'POST',
+        idempotencyIntent: `breakthrough:${accountState.current_realm_rank}:${claimAll}`,
         body: {
           expectedRank: accountState.current_realm_rank,
           claimAll,
@@ -151,6 +155,7 @@ function BreakthroughModalContent() {
           essenceGained: Number(res.essenceGained ?? 50),
           contributionGained: Number(res.contributionGained ?? 40),
           bottleneckPillUsed: Boolean(res.bottleneckPillUsed),
+          bottleneckBonusQi: res.bonusQi ?? res.bottleneckBonusQi ?? bottleneckBonus,
           foundationNote,
         });
       }
@@ -307,7 +312,7 @@ function BreakthroughModalContent() {
               </span>
               {celebrated.bottleneckPillUsed ? (
                 <span className="rounded-full px-3 py-1" style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}>
-                  <bdi dir="ltr">+200 Qi</bdi> (حبة كسر العنق)
+                  <bdi dir="ltr">+{formatNumber(celebrated.bottleneckBonusQi ?? bottleneckBonus)} Qi</bdi> (حبة كسر العنق)
                 </span>
               ) : null}
             </div>
@@ -383,8 +388,8 @@ function BreakthroughModalContent() {
               className="rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
               style={{ background: 'var(--gold-wash)', borderColor: 'var(--gold-border)', color: 'var(--gold)' }}
             >
-              حبة كسر العنق الزجاجي مفعّلة: تُخفض شرط قلب الداو بـ 10 نقاط وتمنح{' '}
-              <bdi dir="ltr">+200 Qi</bdi> إضافي عند التأكيد!
+              حبة كسر العنق الزجاجي مفعّلة: تُخفض شرط قلب الداو بـ <bdi dir="ltr">{heartReduction}</bdi> نقاط وتمنح{' '}
+              <bdi dir="ltr">+{formatNumber(bottleneckBonus)} Qi</bdi> إضافي عند التأكيد!
             </div>
           ) : null}
           <div

@@ -38,6 +38,7 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
           targetStones: 51,
           avgQiWeight: 1,
           avgStoneWeight: 1,
+          heavyRuns: [],
         },
         {
           blockKey: '2',
@@ -53,6 +54,7 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
           targetStones: 51,
           avgQiWeight: 1,
           avgStoneWeight: 1,
+          heavyRuns: [],
         },
       ],
       reconcileFromMs,

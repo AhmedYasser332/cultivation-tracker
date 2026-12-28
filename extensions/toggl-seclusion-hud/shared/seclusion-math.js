@@ -96,6 +96,29 @@
     return resolveProjectMetaByName(projectName, config).weight;
   }
 
+  const formatters = new Map();
+  function localDate(ms, zone) {
+    if (!Number.isFinite(ms)) return '';
+    const tz = zone || 'Africa/Cairo';
+    if (!formatters.has(tz)) {
+      formatters.set(tz, new Intl.DateTimeFormat('sv-SE', {
+        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+      }));
+    }
+    return formatters.get(tz).format(ms);
+  }
+
+  // Accept scalar configurations from older installs and cached snapshots.
+  function graceForGap(config, stop, start) {
+    if (config && typeof config === 'object') {
+      const base = config.base_micro_break_grace_minutes ?? config.micro_break_grace_minutes ?? 7;
+      const byDate = config.grace_by_date || {};
+      return Math.max(base, byDate[localDate(stop, config.iana_timezone)] || 0,
+        byDate[localDate(start, config.iana_timezone)] || 0);
+    }
+    return Math.max(0, Number.isFinite(Number(config ?? 7)) ? Number(config ?? 7) : 7);
+  }
+
   function computeHudProgress(params) {
     const elapsedSeconds = Math.max(0, Math.floor(params.elapsedSeconds || 0));
     const elapsedMinutes = elapsedSeconds / 60;
@@ -129,13 +152,20 @@
     );
     const elixirBonus =
       qiMultiplier > 1 ? Math.min(elixirQiCap, Math.round(normalQi * (qiMultiplier - 1))) : 0;
-    const estimatedQi = normalQi + elixirBonus;
-    const estimatedStones = Math.round(
-      Math.min(projectWeight, stoneCap) *
-        BASE_STONES_PER_MIN *
-        stoneIntegral *
-        (1 + innerWorldStoneBonusPct / 100)
-    );
+    const session = params.sessionOffer === undefined ? params.session_offer : params.sessionOffer;
+    const timed = params.timedOffer ?? params.timed_offer;
+    const start = params.startAtMs ?? (params.endAtMs ?? NaN) - elapsedSeconds * 1000;
+    const end = params.endAtMs ?? start + elapsedSeconds * 1000;
+    const matches = (offer, at) => elapsedSeconds >= 900 && at >= Date.parse(offer.starts_at) &&
+      (offer.ends_at === null || at < Date.parse(offer.ends_at));
+    const sessionExtra = session?.charges && matches(session, session.match_by === 'start_at' ? start : end)
+      ? Math.min(session.cap, Math.round(normalQi * (session.mult_milli - 1000) / 1000))
+      : session === undefined ? elixirBonus : 0;
+    const timedExtra = timed && matches(timed, start)
+      ? Math.min(timed.remainingQi, Math.round(normalQi * timed.bp / 10000)) : 0;
+    const estimatedQi = normalQi + sessionExtra + timedExtra;
+    const stones = Math.round(Math.min(projectWeight, stoneCap) * BASE_STONES_PER_MIN * stoneIntegral);
+    const estimatedStones = Math.round(stones * (100 + innerWorldStoneBonusPct) / 100);
 
     return {
       elapsedSeconds,
@@ -176,7 +206,7 @@
         ? incomingRawStartMs
         : nowMs;
     const gapMs = Math.max(0, gapAnchorMs - lastStopped.stoppedAtMs);
-    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
+    const parsedGrace = graceForGap(graceMinutes, lastStopped.stoppedAtMs, gapAnchorMs);
     const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
     if (gapMs > maxGapMs) return 0;
     if (contextRule === 'same_project') {
@@ -189,7 +219,7 @@
   }
 
   function computeGraceWindowState(lastStopped, nowMs, graceMinutes, qiBrackets) {
-    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
+    const parsedGrace = graceForGap(graceMinutes, lastStopped?.stoppedAtMs, nowMs);
     const totalGraceSeconds = Math.max(0, Math.floor((Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60));
     if (
       !lastStopped ||
@@ -233,7 +263,7 @@
   }
 
   function resolveEffectiveLastStopped(localLastStopped, hudConfig, nowMs, graceMinutes, domClearedAtMs) {
-    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
+    const parsedGrace = graceForGap(graceMinutes, localLastStopped?.stoppedAtMs, nowMs);
     const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
     const localValid =
       localLastStopped &&
@@ -257,7 +287,7 @@
     ) {
       const srvEndMs = Date.parse(hudConfig.latest_block_end_at);
       const suppressedByDomClear = clearedCutoff > 0 && srvEndMs <= clearedCutoff + 60_000;
-      if (Number.isFinite(srvEndMs) && !suppressedByDomClear && nowMs - srvEndMs >= 0 && nowMs - srvEndMs <= maxGapMs) {
+      if (Number.isFinite(srvEndMs) && !suppressedByDomClear && nowMs - srvEndMs >= 0 && nowMs - srvEndMs <= graceForGap(graceMinutes, srvEndMs, nowMs) * 60000) {
         srvStopped = {
           stoppedAtMs: srvEndMs,
           totalSeconds: Math.floor(Number(hudConfig.latest_block_active_seconds)),
@@ -384,8 +414,6 @@
 
   function buildLatestStitchedBlockFromEntries(entries, graceMinutes, contextRule, excludeRunning) {
     if (!Array.isArray(entries) || entries.length === 0) return null;
-    const parsedGrace = graceMinutes === null || graceMinutes === undefined ? 7 : Number(graceMinutes);
-    const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
 
     const dedup = new Map();
     for (const entry of entries) {
@@ -433,7 +461,7 @@
     for (let i = sorted.length - 2; i >= 0; i -= 1) {
       const prev = sorted[i];
       const gapMs = Math.max(0, chainStartMs - prev.endMs);
-      if (gapMs > maxGapMs) break;
+      if (gapMs > graceForGap(graceMinutes, prev.endMs, chainStartMs) * 60000) break;
       if (contextRule === 'same_project') {
         const curNorm = normalizeProjectName(chainProject);
         const prevNorm = normalizeProjectName(prev.projectName);
@@ -460,7 +488,7 @@
     const domScanned = Boolean(p.domScanned);
     const domBlock = p.domLatestBlock || null;
     const nowMs = typeof p.nowMs === 'number' && Number.isFinite(p.nowMs) ? p.nowMs : Date.now();
-    const parsedGrace = p.graceMinutes === null || p.graceMinutes === undefined ? 7 : Number(p.graceMinutes);
+    const parsedGrace = graceForGap(p.graceMinutes, domBlock?.endMs, nowMs);
     const maxGapMs = Math.max(0, Number.isFinite(parsedGrace) ? parsedGrace : 7) * 60000;
     const settleMs = typeof p.settleBufferMs === 'number' && Number.isFinite(p.settleBufferMs) ? p.settleBufferMs : 3500;
 
@@ -549,7 +577,7 @@
     formatMmSs,
     resolveProjectMetaByName,
     resolveProjectWeightByName,
-    computeHudProgress,
+    computeHudProgress, graceForGap, localDate,
     computeStitchedCarryover,
     computeGraceWindowState,
     resolveEffectiveLastStopped,

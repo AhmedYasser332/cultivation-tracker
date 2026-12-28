@@ -200,6 +200,7 @@ export async function buildInnerWorldSnapshot(params: {
   todayIso: string;
   effectiveDaoHeartScore: number;
   tribulationActiveToday: boolean;
+  densityBonusBp?: number;
 }): Promise<InnerWorldSnapshot> {
   const db = getSupabaseAdmin();
   const [eligibility, upgradesRes] = await Promise.all([
@@ -218,6 +219,7 @@ export async function buildInnerWorldSnapshot(params: {
   ]);
 
   const domains = computeInnerWorldDomains({
+    densityBonusBp: params.densityBonusBp,
     rank: params.accountState.current_realm_rank,
     daoHeartScore: params.effectiveDaoHeartScore,
     tribulationActive: params.tribulationActiveToday,

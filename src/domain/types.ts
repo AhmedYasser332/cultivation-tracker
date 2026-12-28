@@ -54,7 +54,14 @@ export type LedgerKind =
   | 'tribulation_penalty'
   | 'breakthrough_bonus'
   | 'ice_breaker_bonus'
-  | 'debt_warmup_ticket';
+  | 'debt_warmup_ticket'
+  | 'progression_opening' | 'world_action' | 'shop_exchange' | 'inner_balance' | 'focus_adjustment';
+
+export interface ProgressionDeltas {
+  essence_delta: number;
+  contribution_delta: number;
+  committed_delta: number;
+}
 
 export type PavilionItemId =
   | 'qi_gathering_pill'
@@ -324,6 +331,11 @@ export interface AccountStateRow {
   mohasba_baseline_date: string | null;
   world_essence: number;
   sect_contribution: number;
+  sect_committed: number;
+  shop_locked: boolean;
+  shop_revision: number;
+  shop_lock_revision: number;
+  effects_revision: number;
   tribulation_baseline_date: string | null;
   dao_heart_tribulation_debuff: number;
   dao_heart_tribulation_date: string | null;

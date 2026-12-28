@@ -1,22 +1,3 @@
-import { jsonNoStore, requireOwnerMutation, requireOwnerSession } from '@/server/security/auth';
-import { restoreEmptyWorkspaceBackup } from '@/server/services/backup-service';
-
-export const dynamic = 'force-dynamic';
-
-export async function POST(req: Request) {
-  const csrfErr = requireOwnerMutation(req);
-  if (csrfErr) return csrfErr;
-
-  const auth = await requireOwnerSession(req);
-  if (!auth.ok) return auth.response;
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonNoStore({ error: 'VALIDATION_ERROR' }, 400);
-  }
-
-  const res = await restoreEmptyWorkspaceBackup(body);
-  return jsonNoStore(res.body, res.status);
-}
+import {restoreEmptyWorkspaceBackup} from '@/server/services/backup-service'
+import {ownerAction} from '@/server/security/owner-action'
+export const POST=(req:Request)=>ownerAction(req,'backup',restoreEmptyWorkspaceBackup,'json')
