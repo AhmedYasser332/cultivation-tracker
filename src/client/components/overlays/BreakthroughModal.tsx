@@ -56,6 +56,7 @@ function BreakthroughModalContent() {
 
   const [claiming, setClaiming] = useState(false);
   const [horizonLockedMsg, setHorizonLockedMsg] = useState<string | null>(null);
+  const [cinematicReveal, setCinematicReveal] = useState(false);
   const [celebrated, setCelebrated] = useState<{
     name: string;
     fromRank: number;
@@ -77,13 +78,43 @@ function BreakthroughModalContent() {
     };
   }, [setActiveBreakthroughCelebration]);
 
+  const isReducedMotion =
+    motionMode === 'reduced' ||
+    (motionMode === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const promoted = activeTab === 'world' && Boolean(data?.innerWorld);
+  const playingFullscreenCinematic = Boolean(celebrated && promoted && !cinematicReveal);
+
+  useEffect(() => {
+    if (!playingFullscreenCinematic || !celebrated) return;
+    if (isReducedMotion) {
+      setCinematicReveal(true);
+      return;
+    }
+    const isPivotal = [13, 23, 33, 39].includes(celebrated.toRank);
+    const delayMs = isPivotal ? 3500 : 3200;
+    const timer = window.setTimeout(() => setCinematicReveal(true), delayMs);
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        setCinematicReveal(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [playingFullscreenCinematic, celebrated, isReducedMotion]);
+
   if (!data) return null;
 
   const { realmProgress, accountState, activeEffects, innerWorld } = data;
   const nextRealm = realmProgress.nextRealm;
   const { progress: effectiveProgress, bonus: bottleneckBonus, heartReduction, blocked } = breakthroughReadiness(data);
   const pillActive = bottleneckBonus > 0 || heartReduction > 0 || Boolean(activeEffects?.bottleneck_pill_active);
-  const promoted = activeTab === 'world' && Boolean(innerWorld);
   const cannotConfirm = claiming || isOffline || !effectiveProgress.canBreakthrough || Boolean(blocked);
 
   const eligibleFledglingDef = innerWorld
@@ -117,7 +148,7 @@ function BreakthroughModalContent() {
           claimAll,
         },
       });
-      if (res.fromRank != null && res.toRank != null && res.toRank > res.fromRank) {
+      if (!promoted && res.fromRank != null && res.toRank != null && res.toRank > res.fromRank) {
         emitStageEvent('breakthrough', {
           titleAr: 'اكتمل اختراق المرتبة', fromRank: res.fromRank, toRank: res.toRank,
           deltas: { essence: res.essenceGained, contribution: res.contributionGained },
@@ -146,6 +177,7 @@ function BreakthroughModalContent() {
 
       if (isMountedRef.current) {
         const key = Date.now();
+        setCinematicReveal(!promoted || isReducedMotion);
         if (promoted) setActiveBreakthroughCelebration({ fromRank: prevRank, toRank: reachedRank, key });
         setCelebrated({
           name: reachedName,
@@ -159,7 +191,9 @@ function BreakthroughModalContent() {
           foundationNote,
         });
       }
-      pushToast(`تم اختراق المرتبة بنجاح إلى ${reachedName}`, 'success');
+      if (!promoted) {
+        pushToast(`تم اختراق المرتبة بنجاح إلى ${reachedName}`, 'success');
+      }
     } catch (err) {
       if (err instanceof ApiRequestError) {
         if (err.payload.error === 'HORIZON_LOCKED') {
@@ -190,12 +224,28 @@ function BreakthroughModalContent() {
     }
   }
 
+  if (playingFullscreenCinematic) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[60]" dir="rtl">
+        <button
+          type="button"
+          onClick={() => setCinematicReveal(true)}
+          aria-label="تخطي المشهد السينمائي"
+          className="pointer-events-auto tap-target fixed end-4 top-[calc(1rem+env(safe-area-inset-top))] rounded-full border border-sky-200/25 bg-[#06122a]/70 px-4 py-2 text-xs font-semibold text-sky-100/90 backdrop-blur-md transition hover:bg-[#0c1d3d]/85"
+        >
+          تخطي
+        </button>
+      </div>
+    );
+  }
+
   return (
     <AppDialog
       open
       cinematic={Boolean(celebrated && promoted)}
       onClose={() => {
         setCelebrated(null);
+        setCinematicReveal(false);
         setHorizonLockedMsg(null);
         setOverlay(null);
       }}

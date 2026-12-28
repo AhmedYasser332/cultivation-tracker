@@ -558,7 +558,7 @@ export function InnerWorld3DStage(props: Stage) {
   const inspect = (n: number) => props.onPreviewRankChange?.(n >= live ? null : Math.max(1, n));
   return (
     <section dir="rtl" lang="ar" aria-label="العالم الداخلي" data-realm-tier={props.realmTier}
-      className={`@container isolate min-w-0 overflow-hidden border border-cyan-100/20 bg-[#06122a] text-sky-50 not-italic tabular-nums ${props.promoted ? 'fixed inset-0 z-50 flex flex-col justify-center' : 'relative rounded-2xl'}`}
+      className={`@container isolate min-w-0 overflow-hidden bg-[#06122a] text-sky-50 not-italic tabular-nums ${props.promoted ? 'fixed inset-0 z-50 flex flex-col justify-center border-0' : 'relative rounded-2xl border border-cyan-100/20'}`}
       style={{ letterSpacing: 0 }}>
       {!cinematic && !props.promoted && <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 text-sm">
         <h3 className="text-lg font-bold">{props.realmNameAr} <bdi dir="ltr">#{rank}/39</bdi></h3>
@@ -592,7 +592,7 @@ export function InnerWorld3DStage(props: Stage) {
           </div>
         )}
       </div>
-      <p aria-live="polite" className="m-0 px-3 py-2 text-center text-sm text-[#ffdfa1]">{noteAr}</p>
+      {!props.promoted && <p aria-live="polite" className="m-0 px-3 py-2 text-center text-sm text-[#ffdfa1]">{noteAr}</p>}
       {!cinematic && !props.promoted && <footer className="space-y-2 px-3 pb-3">
         {gpu && <div className="flex flex-wrap justify-center gap-2">
           <button type="button" className={button} aria-pressed={orbit} onClick={() => {

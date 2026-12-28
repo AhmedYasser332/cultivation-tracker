@@ -66,13 +66,15 @@ function Reaction({ event, dismiss }: { event: StageActionEvent; dismiss: (key: 
 }
 
 export function ActionFxOverlay() {
-  const { motionMode, activeTab } = useCultivation();
+  const { motionMode, activeTab, activeBreakthroughCelebration } = useCultivation();
   const [events, setEvents] = useState<StageActionEvent[]>([]);
   const dismiss = useCallback((key: number) => setEvents(list => list.filter(e => e.key !== key)), []);
   useEffect(() => { setEvents([]); }, [activeTab]);
+  useEffect(() => { if (activeBreakthroughCelebration) setEvents([]); }, [activeBreakthroughCelebration]);
   useEffect(() => subscribeStageEvents(event => {
     setEvents(list => [...list.slice(-1), event]);
   }), []);
+  if (activeBreakthroughCelebration) return null;
   return (
     <aside dir="rtl" aria-live="polite" aria-relevant="additions" data-motion={motionMode}
       className={styles.overlay}>
