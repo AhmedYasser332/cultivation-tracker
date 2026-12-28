@@ -1,0 +1,220 @@
+<!doctype html>
+<html dir="rtl" lang="ar" data-theme="starlight-paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مقارنة التصاميم · محراب الصقل</title>
+<style>
+:root {
+  --sky-bg: #070E1A; --sky-surface: #101B2F; --sky-border: #1F3252;
+  --sky-ink: #EDF4FD; --sky-muted: #9CB3D1; --sky-accent: #4CB9CE; --sky-gold: #E4BC63;
+  --mtn-1: #0F1E34; --mtn-2: #1E334D; --mtn-3: rgba(154,173,196,0.34);
+  --spine-bg: #0A1322; --spine-surface: #122038; --spine-border: #203456;
+  --spine-ink: #EDF4FD; --spine-muted: #94ACC9; --spine-accent: #4CB9CE; --spine-gold: #E4BC63;
+  --canvas: #FAF9F6; --surface: #F2F1EC; --surface-lift: #FFFFFF;
+  --hairline: #DBD9D0; --hairline-strong: #BAB6A8;
+  --ink: #0F1621; --ink-soft: #3C4655; --ink-muted: #566273;
+  --jade: #0E6E7D; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,110,125,0.10); --jade-border: rgba(14,110,125,0.34);
+  --gold: #8A6215; --gold-wash: rgba(138,98,21,0.10); --gold-border: rgba(138,98,21,0.34);
+  --crimson: #B42028; --crimson-hover: #8E171E; --crimson-text: #9E1B22; --crimson-wash: rgba(180,32,40,0.09); --crimson-border: rgba(180,32,40,0.38);
+  --backdrop: rgba(6,11,20,0.72); --shadow: 0 20px 52px rgba(7,14,26,0.22);
+}
+* { box-sizing:border-box; letter-spacing:0; font-style:normal; font-variant-numeric:tabular-nums }
+body { margin:0; background:var(--canvas); color:var(--ink); font:1rem/1.55 "Segoe UI",Tahoma,Arial,sans-serif }
+h1,h2,h3,p { margin:0 }
+h1 { font:700 clamp(1.9rem,3vw,2.75rem)/1.3 "Traditional Arabic","Times New Roman",serif }
+h2 { font-size:1.24rem }
+h3 { font-size:1.06rem }
+small,.muted { color:var(--ink-muted); font-size:.88rem }
+bdi { display:inline-block; white-space:nowrap }
+button,a,input,select,summary { font:inherit; min-height:44px; min-width:44px; color:inherit }
+button,a,summary { cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:600 }
+button,select,input { border:1px solid var(--hairline); border-radius:9px; background:var(--surface-lift); padding:6px 14px; max-width:100% }
+button:hover:not(:disabled),a:hover,summary:hover { background:var(--jade-wash); border-color:var(--jade-border); color:var(--jade) }
+button:disabled { cursor:default; background:var(--surface); color:var(--ink-muted) }
+button.primary,button.primary:hover:not(:disabled) { background:var(--jade); border-color:transparent; color:var(--jade-contrast) }
+button.primary:hover:not(:disabled) { filter:brightness(1.12) }
+button.plain { background:transparent; border-color:transparent; padding:6px 9px }
+:focus-visible { outline:3px solid var(--sky-accent); outline-offset:2px }
+.icon { width:20px; height:20px; flex:none }
+.row,.spread,.stack { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.spread { justify-content:space-between }
+.stack { align-items:stretch; flex-direction:column; flex-wrap:nowrap }
+.row>*,.spread>*,.stack>* { min-width:0 }
+.jade { color:var(--jade) }
+.gold { color:var(--gold) }
+.danger { color:var(--crimson-text) }
+.sky { color:var(--sky-ink); background:var(--sky-bg); position:relative; isolation:isolate }
+.sky small,.sky .muted { color:var(--sky-muted) }
+.sky .gold { color:var(--sky-gold) }
+.sky button,.sky a { color:var(--sky-ink); background:var(--sky-surface); border-color:var(--sky-border) }
+.sky button:hover,.sky a:hover { color:var(--sky-accent); background:var(--spine-border) }
+.landscape { width:100%; height:100%; position:absolute; inset:0; z-index:-2; border-radius:inherit }
+[hidden] { display:none!important }
+@media(prefers-reduced-motion:no-preference) { button,a { transition:background .15s,color .15s } }
+
+header { text-align:center; padding:54px 20px 106px }
+header:before { content:""; position:absolute; inset:0; background:var(--backdrop); z-index:-1 }
+header p { color:var(--sky-ink); margin-top:12px }
+h1 { font-size:clamp(2.2rem,4.4vw,3.8rem); margin-top:12px }
+.brand { display:flex; align-items:center; justify-content:center; gap:10px; color:var(--sky-gold) }
+.brand .icon { width:32px; height:32px }
+main { width:min(1140px,94%); margin:-57px auto 30px; position:relative }
+section { display:grid; gap:20px; grid-template-columns:repeat(3,1fr) }
+a { display:flex; flex-direction:column; align-items:stretch; gap:14px; background:var(--surface-lift); padding:20px; border:1px solid var(--hairline); border-radius:18px; box-shadow:0 10px 32px var(--gold-wash); font-weight:400 }
+a:hover { background:var(--surface-lift); box-shadow:0 10px 30px var(--jade-wash) }
+a p { color:var(--ink-soft); min-height:3.5em }
+a h2 { font-size:1.42rem }
+a strong { display:flex; align-items:center; justify-content:space-between; min-height:48px; margin-top:auto; color:var(--jade); border-top:1px solid var(--hairline); padding-top:12px }
+.layout { width:100%; background:var(--surface); border:1px solid var(--hairline); border-radius:10px }
+.layout .nav { fill:var(--sky-bg) }
+.layout .hero { fill:var(--mtn-2) }
+.layout .paper { fill:var(--surface-lift); stroke:var(--hairline) }
+.layout .mark { fill:var(--sky-gold) }
+.layout .ink { fill:var(--jade) }
+.layout .smoke { fill:var(--hairline) }
+.letter { color:var(--gold); font:700 1.45rem Georgia,serif }
+aside { margin:30px 0; text-align:center }
+@media(max-width:850px) {
+  section { grid-template-columns:1fr }
+  main { width:min(480px,92%) }
+  header { padding-top:28px }
+  a p { min-height:0 }
+}
+</style>
+</head>
+<body>
+<header class="sky">
+  <div class="brand">محراب الصقل · الموجة الثالثة</div>
+  <h1>ثلاثة تصاميم ليوم واحد</h1>
+  <p>قارن سرعة الوصول ووضوح الأرصدة وهدوء مساحة التركيز بنفس البيانات والألوان.</p>
+</header>
+<main>
+  <section aria-label="نماذج المقارنة">
+    <a href="a-command-row.html">
+      <div class="spread"><h2>صفّ القيادة</h2><bdi dir="ltr" class="letter">A</bdi></div>
+      <svg class="layout" viewBox="0 0 300 164" aria-hidden="true">
+        <rect class="nav" width="300" height="17"/>
+        <path class="mark" d="M259 6h30v5h-30z"/>
+        <path class="smoke" d="M94 7h18v3H94zm24 0h18v3h-18zm24 0h18v3h-18zm24 0h18v3h-18zm24 0h18v3h-18z"/>
+        <rect class="hero" x="10" y="24" width="280" height="34" rx="4"/>
+        <circle class="mark" cx="270" cy="41" r="10"/><path class="smoke" d="M189 38h62v6h-62zm-112 0h87v6H77z"/>
+        <rect class="paper" x="10" y="64" width="280" height="15" rx="4"/>
+        <path class="ink" d="M180 70h100v4H180z"/>
+        <rect class="paper" x="116" y="85" width="174" height="69" rx="4"/>
+        <rect class="paper" x="10" y="85" width="100" height="69" rx="4"/>
+        <path class="smoke" d="M126 115h152v5H126zm0 13h152v5H126zm0 13h152v5H126z"/>
+        <path class="ink" d="M211 96h67v10h-67zM21 130h76v13H21z"/>
+      </svg>
+      <small lang="en" dir="ltr">Command Row</small>
+      <p>هل تستطيع معرفة وقت الخلوة والدقائق المتبقية والخطوة التالية خلال ثلاث ثوانٍ؟</p>
+      <strong>تجربة التصميم <span aria-hidden="true">←</span></strong>
+    </a>
+    <a href="b-sanctuary.html">
+      <div class="spread"><h2>السكينة</h2><bdi dir="ltr" class="letter">B</bdi></div>
+      <svg class="layout" viewBox="0 0 300 164" aria-hidden="true">
+        <rect class="nav" width="300" height="17"/>
+        <path class="mark" d="M259 6h30v5h-30z"/>
+        <path class="smoke" d="M94 7h18v3H94zm24 0h18v3h-18zm24 0h18v3h-18zm24 0h18v3h-18zm24 0h18v3h-18z"/>
+        <rect class="hero" x="15" y="25" width="270" height="60" rx="8"/>
+        <circle class="mark" cx="150" cy="43" r="11"/><path class="smoke" d="M120 61h60v5h-60zm-17 10h94v3h-94z"/>
+        <rect class="nav" x="15" y="91" width="270" height="20" rx="5"/>
+        <path class="mark" d="M207 99h63v4h-63z"/>
+        <rect class="paper" x="15" y="117" width="131" height="37" rx="6"/>
+        <rect class="paper" x="154" y="117" width="131" height="37" rx="6"/>
+        <path class="ink" d="M212 127h58v10h-58zM31 136h48v9H31z"/>
+      </svg>
+      <small lang="en" dir="ltr">Sanctuary</small>
+      <p>هل تمنحك مساحة المرتبة إحساسًا أهدأ مع بقاء الخلوة والسعر في متناول النظر؟</p>
+      <strong>تجربة التصميم <span aria-hidden="true">←</span></strong>
+    </a>
+    <a href="c-guided-path.html">
+      <div class="spread"><h2>المسار الموجّه</h2><bdi dir="ltr" class="letter">C</bdi></div>
+      <svg class="layout" viewBox="0 0 300 164" aria-hidden="true">
+        <rect class="nav" width="300" height="17"/>
+        <path class="mark" d="M259 6h30v5h-30z"/>
+        <path class="smoke" d="M94 7h18v3H94zm24 0h18v3h-18zm24 0h18v3h-18zm24 0h18v3h-18zm24 0h18v3h-18z"/>
+        <rect class="paper" x="93" y="24" width="197" height="80" rx="6"/>
+        <rect class="hero" x="100" y="45" width="183" height="32" rx="4"/>
+        <circle class="mark" cx="266" cy="61" r="9"/>
+        <rect class="paper" x="93" y="110" width="197" height="19" rx="4"/>
+        <rect class="paper" x="93" y="135" width="197" height="19" rx="4"/>
+        <rect class="paper" x="10" y="24" width="76" height="105" rx="6"/>
+        <path class="ink" d="M18 49h60v14H18zm189 37h72v8h-72z"/>
+        <path class="smoke" d="M207 32h72v5h-72zm0 85h72v5h-72zm0 25h72v5h-72zM18 34h60v5H18z"/>
+      </svg>
+      <small lang="en" dir="ltr">Guided Path</small>
+      <p>هل يخفّ عبء الاختيار حين ترى هدفًا واحدًا وتفتح الإجراء أو السجل عند الحاجة؟</p>
+      <strong>تجربة التصميم <span aria-hidden="true">←</span></strong>
+    </a>
+  </section>
+  <aside class="muted">جرّب فتح العالم، ثم راجع أرصدتك في المتجر وعاين الدَّين. استخدم الأرقام <bdi dir="ltr">1 – 6</bdi> للتنقّل بين الصفحات.</aside>
+</main>
+<script>
+(() => {
+  const paths = {
+    peak:'M2 19 10 5l3 5 2-3 7 12H2ZM7 13l3-1 2 2 2-2M17 3h.01',
+    home:'m3 9 9-6 9 6M4 10h16M6 10v8m12-8v8m-8 0v-5h4v5M3 20h18',
+    world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Zm-20 0h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
+    sect:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0Zm-3 14v-2a7 5 0 0 1 14 0v2M3 6q-3 3 1 6m16-6q4 3 0 6M1 20v-2q0-2 3-3m19 5v-2q0-2-3-3',
+    shop:'M4 3h16l2 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM4 13v8h16v-8m-10 8v-6h4v6',
+    log:'M4 4h15v16H4zM2 8h4m-4 4h4m-4 4h4m4-8h5m-5 4h5m-5 4h3',
+    settings:'M3 6h9m4 0h5M3 12h4m4 0h10M3 18h11m4 0h3M12 4h4v4h-4zM7 10h4v4H7zm7 6h4v4h-4z',
+    atlas:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16',
+    sync:'M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6m6 4a9 9 0 0 1-16 5l-2-3m0 6v-6h6',
+    plus:'M12 5v14M5 12h14',
+    theme:'M12 2a10 10 0 1 0 0 20q3 0 2-3t3-3Q23 16 22 11A10 10 0 0 0 12 2ZM7 9h.1m4-3h.1m5 1h.1m2 4h.1',
+    qi:'M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3',
+    stone:'M2 9l5-6h10l5 6-10 12L2 9Zm0 0h20M12 21 8 9l4-6 4 6z',
+    drop:'M12 2Q4 11 4 14a8 8 0 0 0 16 0q0-3-8-12ZM8 14q0 3 3 4',
+    medal:'M6 9a6 6 0 1 1 12 0A6 6 0 1 1 6 9Zm1 4-2 9 7-4 7 4-2-9M10 9l1.5 1.5L14 7',
+    book:'M2 4q5-2 10 2 5-4 10-2v15q-5-2-10 2-5-4-10-2zM12 6v15',
+    time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-5v5l3 2',
+    left:'M20 12H4m6-6-6 6 6 6',down:'m6 9 6 6 6-6', close:'M6 6l12 12M18 6 6 18',
+    shield:'m12 2 9 4q0 12-9 16Q3 18 3 6ZM8 12l3 3 5-6',
+    bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
+    leaf:'M3 21Q9 12 15 9M6 17Q1 4 21 3q0 19-15 14Z',
+    star:'M12 2Q12 12 2 12q10 0 10 10 0-10 10-10Q12 12 12 2Z'
+  };
+  function icon(name){
+    return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`;
+  }
+  const repeat = (count, fn) => Array.from({length:count},(_,i)=>fn(i)).join('');
+  // Deterministic ridgelines keep the same landscape across comparisons.
+  function landscape(id) {
+    let seed = 89;
+    const random = () => (seed = seed*16807%2147483647)/2147483647;
+    const ridge = (outline,color,trees) => {
+      let d='M-5 405', pines='';
+      for(let x=0;x<=1200;x+=4){
+        const u=x/1200*(outline.length-1), j=Math.floor(u);
+        const y=Math.floor(outline[j]+((outline[j+1]??outline[j])-outline[j])*(u-j)+Math.sin(x/13)*5+random()*9);
+        d+='L'+x+' '+y;
+        if(trees && random()>.45) pines+=`<path transform="translate(${x} ${y+6}) scale(${(random()*trees+.3).toFixed(2)})" d="M0-18l-3 7 2-1-4 7 3-1-4 6H6L2-6l3 1-4-7 2 1Z"/>`;
+      }
+      return `<g fill="${color}"><path d="${d}V405Z"/>${pines}</g>`;
+    };
+    return `<svg class="landscape" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="${id}-haze" x2="0" y2="1">
+        <stop stop-color="var(--sky-bg)"/><stop offset=".45" stop-color="var(--mtn-2)"/>
+        <stop offset=".77" stop-color="var(--sky-muted)"/><stop offset="1" stop-color="var(--mtn-1)"/>
+      </linearGradient></defs>
+      <path fill="url(#${id}-haze)" d="M0 0h1200v400H0z"/>
+      ${repeat(140,()=>`<circle cx="${Math.floor(random()*1200)}" cy="${Math.floor(random()*200)}" r="${(random()*1.5).toFixed(1)}" fill="var(--sky-ink)" opacity=".6"/>`)}
+      ${ridge([160,195,140,235,215,265,210,224,185,115,200,132,211],'var(--mtn-3)')}
+      ${ridge([118,236,187,240,278,251,293,269,214,261,191,200,130],'var(--mtn-2)')}
+      <path d="M0 230Q390 340 720 260T1200 260V400H0" fill="var(--mtn-3)"/>
+      ${ridge([200,245,222,302,325,300,340,298,288,233,275,189,154],'var(--mtn-1)',.8)}
+      <g transform="translate(200 265)" fill="var(--sky-bg)">
+        <path d="M0-119l3 24Q12-85 26-86L13-79v13l20 6-16 6v13l23 7-20 5V0h-40v-29l-20-5 23-7v-13l-16-6 20-6v-13l-13-7Q-12-85-3-95Z"/>
+        <path stroke="var(--sky-gold)" stroke-width="4" d="M-5-76v6m10 0v-6M-8-51v6m8 0v-6m8 0v6"/>
+      </g>
+      ${ridge([213,288,250,296,370,385,362,395,334,351,313,254,239],'var(--sky-bg)',1.6)}
+    </svg>`;
+  }
+  document.querySelector('header').insertAdjacentHTML('afterbegin',landscape('horizon'));
+  document.querySelector('.brand').insertAdjacentHTML('afterbegin',icon('peak'));
+})();
+</script>
+</body>
+</html>
