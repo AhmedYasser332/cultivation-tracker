@@ -196,7 +196,7 @@ export function evaluateSectMissions(params: {
         ? 'تكليف المشاريع ذات الأولوية (45د)'
         : 'مواظبة التركيز اليومي (45د)',
       descriptionAr: params.hasPriorityProjectsConfigured
-        ? `سجّل 45 دقيقة على الأقل اليوم في مشاريعك ذات الوزن العالي (≥ ${(cfg.heavy_project_min_weight ?? 2.0).toFixed(1)}).`
+        ? `سجّل 45 دقيقة على الأقل اليوم في مشاريعك ذات الوزن العالي (وزن ${(cfg.heavy_project_min_weight ?? 2.0).toFixed(1)} فأكثر).`
         : 'سجّل 45 دقيقة تركيز موثق اليوم في أي مشروع.',
       currentValue: Math.min(heavyFocusMin, 45),
       targetValue: 45,
@@ -211,7 +211,7 @@ export function evaluateSectMissions(params: {
       periodType: 'daily',
       periodKey: params.todayIso,
       titleAr: 'صفاء قلب الداو والخلوة',
-      descriptionAr: 'حافظ على قلب داو ≥ 70% وأكمل 30 دقيقة تركيز على الأقل اليوم.',
+      descriptionAr: 'حافظ على قلب داو 70% فأكثر وأكمل 30 دقيقة تركيز على الأقل اليوم.',
       currentValue: params.effectiveDaoHeartScore >= 70 ? Math.min(todayTotalMin, 30) : 0,
       targetValue: 30,
       unitAr: 'د',
@@ -265,7 +265,7 @@ export function evaluateSectMissions(params: {
       periodType: 'weekly',
       periodKey: weekKey,
       titleAr: `ركيزة الـ ${Number(weeklyHours.toFixed(2))} ساعات الأسبوعية`,
-      descriptionAr: `اجمع ${Number(weeklyHours.toFixed(2))} ساعات تركيز موثق خلال الأسبوع الحالي (الإثنين → الأحد).`,
+      descriptionAr: `اجمع ${Number(weeklyHours.toFixed(2))} ساعات تركيز موثق خلال الأسبوع الحالي (من الإثنين إلى الأحد).`,
       currentValue: Math.min(weekTotalHours, weeklyHours),
       targetValue: weeklyHours,
       unitAr: 'س',

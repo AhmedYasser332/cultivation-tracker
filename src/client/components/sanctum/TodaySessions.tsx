@@ -15,13 +15,11 @@ export function TodaySessions() {
   const [projects, setProjects] = useState<Map<string, string>>(
     () => (blockKeys ? projectNamesCache.get(blockKeys) : undefined) ?? new Map()
   );
+  const cachedProjects = blockKeys ? projectNamesCache.get(blockKeys) : undefined;
+  const effectiveProjects = cachedProjects ?? projects;
   useEffect(() => {
     if (!blockKeys || isOffline || !needsLedgerFallback) return;
-    const cached = projectNamesCache.get(blockKeys);
-    if (cached) {
-      setProjects(cached);
-      return;
-    }
+    if (projectNamesCache.has(blockKeys)) return;
     const controller = new AbortController();
     let active = true;
     // Only the existing ledger response includes per-block project names; cached per block-key set.
@@ -96,7 +94,7 @@ export function TodaySessions() {
                   ) : null}
                 </div>
                 <div className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                  {b.projectName ?? projects.get(b.block_key) ?? (b.constituent_entry_ids.length > 1
+                  {b.projectName ?? effectiveProjects.get(b.block_key) ?? (b.constituent_entry_ids.length > 1
                     ? `مجمّعة من ${b.constituent_entry_ids.length} جلسات متتالية`
                     : b.source === 'quarantine_late'
                       ? 'معتمدة من الحجر الصحي'

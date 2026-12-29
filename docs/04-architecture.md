@@ -427,3 +427,22 @@ Every architectural choice in this specification traces directly to interactive 
 5. **In-Process Scheduler + Toggl Budget Split + Manual `Sync Now` Timestamp:** Confirmed in-process Docker scheduler (10-min Timestripe/Mohasba/Keep-Alive; 15-min Toggl auto-skipping at `>= 8/12` to reserve 4 req/hr for manual actions) plus explicit manual `Sync Now` button displaying `"آخر مزامنة منذ ..."` directly underneath.
 6. **Proportional Security & Online-First PWA:** Confirmed single master password (`scrypt`), isolated Host-Only `HttpOnly` cookies, `AES-256-GCM` for external API tokens, lightweight HTTPS/private-IP SSRF guard on `mohasba_base_url`, Online-First PWA with Read-Only offline snapshot, and lightweight JSON backups excluding API secrets and chapter text payloads.
 7. **Formal `FR-12` Cooling-Off Direction Clarification:** Confirmed that **raising `quarantine_threshold_minutes`** is the loosening direction (24h cooling-off) and **lowering** it is tightening (immediate).
+
+---
+
+## 5. Wave 3 Post-MVP Architecture Addendum (Live — 2026-12-29)
+
+Full authoritative design lives in [docs/changes/wave3-ux-shop-3d-inner-demon-seals/master-plan.md](file:///d:/Ahmed/Projects/cultivation/docs/changes/wave3-ux-shop-3d-inner-demon-seals/master-plan.md). Key live extensions over the MVP baseline:
+
+1. **6-Counter Ledger Conservation (`0007_ledger_and_shop_foundation.sql`):**
+   - `public.ledger_entries` + `AFTER INSERT` balance trigger atomically maintain all 6 `public.account_state` counters (`cumulative_qi`, `stone_balance`, `credit_balance`, `world_essence`, `sect_contribution`, `sect_committed`). `world_essence` and `sect_contribution` remain strictly non-convertible to `spirit_stones`.
+2. **Grand Pavilion & Universal Effect Composer (`0007` + `/api/shop/*`):**
+   - 38 factory items across 5 categories plus Category 6 custom items (`internal.shop_items`, `internal.shop_versions`, `internal.shop_orders`, `internal.shop_pending`), Realm-Gap `%` scaling, live server quotes with stale-quote `409` protection, 24h Covenant lock on loosening edits, and 3D Aura Wardrobe (`jade`, `ember`, `rain`, `filament`, `lotus`).
+3. **Stealth Inner Demon Seals Vault (`0008_inner_demon_seals.sql` + `/api/vault/{open,close,read,write,export,restore}`):**
+   - 15 RLS-enabled `internal.inner_demon_*` tables with `REVOKE ALL` from `anon`/`authenticated`/`service_role` (callable exclusively via 6 `SECURITY DEFINER` `public.rpc_vault_*` functions).
+   - Volatile client architecture (`src/client/vault/*`, lazy `VaultOverlay`): zero `localStorage`/`sessionStorage`/URL persistence, 3-minute rolling `X-Vault-Lease` (`1h` absolute cap), hidden entry via 7-tap `RankBadge` or `Ctrl+Alt+H`/`Alt+Shift+H`, immediate `flushSync` panic-hide on `Escape`/tab-hide/`pagehide`/logout/`BroadcastChannel`.
+   - Public privacy enforcement: neutral `kind='inner_balance'` ledger rows (`ثبات ختم داخلي`, `تصدّع ختم داخلي`, `صدّ هجمة داخلية`, `إنذار انزلاق ختم`), `assertPublicZeroLeak` on `/api/bootstrap` and `/api/backup/export`, `ct_offline_snapshot_v2` stripping private hints, and AES-256-GCM paired archive (`archive-v2.bin` via `VAULT_BACKUP_KEY` or HKDF from `APP_ENCRYPTION_KEY`).
+4. **Backup v2 & Lossless v1 Restore (`0009_backup_v2_and_grants.sql`):**
+   - `public.rpc_export_backup()` exports `format_version: 2` (`factory_release: 'wave3-r1'`) excluding all private vault and auth tables; `public.rpc_restore_backup(JSONB)` supports lossless v1 + v2 restore with 6-counter parity verification and zero-overload/RLS/ACL verification.
+5. **Command-Row 6-Tab Shell & Lazy 3D Stage (`src/client/components/inner-world/stage/*`):**
+   - Single-chrome 6-tab shell with keyboard shortcuts (`1–6`), non-blocking FIFO Sect Mission Claim Queue, lazy-loaded Three.js WebGL2 39-realm faceless (`مطموس الوجه`) Cultivator with unobstructed fullscreen breakthrough cinematic, global `ActionFxOverlay`, and Chrome Extension HUD `v1.5.0` grace-period parity (`extensions/toggl-seclusion-hud`).

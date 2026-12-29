@@ -20,6 +20,7 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
       atlasTimer.current = null;
     }
   };
+  useEffect(() => () => clearAtlasTimer(), []);
   useEffect(() => {
     if (mirror) return;
     taps.reset();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { subscribeStageEvents, type StageActionEvent } from '@/client/store/stage-events';
 import type { StageActionDeltas } from '../inner-world/stage/recipes';
@@ -67,18 +67,32 @@ function Reaction({ event, dismiss }: { event: StageActionEvent; dismiss: (key: 
 
 export function ActionFxOverlay() {
   const { motionMode, activeTab, activeBreakthroughCelebration } = useCultivation();
-  const [events, setEvents] = useState<StageActionEvent[]>([]);
-  const dismiss = useCallback((key: number) => setEvents(list => list.filter(e => e.key !== key)), []);
-  useEffect(() => { setEvents([]); }, [activeTab]);
-  useEffect(() => { if (activeBreakthroughCelebration) setEvents([]); }, [activeBreakthroughCelebration]);
-  useEffect(() => subscribeStageEvents(event => {
-    setEvents(list => [...list.slice(-1), event]);
+  const [state, setState] = useState<{ tab: typeof activeTab; list: StageActionEvent[] }>({
+    tab: activeTab,
+    list: [],
+  });
+  const tabRef = useRef(activeTab);
+  const blockedRef = useRef(Boolean(activeBreakthroughCelebration));
+  useEffect(() => {
+    tabRef.current = activeTab;
+    blockedRef.current = Boolean(activeBreakthroughCelebration);
+  }, [activeTab, activeBreakthroughCelebration]);
+  const dismiss = useCallback((key: number) => {
+    setState((prev) => ({ ...prev, list: prev.list.filter((e) => e.key !== key) }));
+  }, []);
+  useEffect(() => subscribeStageEvents((event) => {
+    if (blockedRef.current) return;
+    setState((prev) => {
+      const base = prev.tab === tabRef.current ? prev.list : [];
+      return { tab: tabRef.current, list: [...base.slice(-1), event] };
+    });
   }), []);
   if (activeBreakthroughCelebration) return null;
+  const visibleEvents = state.tab === activeTab ? state.list : [];
   return (
     <aside dir="rtl" aria-live="polite" aria-relevant="additions" data-motion={motionMode}
       className={styles.overlay}>
-      {events.map(event => <Reaction key={event.key} event={event} dismiss={dismiss} />)}
+      {visibleEvents.map(event => <Reaction key={event.key} event={event} dismiss={dismiss} />)}
     </aside>
   );
 }

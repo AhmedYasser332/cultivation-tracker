@@ -134,17 +134,32 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
     return run(async () => {
       const blob = await client.exportArchive();
       if (!blob || lease.signal.aborted) return;
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      const revoke = () => URL.revokeObjectURL(link.href);
+      link.href = url;
+      link.download = 'archive-v2.bin';
+      link.rel = 'noopener';
+      link.style.display = 'none';
+      let revoked = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const revoke = () => {
+        if (revoked) return;
+        revoked = true;
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        lease.signal.removeEventListener('abort', revoke);
+        URL.revokeObjectURL(url);
+      };
       lease.signal.addEventListener('abort', revoke, { once: true });
+      document.body.appendChild(link);
       try {
-        link.download = 'archive-v2.bin';
         link.click();
       } finally {
-        revoke();
-        lease.signal.removeEventListener('abort', revoke);
+        link.remove();
       }
+      timer = setTimeout(revoke, 15_000);
     });
   }
 

@@ -25,7 +25,10 @@ export function useOccurrence(habit: HabitCard, now: number, retrospective = fal
   const selected = options.length === 1 ? options[0] : options.find(o => o.offsetMinutes === offset);
   const min = Math.max(Date.parse(habit.streakStartedAt), retrospective ? now - 7 * 86400000 : 0);
   const time = selected && Date.parse(selected.occurredAt);
-  const valid = time !== undefined && time <= now && time >= min;
+  const valid =
+    time !== undefined &&
+    Math.floor(time / 1000) <= Math.floor(now / 1000) &&
+    Math.floor(time / 1000) >= Math.floor(min / 1000);
   const field = <>
     <label>وقت الواقعة حسب <bdi dir="ltr">{habit.zone}</bdi>
       <input dir="ltr" autoComplete="off" type="datetime-local" step={1} value={local}

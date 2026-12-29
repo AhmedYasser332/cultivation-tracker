@@ -7,7 +7,7 @@ import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { BalanceDeltaRow } from '@/client/components/ledger/BalanceDeltaRow';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type { LedgerFeedItem } from '@/client/types/bootstrap';
-import { formatHmsDuration, formatNumber, formatSignedDelta } from '@/domain/i18n/ar';
+import { formatHmsDuration, formatNumber } from '@/domain/i18n/ar';
 
 type LedgerFilterKey =
   | 'all'
@@ -198,8 +198,8 @@ export function LedgerView() {
 
               return (
                 <li key={`${item.entry_type}:${item.id}`} className="ct-row-hover px-4 py-3.5 sm:px-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                    <div className="min-w-0 sm:flex-1">
                       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <span
                           className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
@@ -279,7 +279,7 @@ export function LedgerView() {
                         ) : null}
                       </div>
                       <div className="mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                        <bdi dir="ltr" className="tabular">
+                        <bdi dir="rtl" className="tabular">
                           {new Date(item.created_at).toLocaleString('ar-EG-u-nu-latn', {
                             dateStyle: 'medium',
                             timeStyle: 'short',
@@ -294,7 +294,7 @@ export function LedgerView() {
                     </div>
 
                     {/* Deltas + Controls */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                       {!isAudit ? <BalanceDeltaRow item={item} /> : null}
 
                       {canVoid ? (

@@ -85,29 +85,26 @@ function BreakthroughModalContent() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const promoted = activeTab === 'world' && Boolean(data?.innerWorld);
-  const playingFullscreenCinematic = Boolean(celebrated && promoted && !cinematicReveal);
+  const playingFullscreenCinematic = Boolean(celebrated && promoted && !cinematicReveal && !isReducedMotion);
 
   useEffect(() => {
     if (!playingFullscreenCinematic || !celebrated) return;
-    if (isReducedMotion) {
-      setCinematicReveal(true);
-      return;
-    }
     const isPivotal = [13, 23, 33, 39].includes(celebrated.toRank);
     const delayMs = isPivotal ? 3500 : 3200;
     const timer = window.setTimeout(() => setCinematicReveal(true), delayMs);
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
         ev.preventDefault();
+        ev.stopImmediatePropagation();
         setCinematicReveal(true);
       }
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
-  }, [playingFullscreenCinematic, celebrated, isReducedMotion]);
+  }, [playingFullscreenCinematic, celebrated]);
 
   if (!data) return null;
 
@@ -226,7 +223,13 @@ function BreakthroughModalContent() {
 
   if (playingFullscreenCinematic) {
     return (
-      <div className="pointer-events-none fixed inset-0 z-[60]" dir="rtl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="مشهد الاختراق السينمائي"
+        className="pointer-events-none fixed inset-0 z-[60]"
+        dir="rtl"
+      >
         <button
           type="button"
           onClick={() => setCinematicReveal(true)}

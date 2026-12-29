@@ -71,6 +71,8 @@ describe('public projections',()=>{
   it('permits only the neutral hints and exact raw backup exceptions',()=>{
     assertPublicZeroLeak({sealPendingHint:true,sealWhisperDue:false,heartStrainPoints:2.5})
     assertPublicZeroLeak({inner_demon_ward:{},innerDemonWardActive:true},{rawBackup:true})
+    assertPublicZeroLeak({mohasbaCatalog:{actions_json:[{id:'habit_fajr',streak_count:7}]},settings:{mohasba:{action_rules:{habit_fajr:{base_qi:10}}}}})
+    expect(()=>assertPublicZeroLeak({mohasbaCatalog:{actions_json:[{vault_secret:1}]}})).toThrow('PRIVATE_DATA')
     expect(()=>assertPublicZeroLeak({inner_demon_ward:{vault:0}},{rawBackup:true})).toThrow()
     expect(()=>assertPublicZeroLeak({heartStrainPoints:'private'})).toThrow()
   })

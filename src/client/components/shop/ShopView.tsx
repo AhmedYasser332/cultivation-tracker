@@ -38,8 +38,8 @@ export function ShopView() {
 
   const loadCatalog = useCallback(async () => {
     try {
-      setLoadError(null);
       const snap = await apiFetchJson<ShopSnapshot>('/api/shop/catalog');
+      setLoadError(null);
       setSnapshot(snap);
       return snap;
     } catch (err) {
@@ -51,10 +51,26 @@ export function ShopView() {
   }, []);
 
   useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog, data?.shopRevision, data?.effectsRevision, data?.settingsVersion]);
+    let active = true;
+    apiFetchJson<ShopSnapshot>('/api/shop/catalog')
+      .then((snap) => {
+        if (!active) return;
+        setLoadError(null);
+        setSnapshot(snap);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : 'تعذر تحميل كتالوج المتجر');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [data?.shopRevision, data?.effectsRevision, data?.settingsVersion]);
 
-  const items = snapshot?.items ?? [];
+  const items = useMemo(() => snapshot?.items ?? [], [snapshot]);
   const pendingByTarget = useMemo(() => {
     const map = new Map<string, string>();
     for (const p of snapshot?.pending ?? []) map.set(p.target, p.dueAt);

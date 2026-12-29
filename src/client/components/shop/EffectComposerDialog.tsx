@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconAlert, IconPlus, IconRefresh, IconTrash } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
@@ -50,7 +50,15 @@ function cloneVersion(v: ShopVersion): ShopVersion {
   return JSON.parse(JSON.stringify(v)) as ShopVersion;
 }
 
-export function EffectComposerDialog({
+export function EffectComposerDialog(props: Props) {
+  if (!props.open) return null;
+  const resetKey = props.quote
+    ? `${props.quote.itemId}:${props.quote.rev}:${props.quote.price}`
+    : 'new-custom';
+  return <EffectComposerDialogBody key={resetKey} {...props} />;
+}
+
+function EffectComposerDialogBody({
   open,
   quote,
   shopLocked,
@@ -76,15 +84,6 @@ export function EffectComposerDialog({
   const [coupledError, setCoupledError] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(quote ? cloneVersion(quote.version) : emptyCustomDraft());
-    setPackGateCost(quote && packSize(quote.itemId) > 0 ? String(quote.price) : '');
-    setErrorMsg(null);
-    setCoupledError(false);
-    setConfirmDiscard(false);
-  }, [open, quote]);
 
   const initialSerialized = useMemo(
     () =>

@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from '@/server/db/supabase';
 import { assertPublicZeroLeak, maskedTitles } from '@/domain/public-privacy';
+import { normalizeWard } from '@/domain/shop/effects';
 
 export function maskInnerBalance(r: Record<string,unknown>) {
   return {
@@ -73,8 +74,9 @@ export async function queryLedgerFeed(params: {
     return {
       items: page.flatMap((r) => {
         if (/vault|relapse|inner_?demon|habit|streak|crisis|wound|covenant|whisper/i.test(r.event_type)) return [];
-        try { assertPublicZeroLeak(r.payload_json); } catch { return []; }
-        return [{ id:r.id, created_at:r.created_at, event_type:r.event_type, payload_json:{}, entry_type:'audit' }];
+        const normalized = normalizeWard(r.payload_json ?? {}, 'out');
+        try { assertPublicZeroLeak(normalized); } catch { return []; }
+        return [{ id: r.id, created_at: r.created_at, event_type: r.event_type, details_json: normalized, entry_type: 'audit' }];
       }),
       nextCursor,
     };
