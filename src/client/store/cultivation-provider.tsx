@@ -53,6 +53,9 @@ interface CultivationContextValue extends ReturnType<typeof useShellPreferences>
   isOffline: boolean;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
+  shopSubTab: 'catalog' | 'inventory';
+  setShopSubTab: (sub: 'catalog' | 'inventory') => void;
+  openShopInventory: () => void;
   overlay: ActiveOverlay;
   setOverlay: (overlay: ActiveOverlay) => void;
   emitStageEvent: typeof emitStageEvent;
@@ -76,6 +79,7 @@ const CultivationContext = createContext<CultivationContextValue | null>(null);
 export function CultivationProvider({ children }: { children: ReactNode }) {
   const preferences = useShellPreferences();
   const [activeTab, changeTab] = useState<AppTab>('sanctum');
+  const [shopSubTab, setShopSubTab] = useState<'catalog' | 'inventory'>('catalog');
   const [activeBreakthroughCelebration, setActiveBreakthroughCelebration] = useState<Celebration>(null);
   const [overlay, setOverlay] = useState<ActiveOverlay>(null);
   const [latestStageEvent, setLatestStageEvent] = useState<StageActionEvent | null>(null);
@@ -118,6 +122,11 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
     changeTab(tab);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab, settingsDirty, data, applyThemePreview]);
+
+  const openShopInventory = useCallback(() => {
+    setShopSubTab('inventory');
+    setActiveTab('shop');
+  }, [setActiveTab]);
 
   const playFeedbackSound = useCallback(() => {
     const account = (live.current ?? data)?.settings.account;
@@ -287,6 +296,9 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
       isOffline,
       activeTab,
       setActiveTab,
+      shopSubTab,
+      setShopSubTab,
+      openShopInventory,
       ...preferences,
       claimQueue,
       activeBreakthroughCelebration,
@@ -315,6 +327,8 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
       isOffline,
       activeTab,
       setActiveTab,
+      shopSubTab,
+      openShopInventory,
       preferences,
       claimQueue,
       activeBreakthroughCelebration,

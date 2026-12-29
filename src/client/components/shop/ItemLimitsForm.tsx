@@ -2,6 +2,7 @@
 
 import type { ShopCurrency, ShopVersion } from '@/domain/shop/model';
 import { packSize } from '@/domain/shop/effects';
+import { SmoothIntInput } from './SmoothIntInput';
 
 interface Props {
   itemId: string;
@@ -68,17 +69,11 @@ export function ItemLimitsForm({
             <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
               السعر (1–100000)
             </span>
-            <input
-              type="number"
+            <SmoothIntInput
+              value={draft.price ?? 10}
               min={1}
               max={100000}
-              value={draft.price ?? 10}
-              onChange={(e) => {
-                const v = Math.round(Number(e.target.value));
-                onChange({ price: Number.isFinite(v) && v >= 1 ? Math.min(100000, v) : 1 });
-              }}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(v) => onChange({ price: v ?? 1 })}
             />
           </label>
         )}
@@ -104,19 +99,13 @@ export function ItemLimitsForm({
           <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
             حد يومي (فارغ = بلا حد)
           </span>
-          <input
-            type="number"
+          <SmoothIntInput
+            value={draft.daily_limit}
             min={1}
             max={100}
+            nullable
             placeholder="بلا حد"
-            value={draft.daily_limit ?? ''}
-            onChange={(e) => {
-              if (!e.target.value.trim()) return onChange({ daily_limit: null });
-              const v = Math.round(Number(e.target.value));
-              onChange({ daily_limit: Number.isFinite(v) ? Math.max(1, Math.min(100, v)) : null });
-            }}
-            className={inputCls}
-            style={inputStyle}
+            onCommit={(v) => onChange({ daily_limit: v })}
           />
         </label>
 
@@ -124,19 +113,13 @@ export function ItemLimitsForm({
           <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
             حد أسبوعي (فارغ = بلا حد)
           </span>
-          <input
-            type="number"
+          <SmoothIntInput
+            value={draft.weekly_limit}
             min={1}
             max={700}
+            nullable
             placeholder="بلا حد"
-            value={draft.weekly_limit ?? ''}
-            onChange={(e) => {
-              if (!e.target.value.trim()) return onChange({ weekly_limit: null });
-              const v = Math.round(Number(e.target.value));
-              onChange({ weekly_limit: Number.isFinite(v) ? Math.max(1, Math.min(700, v)) : null });
-            }}
-            className={inputCls}
-            style={inputStyle}
+            onCommit={(v) => onChange({ weekly_limit: v })}
           />
         </label>
 
@@ -144,17 +127,11 @@ export function ItemLimitsForm({
           <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
             تهدئة (دقيقة)
           </span>
-          <input
-            type="number"
+          <SmoothIntInput
+            value={draft.cooldown_minutes}
             min={0}
             max={43200}
-            value={draft.cooldown_minutes}
-            onChange={(e) => {
-              const v = Math.round(Number(e.target.value));
-              onChange({ cooldown_minutes: Number.isFinite(v) ? Math.max(0, Math.min(43200, v)) : 0 });
-            }}
-            className={inputCls}
-            style={inputStyle}
+            onCommit={(v) => onChange({ cooldown_minutes: v ?? 0 })}
           />
         </label>
 
@@ -162,17 +139,11 @@ export function ItemLimitsForm({
           <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
             أدنى مساهمة تراكمية
           </span>
-          <input
-            type="number"
+          <SmoothIntInput
+            value={draft.min_contribution}
             min={0}
             max={100000}
-            value={draft.min_contribution}
-            onChange={(e) => {
-              const v = Math.round(Number(e.target.value));
-              onChange({ min_contribution: Number.isFinite(v) ? Math.max(0, Math.min(100000, v)) : 0 });
-            }}
-            className={inputCls}
-            style={inputStyle}
+            onCommit={(v) => onChange({ min_contribution: v ?? 0 })}
           />
         </label>
       </div>

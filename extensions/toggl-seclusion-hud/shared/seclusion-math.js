@@ -156,13 +156,67 @@
     const timed = params.timedOffer ?? params.timed_offer;
     const start = params.startAtMs ?? (params.endAtMs ?? NaN) - elapsedSeconds * 1000;
     const end = params.endAtMs ?? start + elapsedSeconds * 1000;
-    const matches = (offer, at) => elapsedSeconds >= 900 && at >= Date.parse(offer.starts_at) &&
-      (offer.ends_at === null || at < Date.parse(offer.ends_at));
-    const sessionExtra = session?.charges && matches(session, session.match_by === 'start_at' ? start : end)
-      ? Math.min(session.cap, Math.round(normalQi * (session.mult_milli - 1000) / 1000))
-      : session === undefined ? elixirBonus : 0;
-    const timedExtra = timed && matches(timed, start)
-      ? Math.min(timed.remainingQi, Math.round(normalQi * timed.bp / 10000)) : 0;
+    const nowRef = Number.isFinite(end) ? end : Date.now();
+    const running = elapsedSeconds > 0 || (Number.isFinite(params.startAtMs) && Number.isFinite(params.endAtMs));
+    const secondsUntilMin15 = Math.max(0, 900 - elapsedSeconds);
+
+    let sessionStatus = 'none';
+    let sessionExtra = 0;
+    let projectedSessionExtra = 0;
+    if (session && session.charges > 0) {
+      const offerStart = Date.parse(session.starts_at);
+      const offerEnd = session.ends_at === null ? null : Date.parse(session.ends_at);
+      const rawProjected = Math.min(session.cap, Math.round(normalQi * (session.mult_milli - 1000) / 1000));
+      if (!running) {
+        if (offerEnd !== null && nowRef >= offerEnd) sessionStatus = 'expired';
+        else if (nowRef < offerStart) sessionStatus = 'scheduled';
+        else sessionStatus = 'ready';
+      } else {
+        const matchTs = session.match_by === 'start_at' ? start : end;
+        if (offerEnd !== null && start >= offerEnd) {
+          sessionStatus = 'expired';
+        } else if (matchTs < offerStart) {
+          sessionStatus = 'armed_for_next';
+        } else if (elapsedSeconds < 900) {
+          sessionStatus = 'waiting_15m';
+          projectedSessionExtra = rawProjected;
+        } else {
+          sessionStatus = 'active';
+          sessionExtra = rawProjected;
+          projectedSessionExtra = rawProjected;
+        }
+      }
+    } else if (session === undefined && elixirBonus > 0) {
+      sessionStatus = elapsedSeconds >= 900 ? 'active' : 'waiting_15m';
+      sessionExtra = elapsedSeconds >= 900 ? elixirBonus : 0;
+      projectedSessionExtra = elixirBonus;
+    }
+
+    let timedStatus = 'none';
+    let timedExtra = 0;
+    let projectedTimedExtra = 0;
+    if (timed && timed.remainingQi > 0) {
+      const offerStart = Date.parse(timed.starts_at);
+      const offerEnd = Date.parse(timed.ends_at);
+      const rawProjected = Math.min(timed.remainingQi, Math.round(normalQi * timed.bp / 10000));
+      if (!running) {
+        if (nowRef >= offerEnd) timedStatus = 'expired';
+        else if (nowRef < offerStart) timedStatus = 'scheduled';
+        else timedStatus = 'ready';
+      } else if (start >= offerEnd) {
+        timedStatus = 'expired';
+      } else if (start < offerStart) {
+        timedStatus = 'armed_for_next';
+      } else if (elapsedSeconds < 900) {
+        timedStatus = 'waiting_15m';
+        projectedTimedExtra = rawProjected;
+      } else {
+        timedStatus = 'active';
+        timedExtra = rawProjected;
+        projectedTimedExtra = rawProjected;
+      }
+    }
+
     const estimatedQi = normalQi + sessionExtra + timedExtra;
     const stones = Math.round(Math.min(projectWeight, stoneCap) * BASE_STONES_PER_MIN * stoneIntegral);
     const estimatedStones = Math.round(stones * (100 + innerWorldStoneBonusPct) / 100);
@@ -178,8 +232,242 @@
       secondsToNextMilestone,
       isUrgentPush: secondsToNextMilestone !== null && secondsToNextMilestone > 0 && secondsToNextMilestone <= 600,
       isPastFourHours: elapsedSeconds >= 14400,
+      normalQi,
+      sessionExtra,
+      timedExtra,
+      projectedSessionExtra,
+      projectedTimedExtra,
+      sessionStatus,
+      timedStatus,
+      secondsUntilMin15,
       estimatedQi,
       estimatedStones,
+    };
+  }
+
+  function shouldPinOfferForSession(offer, blockStartMs, kind) {
+    if (!offer || !Number.isFinite(blockStartMs)) return false;
+    const startMs = Date.parse(offer.starts_at);
+    const endMs = offer.ends_at === null || offer.ends_at === undefined ? null : Date.parse(offer.ends_at);
+    if (!Number.isFinite(startMs)) return false;
+    if (kind === 'session') {
+      if (!(Number(offer.charges || 0) > 0)) return false;
+      const startOk = offer.match_by === 'end_at' ? true : startMs <= blockStartMs;
+      const endOk = endMs === null || blockStartMs < endMs;
+      return startOk && endOk;
+    }
+    if (kind === 'timed') {
+      if (!(Number(offer.remainingQi || 0) > 0) || endMs === null || !Number.isFinite(endMs)) return false;
+      return startMs <= blockStartMs && blockStartMs < endMs;
+    }
+    return false;
+  }
+
+  function resolveSessionBuffOffers(cfg, activeTimer, running) {
+    const safeCfg = cfg || {};
+    const liveSession = safeCfg.session_offer || null;
+    const liveTimed = safeCfg.timed_offer || null;
+    if (!running || !activeTimer) {
+      return { sessionOffer: liveSession, timedOffer: liveTimed };
+    }
+    const pinnedSession = activeTimer.pinnedSessionOffer || null;
+    const pinnedTimed = activeTimer.pinnedTimedOffer || null;
+    return {
+      sessionOffer: pinnedSession || liveSession,
+      timedOffer: pinnedTimed || liveTimed,
+    };
+  }
+
+  function formatShortRemTime(endsAtIso, nowMs) {
+    const endMs = Date.parse(endsAtIso);
+    if (!Number.isFinite(endMs)) return '';
+    const sec = Math.max(0, Math.floor((endMs - nowMs) / 1000));
+    const hrs = Math.floor(sec / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    if (hrs > 0) return `${hrs}س ${mins}د`;
+    if (mins > 0) return `${mins}د`;
+    return `${sec}ث`;
+  }
+
+  function summarizeHudBuffs(params) {
+    const p = params || {};
+    const cfg = p.cfg || {};
+    const prog = p.prog || {};
+    const running = Boolean(p.running);
+    const nowMs = typeof p.nowMs === 'number' && Number.isFinite(p.nowMs) ? p.nowMs : Date.now();
+    const session = p.sessionOffer !== undefined ? p.sessionOffer : (cfg.session_offer || null);
+    const timed = p.timedOffer !== undefined ? p.timedOffer : (cfg.timed_offer || null);
+    const cards = [];
+    const pillSegments = [];
+    const compactSegments = [];
+    const tooltipLines = [];
+    let tone = 'muted';
+
+    const sStatus = prog.sessionStatus || 'none';
+    if (session && session.charges > 0 && sStatus !== 'none' && sStatus !== 'expired') {
+      const title = String(session.title || 'إكسير صفاء المسارات').trim();
+      const multStr = `×${(Number(session.mult_milli || 1250) / 1000).toFixed(2)}`;
+      const capStr = `+${Math.round(Number(session.cap || 0))} Qi`;
+      const chargesStr = Number(session.originalCharges || session.charges) > 1
+        ? ` (${session.charges}/${session.originalCharges || session.charges})`
+        : '';
+
+      if (sStatus === 'active') {
+        const hitCap = prog.sessionExtra >= Number(session.cap || 0);
+        const extraStr = `+${prog.sessionExtra} Qi${hitCap ? ' (السقف)' : ''}`;
+        pillSegments.push({ text: `${title} `, ltr: `${multStr} · ${extraStr}` });
+        compactSegments.push({ text: 'إكسير ', ltr: `${multStr} ${extraStr}` });
+        tooltipLines.push(`${title}${chargesStr}: مضاعف ${multStr} (سقف ${capStr}) — يضيف الآن ${extraStr}`);
+        cards.push({
+          title: `${title}${chargesStr}`,
+          badge: `${multStr} · مفعّل`,
+          detail: `يضيف الآن ${extraStr} (سقف ${capStr})`,
+          tone: 'active',
+        });
+        tone = 'active';
+      } else if (sStatus === 'waiting_15m') {
+        const rem15 = formatMmSs(prog.secondsUntilMin15 || 0);
+        pillSegments.push({ text: `${title} `, ltr: multStr, tail: ` · يتفعّل عند 15د (باقي `, tailLtr: rem15, end: ')' });
+        compactSegments.push({ text: 'إكسير ', ltr: `${multStr} (${rem15})` });
+        tooltipLines.push(`${title}${chargesStr}: مضاعف ${multStr} (سقف ${capStr}) — يتفعّل تلقائياً عند بلوغ 15 دقيقة (متبقي ${rem15})`);
+        cards.push({
+          title: `${title}${chargesStr}`,
+          badge: `${multStr} · عند 15د`,
+          detail: `متبقي ${rem15} للتفعيل (سقف ${capStr})`,
+          tone: 'waiting',
+        });
+        if (tone !== 'active') tone = 'waiting';
+      } else if (sStatus === 'armed_for_next') {
+        pillSegments.push({ text: `${title} `, ltr: multStr, tail: ' · محفوظ للجلسة القادمة' });
+        compactSegments.push({ text: 'للجلسة القادمة ', ltr: multStr });
+        tooltipLines.push(`${title}${chargesStr}: فُعّل بعد بداية الجلسة الحالية، محفوظ للجلسة القادمة (سقف ${capStr})`);
+        cards.push({
+          title: `${title}${chargesStr}`,
+          badge: `${multStr} · للقادمة`,
+          detail: `فُعّل بعد بدء الجلسة الحالية — محفوظ للجلسة القادمة (سقف ${capStr})`,
+          tone: 'ready',
+        });
+        if (tone === 'muted') tone = 'ready';
+      } else if (sStatus === 'scheduled') {
+        if (session.window === 'dawn') {
+          pillSegments.push({ text: `${title} `, ltr: multStr, tail: ' · مجدول للفجر ', tailLtr: '04:00–08:00' });
+          compactSegments.push({ text: 'فجر ', ltr: multStr });
+          tooltipLines.push(`${title}${chargesStr}: مجدول لخلوة الفجر 04:00–08:00 (سقف ${capStr})`);
+          cards.push({
+            title: `${title}${chargesStr}`,
+            badge: `${multStr} · مجدول`,
+            detail: `يبدأ تفعيله في نافذة الفجر 04:00–08:00 (سقف ${capStr})`,
+            tone: 'waiting',
+          });
+          if (tone === 'muted') tone = 'waiting';
+        } else {
+          pillSegments.push({ text: `${title} `, ltr: multStr, tail: ' · جاهز للجلسة القادمة (سقف ', tailLtr: capStr, end: ')' });
+          compactSegments.push({ text: 'جاهز ', ltr: multStr });
+          tooltipLines.push(`${title}${chargesStr}: مضاعف ${multStr} جاهز لأول جلسة تبدأها (15د فأكثر، سقف ${capStr})`);
+          cards.push({
+            title: `${title}${chargesStr}`,
+            badge: `${multStr} · جاهز`,
+            detail: `جاهز للجلسة القادمة (15د فأكثر · سقف ${capStr})`,
+            tone: 'ready',
+          });
+          if (tone === 'muted') tone = 'ready';
+        }
+      } else if (sStatus === 'ready') {
+        pillSegments.push({ text: `${title} `, ltr: multStr, tail: ' · جاهز للجلسة القادمة (سقف ', tailLtr: capStr, end: ')' });
+        compactSegments.push({ text: 'جاهز ', ltr: multStr });
+        tooltipLines.push(`${title}${chargesStr}: مضاعف ${multStr} جاهز لأول جلسة تبدأها (15د فأكثر، سقف ${capStr})`);
+        cards.push({
+          title: `${title}${chargesStr}`,
+          badge: `${multStr} · جاهز`,
+          detail: `جاهز للجلسة القادمة (15د فأكثر · سقف ${capStr})`,
+          tone: 'ready',
+        });
+        if (tone === 'muted') tone = 'ready';
+      }
+    }
+
+    const tStatus = prog.timedStatus || 'none';
+    if (timed && timed.remainingQi > 0 && tStatus !== 'none' && tStatus !== 'expired') {
+      const title = String(timed.title || 'كبسولة التركيز العميق').trim();
+      const pctStr = `+${Math.round(Number(timed.bp || 0) / 100)}%`;
+      const remQiStr = `${Math.round(Number(timed.remainingQi || 0))} Qi`;
+      const remTime = formatShortRemTime(timed.ends_at, nowMs);
+
+      if (tStatus === 'active') {
+        const extraStr = `+${prog.timedExtra} Qi`;
+        pillSegments.push({ text: `${title} `, ltr: `${pctStr} · ${extraStr}` });
+        compactSegments.push({ text: 'تركيز ', ltr: `${pctStr} ${extraStr}` });
+        tooltipLines.push(`${title}: ${pctStr} (متبقي ${remQiStr}${remTime ? ` · ${remTime}` : ''}) — يضيف الآن ${extraStr}`);
+        cards.push({
+          title,
+          badge: `${pctStr} · مفعّل`,
+          detail: `يضيف الآن ${extraStr} · متبقي ${remQiStr}${remTime ? ` (${remTime})` : ''}`,
+          tone: 'active',
+        });
+        tone = 'active';
+      } else if (tStatus === 'waiting_15m') {
+        const rem15 = formatMmSs(prog.secondsUntilMin15 || 0);
+        pillSegments.push({ text: `${title} `, ltr: pctStr, tail: ' · عند 15د (باقي ', tailLtr: rem15, end: ')' });
+        compactSegments.push({ text: 'تركيز ', ltr: `${pctStr} (${rem15})` });
+        tooltipLines.push(`${title}: ${pctStr} — يتفعّل عند 15د (متبقي ${remQiStr}${remTime ? ` · ${remTime}` : ''})`);
+        cards.push({
+          title,
+          badge: `${pctStr} · عند 15د`,
+          detail: `متبقي ${rem15} للتفعيل · متبقي ${remQiStr}${remTime ? ` (${remTime})` : ''}`,
+          tone: 'waiting',
+        });
+        if (tone !== 'active') tone = 'waiting';
+      } else if (tStatus === 'armed_for_next') {
+        pillSegments.push({ text: `${title} `, ltr: pctStr, tail: ' · للجلسة القادمة' });
+        compactSegments.push({ text: 'تركيز ', ltr: pctStr });
+        tooltipLines.push(`${title}: فُعّل بعد بدء الجلسة الحالية — يعمل على الجلسات القادمة (${remTime || ''})`);
+        cards.push({
+          title,
+          badge: `${pctStr} · للقادمة`,
+          detail: `يعمل على الجلسات القادمة · متبقي ${remQiStr}${remTime ? ` (${remTime})` : ''}`,
+          tone: 'ready',
+        });
+        if (tone === 'muted') tone = 'ready';
+      } else if (tStatus === 'ready' || tStatus === 'scheduled') {
+        pillSegments.push({ text: `${title} `, ltr: pctStr, tail: ` · باقي ${remTime || ''} (سقف `, tailLtr: remQiStr, end: ')' });
+        compactSegments.push({ text: 'تركيز ', ltr: `${pctStr}` });
+        tooltipLines.push(`${title}: ${pctStr} جاهز لخلواتك القادمة — متبقي ${remQiStr}${remTime ? ` خلال ${remTime}` : ''}`);
+        cards.push({
+          title,
+          badge: `${pctStr} · مفعّل`,
+          detail: `متبقي ${remQiStr}${remTime ? ` خلال ${remTime}` : ''}`,
+          tone: 'ready',
+        });
+        if (tone === 'muted') tone = 'ready';
+      }
+    }
+
+    if (cfg.extended_sandglass_active) {
+      const gMin = Number(cfg.micro_break_grace_minutes || 15);
+      cards.push({
+        title: 'ساعة الرمل الممدودة',
+        badge: `${gMin}د راحة`,
+        detail: `سماح الاستراحة بين الجلسات ممدّد إلى ${gMin} دقيقة اليوم`,
+        tone: 'ready',
+      });
+    }
+
+    const totalBonus = (prog.sessionExtra || 0) + (prog.timedExtra || 0);
+    const qiTooltip = running && totalBonus > 0
+      ? `تفصيل التشي: ${prog.normalQi || 0} أساسي + ${totalBonus} من التعزيزات = ${prog.estimatedQi || 0} Qi`
+      : running
+        ? `تشي الخلوة التقديري: +${prog.estimatedQi || 0} Qi`
+        : '';
+
+    return {
+      hasPill: pillSegments.length > 0,
+      hasCards: cards.length > 0,
+      pillSegments,
+      compactSegments,
+      tooltip: tooltipLines.join('\n'),
+      tone,
+      qiTooltip,
+      cards,
     };
   }
 
@@ -578,6 +866,9 @@
     resolveProjectMetaByName,
     resolveProjectWeightByName,
     computeHudProgress, graceForGap, localDate,
+    shouldPinOfferForSession,
+    resolveSessionBuffOffers,
+    summarizeHudBuffs,
     computeStitchedCarryover,
     computeGraceWindowState,
     resolveEffectiveLastStopped,

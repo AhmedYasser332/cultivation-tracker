@@ -9,7 +9,7 @@ const allowed = [
   'novelGateQuickState','syncStatus','innerWorld','sectSnapshot','journeyHeatmap','staminaBadges',
   'tribulationStatus','behavioralStatus','effectiveDaoHeart','effectiveScore','effectiveBonusPct',
   'availableContribution','equippedAura','effectsRevision','shopRevision','graceMinutes',
-  'baseMicroBreakGraceMinutes','graceByDate','densityBonusBp','todayPavilionFlags'
+  'baseMicroBreakGraceMinutes','graceByDate','densityBonusBp','todayPavilionFlags','inventoryCount'
 ] as const satisfies readonly (keyof BootstrapSnapshot)[]
 
 type Cache = Pick<Storage,'getItem'|'setItem'|'removeItem'>
@@ -19,7 +19,10 @@ function project(data:BootstrapSnapshot) {
   const fields = Object.fromEntries(allowed.map(k => [k,data[k]])) as Pick<BootstrapSnapshot,typeof allowed[number]>
   // Never persist live timers, change queues, raw effect payloads or connector details.
   const safe = {
-    ...fields,accountState:{...data.accountState,toggl_active_entry_json:null,active_effects_json:{}},
+    ...fields,
+    inventoryCount: typeof data.inventoryCount === 'number' ? data.inventoryCount : 0,
+    activeShopEffects: [],
+    accountState:{...data.accountState,toggl_active_entry_json:null,active_effects_json:{}},
     syncStatus:{...data.syncStatus,recentRuns:[]},activeSeclusion:null,pendingCoolingOff:[],
     customRewards:[],connectorsSummary:[],togglProjects:[],mohasbaCatalog:null
   }

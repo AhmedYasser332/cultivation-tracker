@@ -156,6 +156,15 @@ export function evaluateStaminaBadges(params: {
 
 export const SECLUSION_CHECKPOINTS_MIN = [30, 60, 90, 120, 150, 180, 210, 240] as const;
 
+export type BuffRuntimeStatus =
+  | 'none'
+  | 'scheduled'
+  | 'ready'
+  | 'waiting_15m'
+  | 'active'
+  | 'armed_for_next'
+  | 'expired';
+
 export interface LiveSeclusionProgress {
   elapsedSeconds: number;
   elapsedMinutes: number;
@@ -166,6 +175,14 @@ export interface LiveSeclusionProgress {
   secondsToNextMilestone: number | null;
   isUrgentPush: boolean;
   isPastFourHours: boolean;
+  normalQi: number;
+  sessionExtra: number;
+  timedExtra: number;
+  projectedSessionExtra: number;
+  projectedTimedExtra: number;
+  sessionStatus: BuffRuntimeStatus;
+  timedStatus: BuffRuntimeStatus;
+  secondsUntilMin15: number;
   estimatedQi: number;
   estimatedStones: number;
   completedCheckpoints: number;
@@ -222,14 +239,67 @@ export function computeLiveSeclusionProgress(params: {
   const { sessionOffer: session, timedOffer: timed } = params;
   const start = params.startAtMs ?? (params.endAtMs ?? NaN) - elapsedSeconds * 1000;
   const end = params.endAtMs ?? start + elapsedSeconds * 1000;
-  const active = (at: number, offer: SessionOffer | TimedOffer) =>
-    elapsedSeconds >= 900 && at >= Date.parse(offer.starts_at) &&
-    (offer.ends_at === null || at < Date.parse(offer.ends_at));
-  const sessionExtra = session?.charges && active(session.match_by === 'start_at' ? start : end, session)
-    ? Math.min(session.cap, Math.round(normalQi * (session.mult_milli - 1000) / 1000))
-    : session === undefined ? legacyBonus : 0;
-  const timedExtra = timed && active(start, timed)
-    ? Math.min(timed.remainingQi, Math.round(normalQi * timed.bp / 10000)) : 0;
+  const nowRef = Number.isFinite(end) ? end : Date.now();
+  const running = elapsedSeconds > 0 || (Number.isFinite(params.startAtMs) && Number.isFinite(params.endAtMs));
+  const secondsUntilMin15 = Math.max(0, 900 - elapsedSeconds);
+
+  let sessionStatus: BuffRuntimeStatus = 'none';
+  let sessionExtra = 0;
+  let projectedSessionExtra = 0;
+  if (session && session.charges > 0) {
+    const offerStart = Date.parse(session.starts_at);
+    const offerEnd = session.ends_at === null ? null : Date.parse(session.ends_at);
+    const rawProjected = Math.min(session.cap, Math.round(normalQi * (session.mult_milli - 1000) / 1000));
+    if (!running) {
+      if (offerEnd !== null && nowRef >= offerEnd) sessionStatus = 'expired';
+      else if (nowRef < offerStart) sessionStatus = 'scheduled';
+      else sessionStatus = 'ready';
+    } else {
+      const matchTs = session.match_by === 'start_at' ? start : end;
+      if (offerEnd !== null && start >= offerEnd) {
+        sessionStatus = 'expired';
+      } else if (matchTs < offerStart) {
+        sessionStatus = 'armed_for_next';
+      } else if (elapsedSeconds < 900) {
+        sessionStatus = 'waiting_15m';
+        projectedSessionExtra = rawProjected;
+      } else {
+        sessionStatus = 'active';
+        sessionExtra = rawProjected;
+        projectedSessionExtra = rawProjected;
+      }
+    }
+  } else if (session === undefined && legacyBonus > 0) {
+    sessionStatus = elapsedSeconds >= 900 ? 'active' : 'waiting_15m';
+    sessionExtra = elapsedSeconds >= 900 ? legacyBonus : 0;
+    projectedSessionExtra = legacyBonus;
+  }
+
+  let timedStatus: BuffRuntimeStatus = 'none';
+  let timedExtra = 0;
+  let projectedTimedExtra = 0;
+  if (timed && timed.remainingQi > 0) {
+    const offerStart = Date.parse(timed.starts_at);
+    const offerEnd = Date.parse(timed.ends_at);
+    const rawProjected = Math.min(timed.remainingQi, Math.round(normalQi * timed.bp / 10000));
+    if (!running) {
+      if (nowRef >= offerEnd) timedStatus = 'expired';
+      else if (nowRef < offerStart) timedStatus = 'scheduled';
+      else timedStatus = 'ready';
+    } else if (start >= offerEnd) {
+      timedStatus = 'expired';
+    } else if (start < offerStart) {
+      timedStatus = 'armed_for_next';
+    } else if (elapsedSeconds < 900) {
+      timedStatus = 'waiting_15m';
+      projectedTimedExtra = rawProjected;
+    } else {
+      timedStatus = 'active';
+      timedExtra = rawProjected;
+      projectedTimedExtra = rawProjected;
+    }
+  }
+
   const estimatedQi = normalQi + sessionExtra + timedExtra;
   const stoneWeight = Math.min(params.projectWeight, params.stoneWeightCap);
   const estimatedStones = Math.round(
@@ -248,6 +318,14 @@ export function computeLiveSeclusionProgress(params: {
     secondsToNextMilestone,
     isUrgentPush: secondsToNextMilestone !== null && secondsToNextMilestone <= 600 && secondsToNextMilestone > 0,
     isPastFourHours: elapsedSeconds >= 14_400,
+    normalQi,
+    sessionExtra,
+    timedExtra,
+    projectedSessionExtra,
+    projectedTimedExtra,
+    sessionStatus,
+    timedStatus,
+    secondsUntilMin15,
     estimatedQi,
     estimatedStones,
     completedCheckpoints,

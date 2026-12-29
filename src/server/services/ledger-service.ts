@@ -103,13 +103,17 @@ export async function queryLedgerFeed(params: {
   ) {
     q = q.eq('source', filter);
   } else if (filter === 'spend') {
-    q = q.in('kind', [
-      'spend_stones',
-      'buy_bundle',
-      'unlock_chapter',
-      'redeem_custom',
-      'buy_pavilion_item','shop_exchange','world_action',
-    ]);
+    q = q
+      .in('kind', [
+        'spend_stones',
+        'buy_bundle',
+        'unlock_chapter',
+        'redeem_custom',
+        'buy_pavilion_item',
+        'shop_exchange',
+        'world_action',
+      ])
+      .or('metadata_json->>inventory_use.is.null,metadata_json->>inventory_use.neq.true');
   }
 
   const { data, error } = await q;

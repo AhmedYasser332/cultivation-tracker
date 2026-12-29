@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CANONICAL_REALMS } from '@/domain/realms-data';
 import { SHOP_CATALOG, SHOP_CATEGORIES } from '@/domain/shop/catalog';
 import {
+  Edit,
   Effect,
   ItemVersion,
   isSafeShopText,
@@ -9,6 +10,8 @@ import {
   validVersion,
   versionFor,
 } from '@/domain/shop/effects';
+import { groupInventoryStacks, isItemStorable } from '@/domain/shop/inventory';
+import { assertPublicZeroLeak } from '@/domain/public-privacy';
 import { discountedCost, portion, realmGap, scaledEssence } from '@/domain/shop/quote';
 
 const REALM_BASES = CANONICAL_REALMS.map((r) => r.base_qi_threshold);
@@ -160,5 +163,86 @@ describe('Wave 3 Grand Pavilion — Effect Composer & Numerical Contracts', () =
     expect(() =>
       normalizeWard({ inner_demon_ward: 1, steadfast_ward: 2 }, 'in')
     ).toThrow(/WARD_ALIAS_COLLISION/);
+  });
+
+  it('classifies storable items, groups FIFO inventory stacks, validates restore op, and stays zero-leak', () => {
+    const byId = new Map(SHOP_CATALOG.map((item) => [item.itemId, item.version]));
+    expect(isItemStorable('pack_1', byId.get('pack_1')!.effect_spec)).toBe(false);
+    expect(isItemStorable('aura_jade', byId.get('aura_jade')!.effect_spec)).toBe(false);
+    expect(isItemStorable('dao_title_seal', byId.get('dao_title_seal')!.effect_spec)).toBe(false);
+    expect(isItemStorable('extra_grace', byId.get('extra_grace')!.effect_spec)).toBe(false);
+
+    expect(isItemStorable('meridian_elixir_v2', byId.get('meridian_elixir_v2')!.effect_spec)).toBe(true);
+    expect(isItemStorable('deep_focus', byId.get('deep_focus')!.effect_spec)).toBe(true);
+    expect(isItemStorable('qi_gathering_pill', byId.get('qi_gathering_pill')!.effect_spec)).toBe(true);
+    expect(isItemStorable('heart_salve', byId.get('heart_salve')!.effect_spec)).toBe(true);
+
+    // Edit schema accepts archive & restore for factory items
+    expect(Edit.safeParse({ op: 'archive', itemId: 'meridian_elixir_v2', expectedRev: 1 }).success).toBe(true);
+    expect(Edit.safeParse({ op: 'restore', itemId: 'meridian_elixir_v2', expectedRev: 1 }).success).toBe(true);
+
+    const stacks = groupInventoryStacks([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        orderId: '22222222-2222-4222-8222-222222222222',
+        itemId: 'meridian_elixir_v2',
+        rev: 1,
+        title: 'إكسير صفاء المسارات',
+        description: 'وصف',
+        category: 2,
+        currency: 'stones',
+        effectSpec: byId.get('meridian_elixir_v2')!.effect_spec,
+        acquiredAt: '2026-12-28T10:00:00Z',
+        amounts: [180],
+        delta: { qi: 0, stones: 0, credits: 0, essence: 0, contribution: 0, committed: 0 },
+        useEligible: true,
+        useEligibilityCodes: [],
+      },
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        orderId: '44444444-4444-4444-8444-444444444444',
+        itemId: 'meridian_elixir_v2',
+        rev: 1,
+        title: 'إكسير صفاء المسارات',
+        description: 'وصف',
+        category: 2,
+        currency: 'stones',
+        effectSpec: byId.get('meridian_elixir_v2')!.effect_spec,
+        acquiredAt: '2026-12-29T10:00:00Z',
+        amounts: [180],
+        delta: { qi: 0, stones: 0, credits: 0, essence: 0, contribution: 0, committed: 0 },
+        useEligible: true,
+        useEligibilityCodes: [],
+      },
+    ]);
+    expect(stacks).toHaveLength(1);
+    expect(stacks[0]!.count).toBe(2);
+    expect(stacks[0]!.nextItem.id).toBe('11111111-1111-4111-8111-111111111111');
+
+    // Normalized activeEffects + inventory pass assertPublicZeroLeak
+    const publicPayload = normalizeWard(
+      {
+        inventoryCount: 2,
+        activeEffects: [
+          {
+            id: '55555555-5555-4555-8555-555555555555',
+            itemId: 'inner_demon_ward',
+            title: 'درع الثبات',
+            kind: 'arm_tribulation_ward',
+            remaining: 1,
+            originalCharges: 1,
+            startsAt: '2026-12-29T10:00:00Z',
+            endsAt: null,
+            localDay: null,
+            spec: { kind: 'arm_tribulation_ward', bp: 5000 },
+            remainingQi: null,
+          },
+        ],
+        inventory: stacks.map((s) => s.nextItem),
+      },
+      'out'
+    );
+    expect(() => assertPublicZeroLeak(publicPayload)).not.toThrow();
+    expect(publicPayload.activeEffects[0]!.itemId).toBe('steadfast_ward');
   });
 });

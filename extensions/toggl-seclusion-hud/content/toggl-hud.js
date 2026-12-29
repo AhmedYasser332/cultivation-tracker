@@ -849,6 +849,9 @@
       --gold: #A15C07;
       --gold-bg: #FFFBEB;
       --gold-border: #FCD34D;
+      --buff: #0F5E72;
+      --buff-bg: #ECFEFF;
+      --buff-border: #67E8F9;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -875,6 +878,9 @@
       --gold: #F2CC67;
       --gold-bg: #2C2412;
       --gold-border: #8C6D23;
+      --buff: #67E8F9;
+      --buff-bg: #102A33;
+      --buff-border: #1C5B6E;
     }
     .bar.slim-collapsed {
       padding: 4px 18px;
@@ -977,6 +983,11 @@
       border-color: var(--gold-border);
       color: var(--gold);
     }
+    .pill.buff {
+      background: var(--buff-bg);
+      border-color: var(--buff-border);
+      color: var(--buff);
+    }
     .cp-strip {
       display: inline-flex;
       align-items: center;
@@ -1067,7 +1078,9 @@
   qiPill.className = 'pill jade';
   const stonesPill = document.createElement('span');
   stonesPill.className = 'pill gold';
-  startGroup.append(dotEl, timerEl, stitchPill, projPill, multPill, qiPill, stonesPill);
+  const buffPill = document.createElement('span');
+  buffPill.className = 'pill buff hidden';
+  startGroup.append(dotEl, timerEl, stitchPill, projPill, multPill, qiPill, stonesPill, buffPill);
 
   // Middle group: 8 half-hour checkpoints + clean Arabic countdown pill
   const midGroup = document.createElement('div');
@@ -1105,8 +1118,16 @@
         lastStopped = null;
         lastKnownSession = null;
         if (activeTimer) {
+          const resetStartMs = Date.now() - (liveDomState.rawElapsedSeconds || 0) * 1000;
           activeTimer.carryoverSeconds = 0;
-          activeTimer.effectiveStartMs = Date.now() - (liveDomState.rawElapsedSeconds || 0) * 1000;
+          activeTimer.effectiveStartMs = resetStartMs;
+          activeTimer.blockStartMs = resetStartMs;
+          activeTimer.pinnedSessionOffer = MATH.shouldPinOfferForSession(hudConfig?.session_offer, resetStartMs, 'session')
+            ? hudConfig.session_offer
+            : null;
+          activeTimer.pinnedTimedOffer = MATH.shouldPinOfferForSession(hudConfig?.timed_offer, resetStartMs, 'timed')
+            ? hudConfig.timed_offer
+            : null;
         }
         render();
       });
@@ -1295,6 +1316,14 @@
 
     const effectiveSeconds = running ? rawSeconds + carryoverSeconds : 0;
     const projMeta = MATH.resolveProjectMetaByName(liveProjName, cfg);
+    const resolvedOffers = MATH.resolveSessionBuffOffers(cfg, activeTimer, running);
+    const sessionStartMs = running
+      ? (carryoverSeconds
+          ? (effectiveStopped?.blockStartMs ?? effectiveStopped?.rawStartMs ?? activeTimer?.blockStartMs ?? nowMs - effectiveSeconds * 1000)
+          : (activeTimer?.running && typeof activeTimer.blockStartMs === 'number'
+              ? activeTimer.blockStartMs
+              : nowMs - rawSeconds * 1000))
+      : undefined;
     const prog = MATH.computeHudProgress({
       elapsedSeconds: effectiveSeconds,
       qiBrackets: cfg.qi_brackets,
@@ -1304,10 +1333,20 @@
       daoHeartBonusPct: cfg.dao_heart_bonus_pct,
       innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
       innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
-      sessionOffer: cfg.session_offer, timedOffer: cfg.timed_offer,
-      startAtMs: carryoverSeconds ? (effectiveStopped?.blockStartMs ?? effectiveStopped?.rawStartMs ?? activeTimer?.blockStartMs ?? nowMs - effectiveSeconds * 1000) : nowMs - rawSeconds * 1000, endAtMs: nowMs,
+      sessionOffer: resolvedOffers.sessionOffer,
+      timedOffer: resolvedOffers.timedOffer,
+      startAtMs: sessionStartMs,
+      endAtMs: nowMs,
       qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && effectiveSeconds >= 900 ? 1.25 : 1.0,
       elixirQiCap: cfg.meridian_elixir_qi_cap,
+    });
+    const buffSummary = MATH.summarizeHudBuffs({
+      cfg,
+      prog,
+      running,
+      nowMs,
+      sessionOffer: resolvedOffers.sessionOffer,
+      timedOffer: resolvedOffers.timedOffer,
     });
 
     const modeClass =
@@ -1331,6 +1370,7 @@
       multPill.className = 'pill hidden';
       qiPill.className = 'pill hidden';
       stonesPill.className = 'pill hidden';
+      buffPill.className = 'pill hidden';
       midGroup.className = 'group hidden';
       tribPill.className = 'pill hidden';
       stitchBtn.className = 'btn';
@@ -1410,6 +1450,7 @@
 
       qiPill.className = 'pill jade';
       qiPill.innerHTML = `<span class="ltr">+${prog.estimatedQi} Qi</span>`;
+      qiPill.title = buffSummary.qiTooltip;
 
       stonesPill.className = isMicroPill ? 'pill gold hidden' : 'pill gold';
       stonesPill.innerHTML = `<span class="ltr">+${prog.estimatedStones}</span><span>حجر</span>`;
@@ -1417,16 +1458,54 @@
       multPill.className = isMicroPill ? 'pill jade hidden' : 'pill jade';
       multPill.innerHTML = `<span>يُكمل على</span><span class="ltr">×${graceState.preservedQiMult.toFixed(2)}</span>`;
       qiPill.className = 'pill jade hidden';
+      qiPill.title = '';
       stonesPill.className = 'pill gold hidden';
     } else {
       multPill.className = 'pill jade hidden';
       qiPill.className = 'pill jade hidden';
+      qiPill.title = '';
       if (isCompact) {
         stonesPill.className = 'pill hidden';
       } else {
         stonesPill.className = 'pill';
         stonesPill.textContent = `سماح الراحة: ${graceState.totalGraceSeconds / 60}د`;
       }
+    }
+
+    // 4b. Active / Armed Shop Buff Pill (safe DOM nodes — zero innerHTML with user titles!)
+    if (buffSummary.hasPill) {
+      const toneCls = buffSummary.tone === 'active' ? 'jade' : buffSummary.tone === 'waiting' ? 'gold' : 'buff';
+      buffPill.className = `pill ${toneCls}`;
+      buffPill.title = buffSummary.tooltip;
+      buffPill.textContent = '';
+      const segs = isCompact ? buffSummary.compactSegments : buffSummary.pillSegments;
+      segs.forEach((seg, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'sep';
+          sep.textContent = '·';
+          buffPill.appendChild(sep);
+        }
+        if (seg.text) buffPill.appendChild(document.createTextNode(seg.text));
+        if (seg.ltr) {
+          const s = document.createElement('span');
+          s.className = 'ltr';
+          s.textContent = seg.ltr;
+          buffPill.appendChild(s);
+        }
+        if (seg.tail) buffPill.appendChild(document.createTextNode(seg.tail));
+        if (seg.tailLtr) {
+          const s2 = document.createElement('span');
+          s2.className = 'ltr';
+          s2.textContent = seg.tailLtr;
+          buffPill.appendChild(s2);
+        }
+        if (seg.end) buffPill.appendChild(document.createTextNode(seg.end));
+      });
+    } else {
+      buffPill.className = 'pill buff hidden';
+      buffPill.title = '';
+      buffPill.textContent = '';
     }
 
     // 5. Middle group: 8 checkpoints + natural Arabic countdown pill (no awkward arrows or flipped parens)
@@ -1529,12 +1608,20 @@
       }
     }
     const totalSec = rawSec + carrySec;
+    const rawStartMs = nowMs - rawSec * 1000;
+    const blockStartMs =
+      (activeTimer && typeof activeTimer.blockStartMs === 'number' ? activeTimer.blockStartMs : null) ??
+      (lastKnownSession && typeof lastKnownSession.blockStartMs === 'number' ? lastKnownSession.blockStartMs : null) ??
+      (carrySec > 0 ? nowMs - totalSec * 1000 : rawStartMs);
     return {
       rawElapsedSeconds: rawSec,
       carryoverSeconds: carrySec,
       totalSeconds: totalSec,
-      rawStartMs: nowMs - rawSec * 1000,
+      rawStartMs,
       effectiveStartMs: nowMs - totalSec * 1000,
+      blockStartMs,
+      pinnedSessionOffer: (activeTimer && activeTimer.pinnedSessionOffer) || (lastKnownSession && lastKnownSession.pinnedSessionOffer) || null,
+      pinnedTimedOffer: (activeTimer && activeTimer.pinnedTimedOffer) || (lastKnownSession && lastKnownSession.pinnedTimedOffer) || null,
       projectName: domState.projectName || (activeTimer && activeTimer.projectName) || '',
       sessionKey: (activeTimer && activeTimer.sessionKey) || (lastKnownSession && lastKnownSession.sessionKey) || String(nowMs),
       updatedAtMs: nowMs,
@@ -1597,6 +1684,9 @@
           totalSeconds: computedTotal,
           rawStartMs: activeTimer.rawStartMs || null,
           effectiveStartMs: activeTimer.effectiveStartMs,
+          blockStartMs: typeof activeTimer.blockStartMs === 'number' ? activeTimer.blockStartMs : activeTimer.effectiveStartMs,
+          pinnedSessionOffer: activeTimer.pinnedSessionOffer || null,
+          pinnedTimedOffer: activeTimer.pinnedTimedOffer || null,
           projectName: activeTimer.projectName || liveDomState.projectName || '',
           sessionKey: activeTimer.sessionKey || String(stoppedAtMs),
           updatedAtMs: stoppedAtMs,
@@ -1617,6 +1707,9 @@
         if (totalSec >= 10) {
           lastStopped = {
             stoppedAtMs,
+            blockStartMs: typeof finalSnap.blockStartMs === 'number' ? finalSnap.blockStartMs : (finalSnap.rawStartMs || null),
+            pinnedSessionOffer: finalSnap.pinnedSessionOffer || null,
+            pinnedTimedOffer: finalSnap.pinnedTimedOffer || null,
             totalSeconds: totalSec,
             carryoverSeconds: finalSnap.carryoverSeconds || 0,
             rawStartMs: finalSnap.rawStartMs || null,
@@ -1642,8 +1735,12 @@
       liveDomState = domState;
     }
 
+    const prevDomRunning = lastDomRunning;
     const runningChanged = lastDomRunning !== null && lastDomRunning !== effectiveDomRunning;
     lastDomRunning = effectiveDomRunning;
+    if (runningChanged && effectiveDomRunning && prevDomRunning === false) {
+      requestFreshHudConfig(true);
+    }
 
     // Live adaptive reconciliation against Today's visible Calendar / List entries (catches deletes & time/duration edits within 1s!)
     let domSyncChanged = false;
@@ -1781,9 +1878,24 @@
     true
   );
 
-  // Immediately re-sync timer state when user returns from another tab/window (counters Chrome background throttling)
+  function requestFreshHudConfig(forceFast) {
+    if (contextInvalidated || !chrome.runtime || !chrome.runtime.id) return;
+    try {
+      chrome.runtime.sendMessage({ type: 'REFRESH_CONFIG_IF_STALE', forceFast: Boolean(forceFast) }, (res) => {
+        if (chrome.runtime.lastError || !res || !res.ok) return;
+        if (res.config) hudConfig = res.config;
+        if (res.activeTimer) activeTimer = res.activeTimer;
+        render();
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  // Immediately re-sync timer state AND active shop buffs when returning from cult.medolingo.me
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && !contextInvalidated) {
+      requestFreshHudConfig(false);
       tick();
     }
   });
@@ -1791,6 +1903,7 @@
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === 'HUD_CONFIG_UPDATED' && msg.config) {
       hudConfig = msg.config;
+      if (msg.activeTimer !== undefined) activeTimer = msg.activeTimer;
       render();
     }
   });

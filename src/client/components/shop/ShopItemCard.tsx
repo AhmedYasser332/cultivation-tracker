@@ -29,12 +29,15 @@ export function ShopItemCard({
 }: Props) {
   const { version } = quote;
   const currency = CURRENCY_META[version.currency];
-  const primaryReason = !quote.eligible
-    ? quote.eligibilityCodes.length > 0
-      ? translateShopReason(quote.eligibilityCodes[0]!)
-      : 'غير متاح للشراء حالياً'
+  const canBuyAnyMode = quote.eligible || quote.storeEligible;
+  const primaryReason = !canBuyAnyMode
+    ? quote.storeEligibilityCodes.length > 0 && quote.storable
+      ? translateShopReason(quote.storeEligibilityCodes[0]!)
+      : quote.eligibilityCodes.length > 0
+        ? translateShopReason(quote.eligibilityCodes[0]!)
+        : 'غير متاح للشراء حالياً'
     : null;
-  const canClickBuy = !isOffline && quote.eligible;
+  const canClickBuy = !isOffline && canBuyAnyMode;
 
   return (
     <article
@@ -110,6 +113,14 @@ export function ShopItemCard({
               style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
             >
               مُفعّل (<bdi dir="ltr">×{quote.held}</bdi>)
+            </span>
+          ) : null}
+          {quote.inventoryCount > 0 ? (
+            <span
+              className="tabular rounded-full px-2 py-0.5"
+              style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}
+            >
+              في المخزن (<bdi dir="ltr">×{quote.inventoryCount}</bdi>)
             </span>
           ) : null}
           {pendingDueAt ? (

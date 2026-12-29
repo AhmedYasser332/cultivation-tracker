@@ -117,17 +117,30 @@ export function LiveSeclusionCard({
                 <bdi>{project.name}</bdi>
               </span>
             ) : null}
-            {sessionOffer && sessionOffer.charges > 0 ? (
+            {sessionOffer && sessionOffer.charges > 0 && progress.sessionStatus !== 'expired' ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}
+                style={{
+                  background: 'var(--surface-lift)',
+                  color: progress.sessionStatus === 'active' ? 'var(--jade)' : 'var(--gold)',
+                }}
               >
                 <IconSparkles size={12} />
                 <span>
-                  إكسير <bdi dir="ltr">×{(sessionOffer.mult_milli / 1000).toFixed(2)}</bdi> (سقف <bdi dir="ltr">+{formatNumber(sessionOffer.cap)} Qi</bdi>)
+                  {sessionOffer.title || 'إكسير'}{' '}
+                  <bdi dir="ltr">×{(sessionOffer.mult_milli / 1000).toFixed(2)}</bdi>
+                  {progress.sessionStatus === 'active' ? (
+                    <> · <bdi dir="ltr">+{formatNumber(progress.sessionExtra)} Qi</bdi></>
+                  ) : progress.sessionStatus === 'waiting_15m' ? (
+                    <> · يتفعّل عند 15د (سقف <bdi dir="ltr">+{formatNumber(sessionOffer.cap)} Qi</bdi>)</>
+                  ) : progress.sessionStatus === 'armed_for_next' ? (
+                    <> · محفوظ للجلسة القادمة</>
+                  ) : (
+                    <> (سقف <bdi dir="ltr">+{formatNumber(sessionOffer.cap)} Qi</bdi>)</>
+                  )}
                 </span>
               </span>
-            ) : meridianElixirCharges > 0 ? (
+            ) : sessionOffer === undefined && meridianElixirCharges > 0 ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
                 style={{ background: 'var(--surface-lift)', color: 'var(--jade)' }}
@@ -136,14 +149,24 @@ export function LiveSeclusionCard({
                 <span>إكسير الميريديان ×1.25 (سقف +{elixirQiCap} Qi)</span>
               </span>
             ) : null}
-            {timedOffer && timedOffer.remainingQi > 0 ? (
+            {timedOffer && timedOffer.remainingQi > 0 && progress.timedStatus !== 'expired' ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
                 style={{ background: 'var(--surface-lift)', color: 'var(--gold)' }}
               >
                 <IconSparkles size={12} />
                 <span>
-                  تركيز عميق <bdi dir="ltr">+{(timedOffer.bp / 100).toFixed(0)}%</bdi> (متبقٍ <bdi dir="ltr">{formatNumber(timedOffer.remainingQi)} Qi</bdi>)
+                  {timedOffer.title || 'تركيز عميق'}{' '}
+                  <bdi dir="ltr">+{(timedOffer.bp / 100).toFixed(0)}%</bdi>
+                  {progress.timedStatus === 'active' ? (
+                    <> · <bdi dir="ltr">+{formatNumber(progress.timedExtra)} Qi</bdi></>
+                  ) : progress.timedStatus === 'waiting_15m' ? (
+                    <> · يتفعّل عند 15د</>
+                  ) : progress.timedStatus === 'armed_for_next' ? (
+                    <> · للجلسة القادمة</>
+                  ) : (
+                    <> (متبقٍ <bdi dir="ltr">{formatNumber(timedOffer.remainingQi)} Qi</bdi>)</>
+                  )}
                 </span>
               </span>
             ) : null}

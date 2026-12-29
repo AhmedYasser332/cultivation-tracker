@@ -4,7 +4,8 @@ export const shopRpc={
   shopSnapshot:()=>callRpc<RpcStatusBody>('rpc_shop_snapshot'),
   wave3PublicState:()=>callRpc<RpcStatusBody>('rpc_wave3_public_state'),
   shopEdit:(command:Edit,key:string,hash:string)=>callRpc<RpcStatusBody>('rpc_shop_edit',{p_command:command,p_idem_key:key,p_params_hash:hash}),
-  shopBuy:(id:string,rev:number,quote:string,key:string,hash:string)=>callRpc<RpcStatusBody>('rpc_shop_buy',{p_item_id:id,p_expected_rev:rev,p_quote:quote,p_idem_key:key,p_params_hash:hash}),
+  shopBuy:(id:string,rev:number,quote:string,key:string,hash:string,mode:'store'|'use'='use')=>callRpc<RpcStatusBody>('rpc_shop_buy_v2',{p_item_id:id,p_expected_rev:rev,p_quote:quote,p_mode:mode,p_idem_key:key,p_params_hash:hash}),
+  shopUse:(inventoryId:string,key:string,hash:string)=>callRpc<RpcStatusBody>('rpc_shop_use',{p_inventory_id:inventoryId,p_idem_key:key,p_params_hash:hash}),
   shopEquip:(aura:string|null,key:string,hash:string)=>callRpc<RpcStatusBody>('rpc_shop_equip',{p_aura:aura,p_idem_key:key,p_params_hash:hash}),
   buyPavilionItem: (params: {
     itemId: string;

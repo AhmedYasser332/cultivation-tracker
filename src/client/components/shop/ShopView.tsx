@@ -1,24 +1,36 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { unlockChapter } from '@/client/api/unlock-chapter';
 import { IconBook, IconPlus, IconUnlock } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { matchesArabicQuery } from '@/domain/i18n/ar';
 import { INNER_WORLD_LANDMARKS } from '@/domain/inner-world';
-import type { ItemQuote, Receipt, ShopCategoryId, ShopSnapshot } from '@/domain/shop/model';
+import type { InventoryItem, ItemQuote, Receipt, ShopCategoryId, ShopSnapshot, UseReceipt } from '@/domain/shop/model';
 import { realmGap } from '@/domain/shop/quote';
+import { ArchivedItemsDialog } from './ArchivedItemsDialog';
 import { AuraWardrobe } from './AuraWardrobe';
 import { CatalogFilters } from './CatalogFilters';
 import { EffectComposerDialog } from './EffectComposerDialog';
 import { PurchaseSheet } from './PurchaseSheet';
 import { ShopBalancesHeader } from './ShopBalancesHeader';
+import { ShopInventoryView } from './ShopInventoryView';
 import { ShopItemCard } from './ShopItemCard';
+import { ShopSubTabsBar } from './ShopSubTabsBar';
 import { formatShortDueAt } from './shop-labels';
 
 export function ShopView() {
-  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound, emitStageEvent } = useCultivation();
+  const {
+    data,
+    isOffline,
+    shopSubTab,
+    setShopSubTab,
+    refreshBootstrap,
+    pushToast,
+    playFeedbackSound,
+    emitStageEvent,
+  } = useCultivation();
 
   const [snapshot, setSnapshot] = useState<ShopSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,6 +40,7 @@ export function ShopView() {
   const [onlyEligible, setOnlyEligible] = useState(false);
 
   const [buyQuote, setBuyQuote] = useState<ItemQuote | null>(null);
+  const [archivedOpen, setArchivedOpen] = useState(false);
   const [editorState, setEditorState] = useState<{ open: boolean; quote: ItemQuote | null }>({
     open: false,
     quote: null,
@@ -35,10 +48,22 @@ export function ShopView() {
   const [busyLock, setBusyLock] = useState(false);
   const [chapterInput, setChapterInput] = useState('');
   const [unlockingChapter, setUnlockingChapter] = useState(false);
+  const suppressNextEffectRef = useRef(false);
+  const suppressResetTimerRef = useRef<number | null>(null);
+  const hasSnapshotRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (suppressResetTimerRef.current !== null) {
+        window.clearTimeout(suppressResetTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadCatalog = useCallback(async () => {
     try {
       const snap = await apiFetchJson<ShopSnapshot>('/api/shop/catalog');
+      hasSnapshotRef.current = true;
       setLoadError(null);
       setSnapshot(snap);
       return snap;
@@ -51,10 +76,15 @@ export function ShopView() {
   }, []);
 
   useEffect(() => {
+    if (hasSnapshotRef.current && suppressNextEffectRef.current) {
+      suppressNextEffectRef.current = false;
+      return;
+    }
     let active = true;
     apiFetchJson<ShopSnapshot>('/api/shop/catalog')
       .then((snap) => {
         if (!active) return;
+        hasSnapshotRef.current = true;
         setLoadError(null);
         setSnapshot(snap);
       })
@@ -95,7 +125,7 @@ export function ShopView() {
       if (q && !matchesArabicQuery(`${item.version.title} ${item.version.description} ${item.version.effect_spec.real_world_treat ?? ''}`, q)) {
         return false;
       }
-      if (onlyEligible && (!item.eligible || isOffline)) return false;
+      if (onlyEligible && ((!item.eligible && !item.storeEligible) || isOffline)) return false;
       return true;
     });
   }, [items, activeCategory, query, onlyEligible, isOffline]);
@@ -131,14 +161,25 @@ export function ShopView() {
       Boolean(debtStatus?.canBorrowNextChapter));
 
   async function refreshAll() {
+    suppressNextEffectRef.current = true;
+    if (suppressResetTimerRef.current !== null) {
+      window.clearTimeout(suppressResetTimerRef.current);
+    }
+    suppressResetTimerRef.current = window.setTimeout(() => {
+      suppressNextEffectRef.current = false;
+      suppressResetTimerRef.current = null;
+    }, 1500);
     await Promise.all([refreshBootstrap(true), loadCatalog()]);
   }
 
   async function handleBuySuccess(receipt: Receipt, quote: ItemQuote) {
     playFeedbackSound();
+    const stored = receipt.deliveryMode === 'inventory';
     emitStageEvent('pill', {
       titleAr: quote.version.title,
-      subtitleAr: quote.version.effect_spec.real_world_treat ?? 'تم تنفيذ أثر العنصر بنجاح',
+      subtitleAr: stored
+        ? 'تم الحفظ في المخزن — فعّله وقتما تشاء'
+        : quote.version.effect_spec.real_world_treat ?? 'تم تنفيذ أثر العنصر بنجاح',
       deltas: {
         qi: receipt.delta.qi,
         stones: receipt.delta.stones,
@@ -146,7 +187,26 @@ export function ShopView() {
         contribution: receipt.delta.contribution,
       },
     });
-    pushToast(`تم شراء «${quote.version.title}» بنجاح`, 'success');
+    pushToast(
+      stored ? `تم تخزين «${quote.version.title}» في المخزن` : `تم شراء وتفعيل «${quote.version.title}» بنجاح`,
+      'success'
+    );
+    await refreshAll();
+  }
+
+  async function handleUseSuccess(receipt: UseReceipt, item: InventoryItem) {
+    playFeedbackSound();
+    emitStageEvent('pill', {
+      titleAr: item.title,
+      subtitleAr: item.effectSpec.real_world_treat ?? 'تم تفعيل العنصر من المخزن بنجاح',
+      deltas: {
+        qi: receipt.delta.qi,
+        stones: 0,
+        essence: receipt.delta.essence,
+        contribution: receipt.delta.contribution,
+      },
+    });
+    pushToast(`تم تفعيل «${item.title}» بنجاح`, 'success');
     await refreshAll();
   }
 
@@ -255,6 +315,50 @@ export function ShopView() {
         debtStatus={debtStatus}
       />
 
+      {/* 1b. Shop Sub-Tabs: Catalog vs Personal Inventory (المخزن) + Archived Items */}
+      <ShopSubTabsBar
+        shopSubTab={shopSubTab}
+        onChangeSubTab={setShopSubTab}
+        inventoryCount={snapshot?.inventory.length ?? data.inventoryCount ?? 0}
+        activeEffectsCount={snapshot?.activeEffects.length ?? data.activeShopEffects?.length ?? 0}
+        archivedCount={snapshot?.archivedItems.length ?? 0}
+        onOpenArchived={() => setArchivedOpen(true)}
+      />
+
+      {shopSubTab === 'inventory' ? (
+        loading && !snapshot ? (
+          <div
+            className="rounded-2xl border p-8 text-center text-sm"
+            style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)', color: 'var(--ink-muted)' }}
+          >
+            جارٍ تحميل مقتنيات المخزن والتأثيرات المفعّلة…
+          </div>
+        ) : loadError && !snapshot ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5 text-sm"
+            style={{ background: 'var(--crimson-wash)', borderColor: 'var(--crimson-border)', color: 'var(--ink)' }}
+          >
+            <span>{loadError}</span>
+            <button type="button" onClick={() => void loadCatalog()} className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-bold">
+              إعادة المحاولة
+            </button>
+          </div>
+        ) : (
+          <ShopInventoryView
+            inventory={snapshot?.inventory ?? []}
+            activeEffects={snapshot?.activeEffects ?? data.activeShopEffects ?? []}
+            isOffline={isOffline}
+            onUseSuccess={handleUseSuccess}
+            onStaleRefresh={async () => {
+              await Promise.all([loadCatalog(), refreshBootstrap()]);
+            }}
+            onGoToCatalog={() => setShopSubTab('catalog')}
+            onError={(msg) => pushToast(msg, 'danger')}
+          />
+        )
+      ) : (
+      <>
       {/* 2. Wrapped 6 Category Pills + Search + Eligibility + Covenant Lock */}
       <CatalogFilters
         activeCategory={activeCategory}
@@ -452,6 +556,22 @@ export function ShopView() {
           onToast={pushToast}
         />
       ) : null}
+      </>
+      )}
+
+      {/* 5b. Archived Items Restore Dialog */}
+      <ArchivedItemsDialog
+        open={archivedOpen}
+        items={snapshot?.archivedItems ?? []}
+        pendingByTarget={pendingByTarget}
+        isOffline={isOffline}
+        onClose={() => setArchivedOpen(false)}
+        onChanged={async (msg) => {
+          pushToast(msg, 'success');
+          await refreshAll();
+        }}
+        onError={(msg) => pushToast(msg, 'danger')}
+      />
 
       {/* 6. Purchase Confirmation Sheet */}
       <PurchaseSheet

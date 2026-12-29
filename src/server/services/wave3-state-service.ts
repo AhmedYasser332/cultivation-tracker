@@ -1,13 +1,24 @@
 import {z} from 'zod'
-import {Aura} from '@/domain/shop/effects'
+import {Aura,normalizeWard} from '@/domain/shop/effects'
 import {dbRpc} from '../db/rpc'
+import {ActiveShopEffectSchema} from './shop-catalog-service'
 const n=z.int().nonnegative()
 const instant=z.iso.datetime({offset:true})
 const offer={starts_at:instant,ends_at:instant}
 const PublicState=z.strictObject({
  serverNow:instant,todayIso:z.iso.date(),availableContribution:n,equippedAura:Aura.nullable(),effectsRevision:n,shopRevision:n,
- sessionOffer:z.strictObject({...offer,ends_at:instant.nullable(),mult_milli:n,cap:n,charges:n,match_by:z.enum(['start_at','end_at'])}).nullable(),
- timedOffer:z.strictObject({...offer,bp:n,remainingQi:n}).nullable(),bottleneckBonusQi:n,bottleneckHeartReduction:n,
+ sessionOffer:z.strictObject({
+  ...offer,ends_at:instant.nullable(),itemId:z.string().optional(),title:z.string().optional(),
+  mult_milli:n,cap:n,charges:n,originalCharges:n.optional(),window:z.enum(['any','dawn']).optional(),
+  match_by:z.enum(['start_at','end_at'])
+ }).nullable(),
+ timedOffer:z.strictObject({
+  ...offer,itemId:z.string().optional(),title:z.string().optional(),
+  bp:n,cap:n.optional(),remainingQi:n
+ }).nullable(),
+ inventoryCount:n.default(0),
+ activeShopEffects:z.array(ActiveShopEffectSchema).default([]),
+ bottleneckBonusQi:n,bottleneckHeartReduction:n,
  baseMicroBreakGraceMinutes:n,graceMinutes:n,graceByDate:z.record(z.iso.date(),n),
  sealPendingHint:z.boolean(),sealWhisperDue:z.boolean(),heartStrainPoints:z.number(),
  densityBonusBp:n,effectiveScore:z.number(),effectiveBonusPct:z.number(),weeklyAcceleratorMinutes:n,incensePoints:n,
@@ -16,7 +27,7 @@ const PublicState=z.strictObject({
 })
 export async function getWave3State(){
  const res=await dbRpc.wave3PublicState()
- return PublicState.parse(res.body)
+ return PublicState.parse(normalizeWard(res.body,'out'))
 }
 
 type Revision={effectsRevision:number;graceByDate:ReadonlyMap<string,number>}

@@ -1,4 +1,4 @@
-import type {SessionOffer,TimedOffer} from '@/domain/shop/model'
+import type {ActiveShopEffect,SessionOffer,TimedOffer} from '@/domain/shop/model'
 import type {
   AccountStateRow,
   ActiveEffectsState,
@@ -280,6 +280,7 @@ export interface BootstrapSnapshot {
   effectiveScore?:number; effectiveBonusPct?:number;
   availableContribution?:number; equippedAura?:string|null; effectsRevision?:number; shopRevision?:number;
   bottleneckBonusQi?:number; bottleneckHeartReduction?:number; sessionOffer?:SessionOffer|null; timedOffer?:TimedOffer|null;
+  inventoryCount?:number; activeShopEffects?:ActiveShopEffect[];
   graceMinutes?:number; baseMicroBreakGraceMinutes?:number; graceByDate?:Record<string,number>;
   sealPendingHint?:boolean; sealWhisperDue?:boolean; heartStrainPoints?:number;
   densityBonusBp?:number; landmarkDiscountBp?:number; foundationDiscountBp?:number; weeklyAcceleratorMinutes?:number;

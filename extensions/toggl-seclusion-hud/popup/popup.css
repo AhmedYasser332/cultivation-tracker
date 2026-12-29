@@ -11,6 +11,7 @@ body {
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .brand { font-size: 14px; font-weight: 800; color: #3DD5A8; }
 .sub { font-size: 11px; color: #9BB0A8; }
+.ltr-num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .timer { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: #FFFFFF; }
 .banner {
   background: #332A12; border: 1px solid #C9A24D; border-radius: 10px;
@@ -32,6 +33,24 @@ body {
 }
 .prompt.urgent { background: #332A12; border-color: #D4AF37; color: #F7D77B; }
 .meta-row { display: flex; justify-content: space-between; font-size: 11px; color: #C2D0CB; }
+.buffs {
+  background: #132220; border: 1px solid #24453E; border-radius: 10px;
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+}
+.buffs-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #3DD5A8; }
+.buffs-list { display: flex; flex-direction: column; gap: 5px; }
+.buff-card {
+  background: #182C29; border: 1px solid #264840; border-radius: 8px;
+  padding: 6px 8px; display: flex; flex-direction: column; gap: 2px;
+}
+.buff-card.waiting { border-color: #8C6D23; background: #262011; }
+.buff-card.ready { border-color: #1C5B6E; background: #10252C; }
+.buff-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.buff-title { font-size: 11px; font-weight: 700; color: #F3F0E7; }
+.buff-badge { font-size: 10px; font-weight: 700; color: #3DD5A8; direction: ltr; unicode-bidi: isolate; }
+.buff-card.waiting .buff-badge { color: #F2CC67; }
+.buff-card.ready .buff-badge { color: #67E8F9; }
+.buff-detail { font-size: 10.5px; color: #B5C7C0; line-height: 1.35; }
 .prefs {
   border-top: 1px solid #22352F; padding-top: 10px;
   display: flex; flex-direction: column; gap: 8px;

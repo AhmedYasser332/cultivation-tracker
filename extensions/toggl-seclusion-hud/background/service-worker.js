@@ -38,42 +38,111 @@ function enqueueStateOp(fn) {
   return next;
 }
 
+let lastConfigFetchMs = 0;
+let refreshInFlight = null;
+
 async function refreshHudConfig() {
-  const { prefs } = await loadState();
-  const baseUrl = String(prefs.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
-  try {
-    const res = await fetch(`${baseUrl}/api/hud/config`, {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    });
-    if (res.status === 401 || res.status === 403) {
-      await chrome.storage.local.set({ authNeeded: true });
-      return { ok: false, authNeeded: true };
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    lastConfigFetchMs = Date.now();
+    const { prefs } = await loadState();
+    const baseUrl = String(prefs.serverUrl || DEFAULT_SERVER_URL).replace(/\/+$/, '');
+    try {
+      const res = await fetch(`${baseUrl}/api/hud/config`, {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (res.status === 401 || res.status === 403) {
+        await chrome.storage.local.set({ authNeeded: true });
+        return { ok: false, authNeeded: true };
+      }
+      if (!res.ok) return { ok: false, status: res.status };
+      const cfg = await res.json();
+      let updatedActiveTimer = null;
+      let effectsChanged = false;
+      await enqueueStateOp(async () => {
+        const cur = await loadState();
+        effectsChanged = cur.hudConfig?.effects_revision !== cfg.effects_revision;
+        updatedActiveTimer = cur.activeTimer;
+        // Race-free late backfill + early-consumption reconciliation when fresh config arrives
+        if (updatedActiveTimer && updatedActiveTimer.running) {
+          const blkStart = updatedActiveTimer.blockStartMs ?? updatedActiveTimer.effectiveStartMs;
+          const reconciled = reconcilePinnedOffers(
+            updatedActiveTimer.pinnedSessionOffer || null,
+            updatedActiveTimer.pinnedTimedOffer || null,
+            cfg,
+            blkStart,
+            Date.now()
+          );
+          if (
+            reconciled.pinnedSessionOffer !== (updatedActiveTimer.pinnedSessionOffer || null) ||
+            reconciled.pinnedTimedOffer !== (updatedActiveTimer.pinnedTimedOffer || null)
+          ) {
+            updatedActiveTimer = {
+              ...updatedActiveTimer,
+              pinnedSessionOffer: reconciled.pinnedSessionOffer,
+              pinnedTimedOffer: reconciled.pinnedTimedOffer,
+            };
+          }
+        }
+        await chrome.storage.local.set({
+          hudConfig: cfg,
+          authNeeded: false,
+          configSyncedAt: Date.now(),
+          ...(updatedActiveTimer !== cur.activeTimer ? { activeTimer: updatedActiveTimer } : {}),
+        });
+      });
+      broadcastConfigToTogglTabs(cfg, updatedActiveTimer);
+      if (effectsChanged) void updateBadgeAndNotifications();
+      return { ok: true, config: cfg, activeTimer: updatedActiveTimer };
+    } catch {
+      return { ok: false, offline: true };
+    } finally {
+      refreshInFlight = null;
     }
-    if (!res.ok) return { ok: false, status: res.status };
-    const cfg = await res.json();
-    const previous = (await chrome.storage.local.get('hudConfig')).hudConfig;
-    const effectsChanged = previous?.effects_revision !== cfg.effects_revision;
-    await chrome.storage.local.set({
-      hudConfig: cfg,
-      authNeeded: false,
-      configSyncedAt: Date.now(),
-    });
-    broadcastConfigToTogglTabs(cfg);
-    if (effectsChanged) void updateBadgeAndNotifications();
-    return { ok: true, config: cfg };
-  } catch {
-    return { ok: false, offline: true };
-  }
+  })();
+  return refreshInFlight;
 }
 
-async function broadcastConfigToTogglTabs(config) {
+function reconcileOnePinnedOffer(pin, live, blockStartMs, kind, nowMs) {
+  let next = pin || null;
+  if (next) {
+    const endMs = next.ends_at === null || next.ends_at === undefined ? null : Date.parse(next.ends_at);
+    const windowStillOpen = endMs === null || !Number.isFinite(endMs) || nowMs < endMs;
+    if (live && live.starts_at === next.starts_at && (live.ends_at ?? null) === (next.ends_at ?? null)) {
+      next = live;
+    } else if (windowStillOpen) {
+      // Offer disappeared before its window expired -> it was consumed/exhausted early; clear stale pin!
+      next = null;
+    }
+  }
+  if (!next && MATH.shouldPinOfferForSession(live, blockStartMs, kind)) {
+    next = live;
+  }
+  return next;
+}
+
+function reconcilePinnedOffers(pinnedSession, pinnedTimed, cfg, blockStartMs, nowMs) {
+  const safeCfg = cfg || {};
+  return {
+    pinnedSessionOffer: reconcileOnePinnedOffer(pinnedSession, safeCfg.session_offer || null, blockStartMs, 'session', nowMs),
+    pinnedTimedOffer: reconcileOnePinnedOffer(pinnedTimed, safeCfg.timed_offer || null, blockStartMs, 'timed', nowMs),
+  };
+}
+
+async function broadcastConfigToTogglTabs(config, activeTimerOverride) {
   try {
     const tabs = await chrome.tabs.query({ url: 'https://track.toggl.com/*' });
     for (const tab of tabs) {
       if (tab.id !== undefined) {
-        chrome.tabs.sendMessage(tab.id, { type: 'HUD_CONFIG_UPDATED', config }).catch(() => {});
+        chrome.tabs
+          .sendMessage(tab.id, {
+            type: 'HUD_CONFIG_UPDATED',
+            config,
+            ...(activeTimerOverride !== undefined ? { activeTimer: activeTimerOverride } : {}),
+          })
+          .catch(() => {});
       }
     }
   } catch {
@@ -124,6 +193,7 @@ async function updateBadgeAndNotifications() {
   }
 
   const elapsedSeconds = Math.max(0, Math.floor((nowMs - timer.effectiveStartMs) / 1000));
+  const resolvedOffers = MATH.resolveSessionBuffOffers(cfg, timer, true);
   const progress = MATH.computeHudProgress({
     elapsedSeconds,
     qiBrackets: cfg.qi_brackets,
@@ -133,7 +203,7 @@ async function updateBadgeAndNotifications() {
     daoHeartBonusPct: cfg.dao_heart_bonus_pct,
     innerWorldQiBonusPct: cfg.inner_world_qi_bonus_pct,
     innerWorldStoneBonusPct: cfg.inner_world_stones_bonus_pct ?? cfg.inner_world_stone_bonus_pct,
-    sessionOffer: cfg.session_offer, timedOffer: cfg.timed_offer,
+    sessionOffer: resolvedOffers.sessionOffer, timedOffer: resolvedOffers.timedOffer,
     startAtMs: timer?.blockStartMs ?? timer?.effectiveStartMs, endAtMs: nowMs,
     qiMultiplier: (cfg.meridian_elixir_charges || 0) > 0 && elapsedSeconds >= 900 ? 1.25 : 1.0,
     elixirQiCap: cfg.meridian_elixir_qi_cap,
@@ -196,7 +266,7 @@ async function updateBadgeAndNotifications() {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
-  chrome.alarms.create('config-refresh', { periodInMinutes: 5 });
+  chrome.alarms.create('config-refresh', { periodInMinutes: 2 });
   // Preserve any valid recent lastStopped across extension reloads; only prune stale entries (> 60m old)
   loadState()
     .then((state) => {
@@ -216,7 +286,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onStartup.addListener(() => {
   chrome.alarms.create('hud-tick', { periodInMinutes: 1 });
-  chrome.alarms.create('config-refresh', { periodInMinutes: 5 });
+  chrome.alarms.create('config-refresh', { periodInMinutes: 2 });
   void refreshHudConfig();
 });
 
@@ -252,15 +322,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return;
     }
 
+    if (msg.type === 'REFRESH_CONFIG_IF_STALE') {
+      const minIntervalMs = msg.forceFast ? 1500 : 3000;
+      if (Date.now() - lastConfigFetchMs < minIntervalMs) {
+        const state = await loadState();
+        sendResponse({ ok: true, skipped: true, config: state.hudConfig, activeTimer: state.activeTimer });
+        return;
+      }
+      const res = await refreshHudConfig();
+      sendResponse(res);
+      return;
+    }
+
     if (msg.type === 'RESET_STITCH') {
       await enqueueStateOp(async () => {
         const state = await loadState();
+        const cfg = state.hudConfig || {};
         const nowMs = Date.now();
+        const resetStartMs = state.activeTimer
+          ? nowMs - (state.activeTimer.rawElapsedSeconds || 0) * 1000
+          : nowMs;
         const nextTimer = state.activeTimer
           ? {
               ...state.activeTimer,
               carryoverSeconds: 0,
-              effectiveStartMs: nowMs - (state.activeTimer.rawElapsedSeconds || 0) * 1000,
+              effectiveStartMs: resetStartMs,
+              blockStartMs: resetStartMs,
+              pinnedSessionOffer: MATH.shouldPinOfferForSession(cfg.session_offer, resetStartMs, 'session')
+                ? cfg.session_offer
+                : null,
+              pinnedTimedOffer: MATH.shouldPinOfferForSession(cfg.timed_offer, resetStartMs, 'timed')
+                ? cfg.timed_offer
+                : null,
             }
           : null;
         await chrome.storage.local.set({ lastStopped: null, domClearedAtMs: nowMs, activeTimer: nextTimer });
@@ -381,6 +474,32 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
           const totalSeconds = rawElapsedSeconds + carryover;
           const effectiveStartMs = nowMs - totalSeconds * 1000;
+          const prevBlockStartMs =
+            state.activeTimer && state.activeTimer.running && state.activeTimer.sessionKey === sessionKey
+              ? (state.activeTimer.blockStartMs ?? null)
+              : null;
+          const stabilizedRawStartMs =
+            prevBlockStartMs !== null && Math.abs(incomingRawStartMs - prevBlockStartMs) <= 3_000
+              ? prevBlockStartMs
+              : incomingRawStartMs;
+          const blockStartMs = carryover
+            ? (effectiveStopped?.blockStartMs ?? effectiveStopped?.rawStartMs ?? state.activeTimer?.blockStartMs ?? effectiveStartMs)
+            : stabilizedRawStartMs;
+
+          const sameSessionIdentity =
+            Boolean(state.activeTimer && state.activeTimer.running) &&
+            state.activeTimer.sessionKey === sessionKey &&
+            Math.abs((state.activeTimer.blockStartMs ?? state.activeTimer.effectiveStartMs ?? 0) - blockStartMs) <= 10_000;
+
+          const basePinnedSession = sameSessionIdentity
+            ? (state.activeTimer.pinnedSessionOffer || null)
+            : (carryover > 0 ? (effectiveStopped?.pinnedSessionOffer || null) : null);
+          const basePinnedTimed = sameSessionIdentity
+            ? (state.activeTimer.pinnedTimedOffer || null)
+            : (carryover > 0 ? (effectiveStopped?.pinnedTimedOffer || null) : null);
+          const reconciledPins = reconcilePinnedOffers(basePinnedSession, basePinnedTimed, cfg, blockStartMs, nowMs);
+          const pinnedSessionOffer = reconciledPins.pinnedSessionOffer;
+          const pinnedTimedOffer = reconciledPins.pinnedTimedOffer;
 
           const nextTimer = {
             running: true,
@@ -389,7 +508,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             rawElapsedSeconds,
             carryoverSeconds: carryover,
             effectiveStartMs,
-            blockStartMs: carryover ? (effectiveStopped?.blockStartMs ?? effectiveStopped?.rawStartMs ?? state.activeTimer?.blockStartMs ?? effectiveStartMs) : incomingRawStartMs,
+            blockStartMs,
+            pinnedSessionOffer,
+            pinnedTimedOffer,
             projectName: msg.projectName || '',
             description: msg.description || '',
             sessionKey,
@@ -446,6 +567,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const nextStopped = {
             stoppedAtMs: effectiveStopMs,
             blockStartMs: state.activeTimer.blockStartMs,
+            pinnedSessionOffer: state.activeTimer.pinnedSessionOffer || null,
+            pinnedTimedOffer: state.activeTimer.pinnedTimedOffer || null,
             totalSeconds: finalTotal,
             carryoverSeconds: state.activeTimer.carryoverSeconds || (snapped ? Number(snapped.carryoverSeconds || 0) : 0),
             rawStartMs: state.activeTimer.rawStartMs || (snapped ? snapped.rawStartMs || null : null),
@@ -475,6 +598,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               : nowMs;
           const nextStopped = {
             stoppedAtMs: effectiveStopMs,
+            blockStartMs: typeof fallbackSnap.blockStartMs === 'number' ? fallbackSnap.blockStartMs : (typeof fallbackSnap.rawStartMs === 'number' ? fallbackSnap.rawStartMs : null),
+            pinnedSessionOffer: fallbackSnap.pinnedSessionOffer || null,
+            pinnedTimedOffer: fallbackSnap.pinnedTimedOffer || null,
             totalSeconds: Math.max(0, Math.floor(Number(fallbackSnap.totalSeconds))),
             carryoverSeconds: Math.max(0, Math.floor(Number(fallbackSnap.carryoverSeconds || 0))),
             rawStartMs: typeof fallbackSnap.rawStartMs === 'number' ? fallbackSnap.rawStartMs : null,

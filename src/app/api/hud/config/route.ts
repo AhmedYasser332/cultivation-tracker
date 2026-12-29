@@ -82,6 +82,7 @@ export async function GET(req: Request) {
     {
       today_iso: todayIso, server_now:wave.serverNow,
       session_offer:wave.sessionOffer,timed_offer:wave.timedOffer,effects_revision:wave.effectsRevision,
+      inventory_count:wave.inventoryCount,
       base_micro_break_grace_minutes:wave.baseMicroBreakGraceMinutes,
       grace_by_date:Object.fromEntries([-1,0,1].map(offset=>{
         const date=addDaysIso(todayIso,offset)

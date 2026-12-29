@@ -8,6 +8,8 @@ import {maskInnerBalance} from '@/server/services/ledger-service'
 import {POST as read} from '@/app/api/vault/read/route'
 import {POST as open} from '@/app/api/vault/open/route'
 import {POST as restore} from '@/app/api/vault/restore/route'
+import {POST as shopUse} from '@/app/api/shop/use/route'
+import {BackupV2Schema} from '@/domain/validation'
 import {dbRpc} from '@/server/db/rpc'
 import {getSupabaseAdmin} from '@/server/db/supabase'
 
@@ -167,5 +169,55 @@ describe('private transport',()=>{
     const res=await read(request('{"op":"snapshot"}'))
     expect(res.status).toBe(503)
     expect(await res.text()).not.toContain('sentinel')
+  })
+})
+
+describe('shop inventory route & backup v2 compatibility',()=>{
+  const shopReq=(body:string,headers:Record<string,string>={})=>new Request(origin,{
+    method:'POST',body,headers:{origin,'content-type':'application/json','idempotency-key':'shop-use-test-key-01',...headers}
+  })
+
+  it('rejects foreign origin, missing idempotency key, and invalid inventoryId UUID before RPC',async()=>{
+    const rpcSpy=vi.spyOn(dbRpc,'shopUse')
+    expect((await shopUse(shopReq('{}',{origin:'https://foreign.invalid'}))).status).toBe(403)
+    expect((await shopUse(new Request(origin,{method:'POST',body:'{}',headers:{origin,'content-type':'application/json'}}))).status).toBe(400)
+    expect((await shopUse(shopReq('{"inventoryId":"not-a-uuid"}'))).status).toBe(400)
+    expect((await shopUse(shopReq('{"inventoryId":"11111111-1111-4111-8111-111111111111","extra":1}'))).status).toBe(400)
+    expect(rpcSpy).not.toHaveBeenCalled()
+  })
+
+  it('validates both pre-0012 and post-0012 v2 backups with shop_inventory and /api/shop/use',()=>{
+    const baseV2={
+      format_version:2,factory_release:'wave3-r1',schema_version:1,exported_at:'2026-12-29T10:00:00Z',
+      account_state:{
+        cumulative_qi:100,stone_balance:50,credit_balance:0,current_realm_rank:1,
+        gate_initialized:true,settings_version:1,
+        world_essence:0,sect_contribution:0,sect_committed:0,shop_locked:false,
+        shop_lock_revision:1,shop_revision:2,effects_revision:2,
+        grace_passes_available:1,grace_pass_last_refill_week:null,grace_pass_weekly_bonus_week:null,
+      },
+      realm_definitions:Array.from({length:39},(_,i)=>({
+        rank:i+1,tier:'Mortal',name_en:`R${i+1}`,name_ar:`مرتبة ${i+1}`,
+        base_qi_threshold:i*100,lore_summary:'خلاصة',breakthrough_sign:'علامة'
+      })),
+      settings_versions:[{version_num:1,config_json:{}}],
+      pending_settings_changes:[],ledger_entries:[],voided_manual_entries:[],seclusion_blocks:[],
+      toggl_quarantine:[],toggl_raw_entries_cache:[],timestripe_goals_state:[],mohasba_sync_state:[],
+      custom_rewards:[],unlocked_chapters:[],audit_log:[],sect_mission_claims:[],breakthrough_chronicle:[],
+      tribulation_evaluations:[],pavilion_purchases:[],inner_world_state:null,inner_world_upgrades:[],
+      grace_day_activations:[],shop_items:[],shop_versions:[],shop_orders:[],shop_effects:[],
+      shop_unlocks:[],shop_pending:[],shop_qadaa:[],wave3_focus_proof:[],
+      idempotency_keys:[{
+        key:'shop-use-idem-1',request_params_hash:'abc',response_status:200,response_body:{ok:true},
+        created_at:'2026-12-29T10:00:00Z',expires_at:'infinity',route:'/api/shop/use'
+      }],
+      high_water:{settings_versions:1,ledger_entries:0,audit_log:0,breakthrough_chronicle:0,pavilion_purchases:0,inner_world_upgrades:0}
+    }
+    const pre0012=BackupV2Schema.safeParse(baseV2)
+    expect(pre0012.success).toBe(true)
+    if(pre0012.success) expect(pre0012.data.shop_inventory).toEqual([])
+
+    const post0012=BackupV2Schema.safeParse({...baseV2,shop_inventory:[{id:'inv-1'}]})
+    expect(post0012.success).toBe(true)
   })
 })

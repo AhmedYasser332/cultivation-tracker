@@ -4,6 +4,7 @@ import { IconArrowUp, IconChevronDown, IconTrash } from '@/client/components/ico
 import { family, packSize } from '@/domain/shop/effects';
 import type { GameEffect, ShopCurrency } from '@/domain/shop/model';
 import { portion, scaledEssence } from '@/domain/shop/quote';
+import { SmoothIntInput } from './SmoothIntInput';
 import {
   AURA_META,
   createDefaultEffect,
@@ -33,10 +34,8 @@ const inputStyle = {
   color: 'var(--ink)',
 };
 
-function clampInt(raw: string, lo: number, hi: number, fallback: number): number {
-  const n = Math.round(Number(raw));
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(lo, Math.min(hi, n));
+function EffectIntInput(props: { value: number; min: number; max: number; step?: number; onCommit: (next: number) => void }) {
+  return <SmoothIntInput {...props} className={inputCls} style={inputStyle} />;
 }
 
 export function EffectRowEditor({
@@ -146,24 +145,11 @@ export function EffectRowEditor({
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>
               المقدار ({effect.kind === 'arm_emergency_relief' ? '1–20' : effect.kind === 'grant_sect_contribution' ? '1–500' : '1–1000'})
             </span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={effect.kind === 'arm_emergency_relief' ? 20 : effect.kind === 'grant_sect_contribution' ? 500 : 1000}
               value={effect.amount}
-              onChange={(e) =>
-                onChange({
-                  ...effect,
-                  amount: clampInt(
-                    e.target.value,
-                    1,
-                    effect.kind === 'arm_emergency_relief' ? 20 : effect.kind === 'grant_sect_contribution' ? 500 : 1000,
-                    effect.amount
-                  ),
-                } as GameEffect)
-              }
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(amount) => onChange({ ...effect, amount } as GameEffect)}
             />
           </label>
         ) : null}
@@ -171,14 +157,11 @@ export function EffectRowEditor({
         {'base' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>أساس الجوهر (1–500)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={500}
               value={effect.base}
-              onChange={(e) => onChange({ ...effect, base: clampInt(e.target.value, 1, 500, effect.base) })}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(base) => onChange({ ...effect, base })}
             />
           </label>
         ) : null}
@@ -186,8 +169,7 @@ export function EffectRowEditor({
         {'bp' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>النسبة (نقطة أساس bp، 100 = 1%)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={effect.kind === 'arm_timed_qi_boost' ? 100 : 1}
               max={
                 effect.kind === 'arm_timed_qi_boost' ||
@@ -202,22 +184,7 @@ export function EffectRowEditor({
               }
               step={50}
               value={effect.bp}
-              onChange={(e) => {
-                const max =
-                  effect.kind === 'arm_timed_qi_boost' ||
-                  effect.kind === 'arm_tribulation_ward' ||
-                  effect.kind === 'arm_foundation_discount'
-                    ? 5000
-                    : effect.kind === 'arm_landmark_discount'
-                      ? 3500
-                      : effect.kind === 'grant_qi_realm_gap_pct'
-                        ? 2500
-                        : 1500;
-                const min = effect.kind === 'arm_timed_qi_boost' ? 100 : 1;
-                onChange({ ...effect, bp: clampInt(e.target.value, min, max, effect.bp) } as GameEffect);
-              }}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(bp) => onChange({ ...effect, bp } as GameEffect)}
             />
           </label>
         ) : null}
@@ -225,15 +192,12 @@ export function EffectRowEditor({
         {'mult_milli' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>المضاعف بالألف (1100–2000)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1100}
               max={2000}
               step={50}
               value={effect.mult_milli}
-              onChange={(e) => onChange({ ...effect, mult_milli: clampInt(e.target.value, 1100, 2000, effect.mult_milli) })}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(mult_milli) => onChange({ ...effect, mult_milli })}
             />
           </label>
         ) : null}
@@ -241,14 +205,11 @@ export function EffectRowEditor({
         {'charges' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>عدد الشحنات (1–3)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={3}
               value={effect.charges}
-              onChange={(e) => onChange({ ...effect, charges: clampInt(e.target.value, 1, 3, effect.charges) })}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(charges) => onChange({ ...effect, charges })}
             />
           </label>
         ) : null}
@@ -271,14 +232,11 @@ export function EffectRowEditor({
         {'hours' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>المدة بالساعات (1–24)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={24}
               value={effect.hours}
-              onChange={(e) => onChange({ ...effect, hours: clampInt(e.target.value, 1, 24, effect.hours) })}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(hours) => onChange({ ...effect, hours })}
             />
           </label>
         ) : null}
@@ -286,15 +244,12 @@ export function EffectRowEditor({
         {'cap_bp' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>سقف الفجوة (bp، 1–2500)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={2500}
               step={50}
               value={effect.cap_bp}
-              onChange={(e) => onChange({ ...effect, cap_bp: clampInt(e.target.value, 1, 2500, effect.cap_bp) } as GameEffect)}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(cap_bp) => onChange({ ...effect, cap_bp } as GameEffect)}
             />
           </label>
         ) : null}
@@ -302,14 +257,11 @@ export function EffectRowEditor({
         {'floor' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>الحد الأدنى (0–100 Qi)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={0}
               max={100}
               value={effect.floor}
-              onChange={(e) => onChange({ ...effect, floor: clampInt(e.target.value, 0, 100, effect.floor) } as GameEffect)}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(floor) => onChange({ ...effect, floor } as GameEffect)}
             />
           </label>
         ) : null}
@@ -317,14 +269,11 @@ export function EffectRowEditor({
         {'heart' in effect ? (
           <label className="text-[11px]">
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>خفض شرط القلب (0–10)</span>
-            <input
-              type="number"
+            <EffectIntInput
               min={0}
               max={10}
               value={effect.heart}
-              onChange={(e) => onChange({ ...effect, heart: clampInt(e.target.value, 0, 10, effect.heart) })}
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(heart) => onChange({ ...effect, heart })}
             />
           </label>
         ) : null}
@@ -334,19 +283,11 @@ export function EffectRowEditor({
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>
               النقاط ({effect.kind === 'heal_heart_strain' ? '1–25' : '1–20'})
             </span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={effect.kind === 'heal_heart_strain' ? 25 : 20}
               value={effect.points}
-              onChange={(e) =>
-                onChange({
-                  ...effect,
-                  points: clampInt(e.target.value, 1, effect.kind === 'heal_heart_strain' ? 25 : 20, effect.points),
-                } as GameEffect)
-              }
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(points) => onChange({ ...effect, points } as GameEffect)}
             />
           </label>
         ) : null}
@@ -368,19 +309,11 @@ export function EffectRowEditor({
             <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>
               الدقائق ({effect.kind === 'extend_micro_break_today' ? '1–30' : '1–60'})
             </span>
-            <input
-              type="number"
+            <EffectIntInput
               min={1}
               max={effect.kind === 'extend_micro_break_today' ? 30 : 60}
               value={effect.minutes}
-              onChange={(e) =>
-                onChange({
-                  ...effect,
-                  minutes: clampInt(e.target.value, 1, effect.kind === 'extend_micro_break_today' ? 30 : 60, effect.minutes),
-                } as GameEffect)
-              }
-              className={inputCls}
-              style={inputStyle}
+              onCommit={(minutes) => onChange({ ...effect, minutes } as GameEffect)}
             />
           </label>
         ) : null}

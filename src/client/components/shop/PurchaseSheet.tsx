@@ -5,7 +5,7 @@ import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconAlert, IconSparkles } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { formatNumber } from '@/domain/i18n/ar';
-import type { ItemQuote, Receipt } from '@/domain/shop/model';
+import type { DeliveryMode, ItemQuote, Receipt } from '@/domain/shop/model';
 import { CURRENCY_META, describeEffectAr, formatPct, translateShopReason } from './shop-labels';
 
 interface Props {
@@ -21,19 +21,29 @@ interface Props {
   onStaleRefresh: (itemId: string) => Promise<void>;
 }
 
-export function PurchaseSheet({
+export function PurchaseSheet(props: Props) {
+  if (!props.quote) return null;
+  return <PurchaseSheetBody key={props.quote.itemId} {...props} quote={props.quote} />;
+}
+
+function PurchaseSheetBody({
   quote,
   currentBalances,
   isOffline,
   onClose,
   onSuccess,
   onStaleRefresh,
-}: Props) {
+}: Omit<Props, 'quote'> & { quote: ItemQuote }) {
+  const [mode, setMode] = useState<DeliveryMode>(() =>
+    quote.storable && (quote.storeEligible || !quote.eligible) ? 'store' : 'use'
+  );
   const [submitting, setSubmitting] = useState(false);
   const [staleNotice, setStaleNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  if (!quote) return null;
+  const effectiveMode: DeliveryMode = quote.storable ? mode : 'use';
+  const modeEligible = effectiveMode === 'store' ? quote.storeEligible : quote.eligible;
+  const modeReasons = effectiveMode === 'store' ? quote.storeEligibilityCodes : quote.eligibilityCodes;
 
   const currency = CURRENCY_META[quote.version.currency];
   const beforeBalance =
@@ -45,7 +55,7 @@ export function PurchaseSheet({
   const afterBalance = beforeBalance - quote.price;
 
   async function handleConfirm() {
-    if (!quote || submitting || isOffline || !quote.eligible) return;
+    if (!quote || submitting || isOffline || !modeEligible) return;
     setSubmitting(true);
     setErrorMsg(null);
     setStaleNotice(null);
@@ -56,8 +66,9 @@ export function PurchaseSheet({
           itemId: quote.itemId,
           expectedRev: quote.rev,
           quote: quote.fingerprint,
+          mode: effectiveMode,
         },
-        idempotencyIntent: `shop_buy:${quote.itemId}:${quote.rev}:${quote.fingerprint}`,
+        idempotencyIntent: `shop_buy:${quote.itemId}:${quote.rev}:${effectiveMode}:${quote.fingerprint}`,
       });
       await onSuccess(receipt, quote);
       onClose();
@@ -132,6 +143,59 @@ export function PurchaseSheet({
           </p>
         ) : null}
 
+        {/* Delivery Mode Selector for storable items */}
+        {quote.storable ? (
+          <div className="space-y-1.5">
+            <div className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
+              طريقة الاستلام
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="طريقة استلام العنصر">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={effectiveMode === 'store'}
+                onClick={() => setMode('store')}
+                className="tap-target rounded-xl border p-3 text-start text-xs transition-colors"
+                style={{
+                  background: effectiveMode === 'store' ? 'var(--jade-wash)' : 'var(--surface)',
+                  borderColor: effectiveMode === 'store' ? 'var(--jade-border)' : 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <div className="font-bold" style={{ color: effectiveMode === 'store' ? 'var(--jade)' : 'var(--ink)' }}>
+                  تخزين في المخزن (موصى به)
+                </div>
+                <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                  يُحفظ في مخزنك وتفعّله وقتما تشاء
+                </div>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={effectiveMode === 'use'}
+                onClick={() => setMode('use')}
+                className="tap-target rounded-xl border p-3 text-start text-xs transition-colors"
+                style={{
+                  background: effectiveMode === 'use' ? 'var(--gold-wash)' : 'var(--surface)',
+                  borderColor: effectiveMode === 'use' ? 'var(--gold-border)' : 'var(--hairline-strong)',
+                  color: 'var(--ink)',
+                  opacity: quote.eligible ? 1 : 0.7,
+                }}
+              >
+                <div className="font-bold" style={{ color: effectiveMode === 'use' ? 'var(--gold)' : 'var(--ink)' }}>
+                  شراء وتفعيل فوري الآن
+                </div>
+                <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                  {quote.eligible
+                    ? 'يُطبّق الأثر مباشرة فور الشراء'
+                    : translateShopReason(quote.eligibilityCodes[0] ?? 'غير متاح فورياً')}
+                </div>
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {/* Balance Before -> After */}
         <div
           className="grid grid-cols-3 gap-2 rounded-2xl border p-3 text-center text-xs"
@@ -163,7 +227,7 @@ export function PurchaseSheet({
         {/* Resolved Effects */}
         <div className="space-y-1.5">
           <div className="text-xs font-bold" style={{ color: 'var(--ink-muted)' }}>
-            التأثيرات التي ستُطبّق فعلياً
+            {effectiveMode === 'store' ? 'التأثيرات عند تفعيل العنصر من المخزن' : 'التأثيرات التي ستُطبّق فعلياً الآن'}
           </div>
           <ul className="m-0 list-none space-y-1.5 p-0 text-xs">
             {quote.resolved.map((eff, idx) => (
@@ -210,7 +274,7 @@ export function PurchaseSheet({
           </div>
         ) : null}
 
-        {!quote.eligible && quote.eligibilityCodes.length > 0 ? (
+        {!modeEligible && modeReasons.length > 0 ? (
           <div
             className="rounded-xl border px-3 py-2 text-xs font-semibold"
             style={{
@@ -219,7 +283,7 @@ export function PurchaseSheet({
               color: 'var(--crimson-text)',
             }}
           >
-            {translateShopReason(quote.eligibilityCodes[0]!)}
+            {translateShopReason(modeReasons[0]!)}
           </div>
         ) : null}
 
@@ -234,12 +298,16 @@ export function PurchaseSheet({
           </button>
           <button
             type="button"
-            disabled={submitting || isOffline || !quote.eligible}
+            disabled={submitting || isOffline || !modeEligible}
             onClick={() => void handleConfirm()}
             className="tap-target rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-45"
             style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
           >
-            {submitting ? 'جارٍ التنفيذ...' : 'تأكيد الشراء الآن'}
+            {submitting
+              ? 'جارٍ التنفيذ...'
+              : effectiveMode === 'store'
+                ? 'شراء وتخزين في المخزن'
+                : 'تأكيد الشراء والتفعيل الآن'}
           </button>
         </div>
       </div>

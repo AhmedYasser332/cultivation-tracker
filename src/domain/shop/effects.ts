@@ -81,7 +81,7 @@ const target={itemId:ItemId,expectedRev}
 export const Edit=z.discriminatedUnion('op',[
  z.strictObject({op:z.literal('create'),value:versionFor('custom')}),
  z.strictObject({op:z.literal('edit'),...target,value:ItemVersion,gateChange:z.strictObject({expectedSettingsVersion:expectedRev,cost:int(1,10000)}).optional()}),
- z.strictObject({op:z.enum(['reset','archive']),...target}),
+ z.strictObject({op:z.enum(['reset','archive','restore']),...target}),
  z.strictObject({op:z.literal('cancel'),itemId:ItemId,expectedRev:cancelRev}),
  z.strictObject({op:z.literal('lock'),enabled:z.boolean(),expectedRev})
 ]).refine(c=>c.op!=='edit'||(validVersion(c.itemId,c.value)&&(!c.gateChange||c.gateChange.cost<=packSize(c.itemId)*1000)))

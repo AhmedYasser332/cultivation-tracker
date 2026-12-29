@@ -1,6 +1,7 @@
 'use client';
 
 import { IconAlert, IconWifiOff } from '../icons';
+import { ActiveBuffsBar } from './ActiveBuffsBar';
 import { TodayDisciplineStrip } from './TodayDisciplineStrip';
 import { TodaySessions } from './TodaySessions';
 import { QuickNovelGate } from './QuickNovelGate';
@@ -186,6 +187,7 @@ export function SanctumView() {
       ) : null}
 
       <TodayDisciplineStrip />
+      <ActiveBuffsBar />
 
       <section aria-label="ملخص اليوم" className="grid grid-cols-2 rounded-2xl border border-(--hairline) bg-(--surface-lift) sm:grid-cols-4">
         {[

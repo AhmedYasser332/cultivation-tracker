@@ -1,5 +1,5 @@
 import { formatNumber } from '@/domain/i18n/ar';
-import type { GameEffect, ShopCurrency } from '@/domain/shop/model';
+import type { ActiveShopEffect, GameEffect, ShopCurrency } from '@/domain/shop/model';
 
 export const CURRENCY_META: Record<
   ShopCurrency,
@@ -66,6 +66,12 @@ export const REASON_LABELS_AR: Record<string, string> = {
   ALREADY_HELD: 'لديك أثر نشط من نفس العائلة لم يُستهلك بعد',
   ALREADY_OWNED: 'تم اقتناء هذا العنصر الدائم مسبقاً',
   WEEKLY_QI_LIMIT: 'تجاوز السقف الأسبوعي الآمن لتشي المتجر',
+  NOT_STORABLE: 'هذا العنصر يُطبّق مباشرة ولا يُخزّن في المخزن',
+  INVENTORY_STACK_FULL: 'بلغت الحد الأقصى لتخزين هذا العنصر في المخزن (10 نسخ)',
+  INVENTORY_FULL: 'المخزن ممتلئ حالياً (الحد الأقصى 100 عنصر)',
+  ALREADY_USED: 'تم استخدام هذا العنصر من المخزن مسبقاً',
+  INVENTORY_NOT_FOUND: 'لم يُعثر على هذا العنصر في المخزن — أعد التحديث',
+  INVALID_MODE: 'وضع التسليم غير صالح',
 };
 
 export function translateShopReason(code: string): string {
@@ -220,4 +226,69 @@ export function formatShortDueAt(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+export function formatRemainingCountdownAr(endsAtIso: string | null, nowMs: number): string | null {
+  if (!endsAtIso) return null;
+  const endMs = Date.parse(endsAtIso);
+  if (!Number.isFinite(endMs)) return null;
+  const sec = Math.max(0, Math.floor((endMs - nowMs) / 1000));
+  if (sec <= 0) return 'انتهى';
+  const hrs = Math.floor(sec / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
+  if (hrs >= 24) {
+    const days = Math.floor(hrs / 24);
+    const remH = hrs % 24;
+    return remH > 0 ? `${days} يوم و ${remH}س` : `${days} يوم`;
+  }
+  if (hrs > 0) return `${hrs}س ${mins}د`;
+  if (mins > 0) return `${mins} دقيقة`;
+  return `${sec} ثانية`;
+}
+
+export function describeActiveShopEffectAr(eff: ActiveShopEffect): string {
+  const spec = eff.spec ?? {};
+  const cap = typeof spec.cap === 'number' ? spec.cap : Number(spec.cap ?? 0);
+  switch (eff.kind) {
+    case 'arm_session_qi_multiplier': {
+      const x = (Number(spec.mult_milli ?? 1250) / 1000).toFixed(2);
+      const win = spec.window === 'dawn' ? ` (الفجر ${ltr('04:00–08:00')})` : '';
+      return `مضاعف ${ltr(`×${x}`)} للخلوة${win}${cap > 0 ? ` · سقف ${ltr(`+${formatNumber(cap)} Qi`)}` : ''}`;
+    }
+    case 'arm_timed_qi_boost': {
+      const bp = Number(spec.bp ?? 0);
+      const rem = eff.remainingQi ?? cap;
+      return `${ltr(`+${formatPct(bp)}`)} تشي للخلوات · متبقٍ ${ltr(`${formatNumber(Math.max(0, rem))} Qi`)}${cap > 0 ? ` من ${ltr(formatNumber(cap))}` : ''}`;
+    }
+    case 'extend_micro_break_today':
+      return `سماح الاستراحة اليوم ممتد إلى ${ltr(`${Number(spec.minutes ?? 15)}`)} دقيقة`;
+    case 'boost_dao_heart_today':
+      return `${ltr(`+${Number(spec.points ?? 0)}`)} لقلب الداو اليوم${spec.clear ? ' مع محو الشائبة' : ''}`;
+    case 'grant_tribulation_leave':
+      return 'إعفاء كامل من محنة التقصير اليوم';
+    case 'arm_tribulation_ward':
+      return `درع يخفض أول محنة قادمة بنسبة ${ltr(formatPct(Number(spec.bp ?? 5000)))}`;
+    case 'arm_bottleneck_discount':
+      return `${cap > 0 ? `${ltr(`+${formatNumber(cap)} Qi`)} للاختراق` : 'دعم الاختراق'} وخفض شرط القلب بـ ${ltr(String(Number(spec.heart ?? 0)))}`;
+    case 'arm_debt_surcharge_waiver':
+      return 'إعفاء زيادة الاستدانة للفصل المقترض القادم';
+    case 'arm_emergency_relief':
+      return `سداد حتى ${ltr(String(Number(spec.amount ?? 20)))} حجر بعد جلسة ثقيلة (${ltr('60')} دقيقة فأكثر)`;
+    case 'arm_foundation_discount':
+      return `خصم ${ltr(formatPct(Number(spec.bp ?? 0)))} على إعادة صقل الأساس القادمة`;
+    case 'arm_landmark_discount':
+      return `خصم ${ltr(formatPct(Number(spec.bp ?? 0)))} على ترقية المعلم القادمة`;
+    case 'arm_sect_double_contribution':
+      return `مضاعفة المساهمة الأساسية لمهمة الطائفة القادمة ${ltr('×2')}`;
+    case 'grant_extra_daily_mission':
+      return 'مهمة الطائفة الإضافية (45د) متاحة اليوم';
+    case 'accelerate_weekly':
+      return `تخفيض هدف الساعات الأسبوعية بـ ${ltr(String(Number(spec.minutes ?? 60)))} دقيقة`;
+    case 'arm_qadaa':
+      return `${ltr(`+${formatPct(Number(spec.bp ?? 0))}`)} تشي لأول قضاء محاسبة${cap > 0 ? ` · سقف ${ltr(`+${formatNumber(cap)} Qi`)}` : ''}`;
+    case 'boost_density_today':
+      return `${ltr(`+${formatPct(Number(spec.bp ?? 0))}`)} لكثافة كائنات العالم الداخلي اليوم`;
+    default:
+      return eff.title;
+  }
 }

@@ -83,6 +83,7 @@ function EffectComposerDialogBody({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [coupledError, setCoupledError] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
   const initialSerialized = useMemo(
@@ -264,7 +265,7 @@ function EffectComposerDialogBody({
       });
       const msg =
         op === 'archive'
-          ? 'تمت أرشفة المكافأة المخصصة'
+          ? 'تم حذف العنصر من المتجر (يمكنك استعادته لاحقاً من العناصر المحذوفة)'
           : op === 'cancel'
             ? 'تم إلغاء التعديل المعلّق لهذا العنصر'
             : res.state === 'pending' && res.dueAt
@@ -522,21 +523,43 @@ function EffectComposerDialogBody({
                 <span>استعادة الافتراضي</span>
               </button>
             ) : null}
-            {quote && isCustom ? (
-              <button
-                type="button"
-                disabled={busy !== null || isOffline}
-                onClick={() => void submitSimpleOp('archive')}
-                className="tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-45"
-                style={{
-                  background: 'var(--crimson-wash)',
-                  borderColor: 'var(--crimson-border)',
-                  color: 'var(--crimson-text)',
-                }}
-              >
-                <IconTrash size={14} />
-                <span>أرشفة</span>
-              </button>
+            {quote && !isPack ? (
+              confirmArchive ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busy !== null || isOffline}
+                    onClick={() => void submitSimpleOp('archive')}
+                    className="tap-target rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-45"
+                    style={{ background: 'var(--crimson-text)', color: '#fff' }}
+                  >
+                    {busy === 'archive' ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => setConfirmArchive(false)}
+                    className="ct-surface-btn tap-target rounded-xl border px-2.5 py-2 text-xs font-semibold"
+                  >
+                    تراجع
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy !== null || isOffline}
+                  onClick={() => setConfirmArchive(true)}
+                  className="tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-45"
+                  style={{
+                    background: 'var(--crimson-wash)',
+                    borderColor: 'var(--crimson-border)',
+                    color: 'var(--crimson-text)',
+                  }}
+                >
+                  <IconTrash size={14} />
+                  <span>حذف من المتجر</span>
+                </button>
+              )
             ) : null}
           </div>
 
