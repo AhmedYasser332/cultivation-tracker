@@ -494,50 +494,63 @@ export interface CultivatorCensusRow {
   isApex: boolean;
 }
 
+function distributeDomainPyramid(beings: number, maxRank: number, cultRate: number): Map<number, number> {
+  const out = new Map<number, number>();
+  if (!Number.isFinite(beings) || beings <= 0 || maxRank < 1) return out;
+  const totalCult = Math.floor(beings * cultRate);
+  if (totalCult < 1) return out;
+  if (maxRank === 1) {
+    out.set(1, totalCult);
+    return out;
+  }
+
+  const minRatio = maxRank <= 5 ? 5.5 : maxRank <= 10 ? 11.5 : 14.0;
+  const logPop = Math.log10(Math.max(10, totalCult));
+  const targetApex = Math.max(1, Math.round(Math.pow(Math.max(1, logPop - 2), 1.35) * 0.35));
+  const eliteRatio = totalCult > targetApex ? Math.pow(totalCult / targetApex, 1 / (maxRank - 1)) : minRatio;
+  const ratio = Math.max(minRatio, eliteRatio);
+  const geomDenom = 1 - Math.pow(ratio, -maxRank);
+  const baseCount = (totalCult * (1 - 1 / ratio)) / (geomDenom > 0 ? geomDenom : 1);
+
+  for (let r = 1; r <= maxRank; r += 1) {
+    const count = Math.floor(baseCount * Math.pow(ratio, -(r - 1)));
+    if (count >= 1) out.set(r, count);
+  }
+  return out;
+}
+
 export function computeCultivatorCensus(params: {
   rank: number;
   primaryBeings: number;
   cellsBeings: number;
   spiritVeinLevel: number;
 }): CultivatorCensusRow[] {
-  const maxHostedRank = params.rank <= 2 ? 0 : Math.min(params.rank - 1, 38);
+  // Law-pressure ceiling: hosted worlds cannot nurture cultivators within 3 realms of the host
+  const maxHostedRank = params.rank < 7 ? 0 : Math.min(params.rank - 3, 36);
   const totalBeings = params.primaryBeings + params.cellsBeings;
   if (maxHostedRank < 1 || totalBeings <= 0) return [];
 
-  const cultRate = Math.min(0.28, 0.12 + params.spiritVeinLevel * 0.015 + params.rank * 0.002);
-  const totalCultPrimary = params.primaryBeings * cultRate;
-  const totalCultCells = params.cellsBeings * cultRate;
-  const decay = maxHostedRank <= 6 ? 3.2 : maxHostedRank <= 15 ? 4.4 : 5.8;
-
-  let weightSum = 0;
-  const weights: Array<{ r: number; w: number }> = [];
-  for (let r = 1; r <= maxHostedRank; r += 1) {
-    const w = Math.pow(decay, maxHostedRank - r);
-    weights.push({ r, w });
-    weightSum += w;
-  }
+  // Realistic awakening rate: 0.2%..1.5% of sentient beings step onto the cultivation path
+  const cultRate = Math.min(0.015, 0.002 + params.spiritVeinLevel * 0.0015 + params.rank * 0.00015);
+  const cellsMaxRank = params.rank >= 22 ? maxHostedRank : Math.max(1, maxHostedRank - 2);
+  const primaryDist = distributeDomainPyramid(params.primaryBeings, maxHostedRank, cultRate);
+  const cellsDist = distributeDomainPyramid(params.cellsBeings, cellsMaxRank, cultRate);
 
   const rows: CultivatorCensusRow[] = [];
-  for (let i = weights.length - 1; i >= 0; i -= 1) {
-    const item = weights[i]!;
-    const share = item.w / weightSum;
-    const pCount = Math.floor(totalCultPrimary * share);
-    const cCount = Math.floor(totalCultCells * share);
-    const finalPrimary =
-      i === weights.length - 1 && pCount + cCount < 1 && params.primaryBeings > 1000
-        ? Math.max(1, Math.min(3, params.rank - 5))
-        : pCount;
-    const finalSum = finalPrimary + cCount;
-    if (finalSum <= 0) continue;
-    const realm = CANONICAL_REALMS[item.r - 1]!;
+  for (let r = maxHostedRank; r >= 1; r -= 1) {
+    const primaryCount = primaryDist.get(r) ?? 0;
+    const cellsCount = cellsDist.get(r) ?? 0;
+    const totalCount = primaryCount + cellsCount;
+    if (totalCount <= 0) continue;
+    const realm = CANONICAL_REALMS[r - 1]!;
     rows.push({
-      rank: item.r,
+      rank: r,
       nameAr: realm.name_ar,
       tier: realm.tier,
-      primaryCount: finalPrimary,
-      cellsCount: cCount,
-      totalCount: finalSum,
-      isApex: i === weights.length - 1,
+      primaryCount,
+      cellsCount,
+      totalCount,
+      isApex: rows.length === 0,
     });
   }
   return rows;

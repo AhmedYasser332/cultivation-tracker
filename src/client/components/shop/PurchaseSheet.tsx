@@ -119,6 +119,19 @@ export function PurchaseSheet({
           </div>
         ) : null}
 
+        {quote.version.description ? (
+          <p
+            className="m-0 rounded-xl border px-3 py-2.5 text-xs leading-relaxed"
+            style={{
+              background: 'var(--surface)',
+              borderColor: 'var(--hairline)',
+              color: 'var(--ink-soft)',
+            }}
+          >
+            {quote.version.description}
+          </p>
+        ) : null}
+
         {/* Balance Before -> After */}
         <div
           className="grid grid-cols-3 gap-2 rounded-2xl border p-3 text-center text-xs"

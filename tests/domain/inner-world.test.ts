@@ -90,8 +90,8 @@ describe('Wave 2 Inner World Cosmology, Passives, and Foundation Gates', () => {
     expect(r14Upgraded.livingQiPct).toBeGreaterThan(r14Base.livingQiPct);
   });
 
-  it('never generates hosted cultivators at or above the player rank', () => {
-    for (const rank of [1, 5, 7, 14, 23, 33, 39]) {
+  it('enforces a realistic 3-rank law-pressure ceiling, rare apex, and bounded cultivator ratio', () => {
+    for (const rank of [1, 5, 6, 7, 10, 11, 14, 23, 33, 39]) {
       const dom = computeInnerWorldDomains({
         rank,
         daoHeartScore: 85,
@@ -104,9 +104,22 @@ describe('Wave 2 Inner World Cosmology, Passives, and Foundation Gates', () => {
         cellsBeings: dom.cells.beings,
         spiritVeinLevel: 2,
       });
+      if (rank < 7) {
+        expect(census).toHaveLength(0);
+        continue;
+      }
+      expect(census.length).toBeGreaterThan(0);
+      const totalCult = census.reduce((sum, r) => sum + r.totalCount, 0);
+      expect(totalCult).toBeLessThanOrEqual(dom.total.beings * 0.02);
       for (const row of census) {
-        expect(row.rank).toBeLessThan(rank);
+        expect(row.rank).toBeLessThanOrEqual(rank - 3);
         expect(row.totalCount).toBeGreaterThan(0);
+        expect(Number.isFinite(row.totalCount)).toBe(true);
+      }
+      if (rank === 11) {
+        const apex = census[0]!;
+        expect(apex.rank).toBeLessThanOrEqual(8);
+        expect(apex.totalCount).toBeLessThanOrEqual(20);
       }
     }
   });

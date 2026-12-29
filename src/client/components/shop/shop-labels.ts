@@ -199,7 +199,7 @@ export function describeEffectAr(effect: GameEffect, resolvedAmount?: number): s
     case 'grant_chapter_credits':
       return `${ltr(`+${effect.count}`)} رصيد فصل للرواية`;
     case 'arm_emergency_relief':
-      return `سداد حتى ${ltr(String(effect.amount))} حجر من الدين بعد جلسة ثقيلة ${ltr('≥ 60')}د`;
+      return `سداد حتى ${ltr(String(effect.amount))} حجر من الدين بعد جلسة ثقيلة (${ltr('60')} دقيقة فأكثر)`;
     case 'arm_qadaa':
       return `${ltr(`+${formatPct(effect.bp)}`)} تشي لأول قضاء محاسبة خلال ${ltr('24')}س · ${amt ? `سقف ${ltr(`+${formatNumber(amt)} Qi`)}` : `سقف ${ltr(formatPct(effect.cap_bp))}`}`;
     case 'boost_density_today':

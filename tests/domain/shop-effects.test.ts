@@ -23,6 +23,9 @@ describe('Wave 3 Grand Pavilion — Effect Composer & Numerical Contracts', () =
       expect(validVersion(item.itemId, item.version)).toBe(true);
       expect(item.category).toBeGreaterThanOrEqual(1);
       expect(item.category).toBeLessThanOrEqual(5);
+      expect(item.version.description.length).toBeGreaterThanOrEqual(25);
+      expect(item.version.description.length).toBeLessThanOrEqual(400);
+      expect(isSafeShopText(item.version.description)).toBe(true);
     }
   });
 

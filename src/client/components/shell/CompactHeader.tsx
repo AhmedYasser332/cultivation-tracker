@@ -19,7 +19,7 @@ export function CompactHeader({ inline }: { inline: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-(--sky-border) bg-(--sky-bg) text-(--sky-ink)">
       <div className="mx-auto flex min-h-[56px] max-w-[1680px] items-center justify-between gap-1 px-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 lg:shrink-0">
           <button type="button" className={tool + ' gap-1 font-display text-sm font-bold sm:text-base max-sm:shrink'}
             aria-expanded={atlasOpen} aria-haspopup="dialog" onClick={toggleAtlas} title="أطلس المراتب [">
             <IconPanelRight size={16} className="hidden text-(--sky-accent) sm:block" />

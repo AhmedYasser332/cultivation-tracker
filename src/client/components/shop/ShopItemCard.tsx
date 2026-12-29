@@ -57,7 +57,7 @@ export function ShopItemCard({
               {version.title}
             </h3>
             {version.description ? (
-              <p className="m-0 mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+              <p className="m-0 mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
                 {version.description}
               </p>
             ) : null}
@@ -128,7 +128,7 @@ export function ShopItemCard({
               style={{ background: 'var(--surface)', color: 'var(--ink-soft)' }}
             >
               <IconLock size={10} />
-              مساهمة <bdi dir="ltr">≥{formatNumber(version.min_contribution)}</bdi>
+              مساهمة <bdi dir="ltr">{formatNumber(version.min_contribution)}</bdi> فأكثر
             </span>
           ) : null}
         </div>

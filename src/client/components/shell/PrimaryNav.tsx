@@ -21,7 +21,7 @@ export function PrimaryNav({ variant }: { variant: 'inline' | 'dock' }) {
     <nav aria-label="التنقل الرئيسي" dir="rtl"
       className={dock
         ? 'fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-(--sky-border) bg-(--sky-bg) px-[12px] pt-1 pb-[calc(4px+env(safe-area-inset-bottom))]'
-        : 'flex min-w-0 flex-1 justify-center gap-0.5'}>
+        : 'flex min-w-0 flex-1 justify-start gap-0.5 ps-2'}>
       {APP_TABS.map(({ id, label }, i) => {
         const Icon = icons[id];
         const active = activeTab === id;

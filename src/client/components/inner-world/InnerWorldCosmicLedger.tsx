@@ -152,7 +152,7 @@ export function InnerWorldCosmicLedger({ innerWorld, rank, scope, unitMode }: Pr
               تعداد الصاقلين داخل عوالمك
             </h3>
             <p className="m-0 text-xs" style={{ color: 'var(--ink-muted)' }}>
-              هرم الصاقلين المستضافين داخل العالم الأصلي وخلايا الجسد (لا يتجاوزون مرتبتك الحالية)
+              هرم الصاقلين المستضافين داخل العالم الأصلي وخلايا الجسد (ضغط قوانين عالمك يُقيّد أعلى صاقل داخله بـ 3 مراتب على الأقل دون مرتبتك)
             </p>
           </div>
           <span
@@ -165,7 +165,7 @@ export function InnerWorldCosmicLedger({ innerWorld, rank, scope, unitMode }: Pr
 
         {innerWorld.census.length === 0 ? (
           <div className="py-6 text-center text-xs" style={{ color: 'var(--ink-muted)' }}>
-            تبدأ استضافة الأحياء والصاقلين تدريجياً مع اتساع العالم الداخلي بدءاً من المراتب المتقدمة (الرتبة 5 وما فوق).
+            تبدأ استضافة الصاقلين داخل العالم الداخلي بعد استقرار أول كوكب عند رتبة التحول الملكي (الرتبة 7 وما فوق).
           </div>
         ) : (
           <>
