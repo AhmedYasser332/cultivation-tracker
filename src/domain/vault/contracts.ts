@@ -27,7 +27,14 @@ export const VaultQuerySchema = z.discriminatedUnion('op',[
   z.strictObject({op:z.enum(['snapshot','touch'])}),
   z.strictObject({op:z.literal('preview'),value:PenaltySchema}),
   z.strictObject({op:z.literal('month'),habitId:id,month:z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/)}),
-  z.strictObject({op:z.literal('history'),habitId:id,cursor:cursor.optional(),limit:z.int().min(1).max(50).optional()})
+  z.strictObject({
+    op:z.literal('history'),
+    habitId:id,
+    cursor:cursor.optional(),
+    limit:z.int().min(1).max(50).optional(),
+    includeBuckets:z.boolean().optional(),
+    day:z.iso.date().optional()
+  })
 ])
 export const VaultCommandSchema = z.discriminatedUnion('op',[
   z.strictObject({op:z.literal('create'),value:HabitDraftSchema}),

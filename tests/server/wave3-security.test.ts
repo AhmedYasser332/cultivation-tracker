@@ -111,6 +111,8 @@ describe('private transport',()=>{
     for (const [req,status] of [
       [request('{}',{origin:'https://foreign.invalid'}),403],[request('{}',{'x-vault-lease':''}),403],
       [request('{"op":"history","habitId":"bad"}'),400],[request('{"op":"snapshot","other":1}'),400],
+      [request('{"op":"history","habitId":"11111111-1111-4111-8111-111111111111","day":"2026-13-40"}'),400],
+      [request('{"op":"history","habitId":"11111111-1111-4111-8111-111111111111","includeBuckets":"no"}'),400],
       [request('a'.repeat(32769)),413]
     ] as const) {
       const res=await read(req)

@@ -29,6 +29,7 @@ function History({ session, habit }: { session: Ready; habit: HabitCard }) {
   const [month, setMonth] = useState(() => localTime(session.lease.now(), zone).slice(0, 7));
   const [calendar, setCalendar] = useState<Result<'month'>>();
   const [day, select] = useState('');
+  const [dayState, setDayState] = useState<{ day: string; events: Page['events'] } | null>(null);
   const [page, setPage] = useState<Page>();
   const [fetching, setFetching] = useState(false);
 
@@ -43,7 +44,7 @@ function History({ session, habit }: { session: Ready; habit: HabitCard }) {
 
   const loadMore = useCallback(async (cursor?: string) => {
     setFetching(true);
-    const chunk = await read({ op: 'history', habitId: id, cursor, limit: 50 });
+    const chunk = await read({ op: 'history', habitId: id, cursor, includeBuckets: false, limit: 50 });
     if (chunk) setPage(prev => !cursor || !prev ? chunk : {
       events: prev.events.concat(chunk.events), runs: prev.runs.concat(chunk.runs),
       buckets: [], nextCursor: chunk.nextCursor,
@@ -56,17 +57,19 @@ function History({ session, habit }: { session: Ready; habit: HabitCard }) {
     return () => clearTimeout(timer);
   }, [loadMore]);
 
-  const dateOf = (at: string) => localTime(Date.parse(at), zone).slice(0, 10);
-  const sameDay = page?.events.filter(e => dateOf(e.occurredAt) === day) ?? [];
-  const cursor = page?.nextCursor;
-  const incomplete = !!cursor && !!day && dateOf(cursor.split('|')[0]!) >= day;
-
-  // A page may end in the middle of a day, or contain only rewards.
   useEffect(() => {
-    if (!cursor || !incomplete || fetching || session.offline || session.notice) return;
-    const timer = setTimeout(() => void loadMore(cursor), 1100);
-    return () => clearTimeout(timer);
-  }, [cursor, incomplete, fetching, loadMore, session.offline, session.notice]);
+    if (!day) return;
+    let stale = false;
+    const handle = setTimeout(async () => {
+      const result = await read({ op: 'history', habitId: id, day, includeBuckets: false, limit: 50 });
+      if (!stale && result) setDayState({ day, events: result.events });
+    }, 0);
+    return () => { stale = true; clearTimeout(handle); };
+  }, [day, id, read, session.snapshot]);
+
+  const sameDay = dayState?.day === day ? dayState.events : [];
+  const dayLoading = !!day && dayState?.day !== day;
+  const cursor = page?.nextCursor;
 
   const counts = new Map<string, number>();
   for (const e of page?.events ?? []) {
@@ -82,7 +85,7 @@ function History({ session, habit }: { session: Ready; habit: HabitCard }) {
         <div className={s.row}><h3>أحداث <bdi dir="ltr">{day}</bdi></h3>
           <button onClick={() => select('')}>إغلاق التفاصيل</button></div>
         <Events events={sameDay} zone={zone} />
-        {incomplete || !page ? <p>جارٍ استكمال أحداث اليوم…</p> :
+        {dayLoading ? <p>جارٍ استكمال أحداث اليوم…</p> :
           !sameDay.length && <p>لا أحداث في هذا اليوم.</p>}
       </section>}
     </>}
