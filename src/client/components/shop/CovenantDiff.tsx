@@ -71,12 +71,12 @@ export function CovenantDiff({
             color: budget.eligible ? 'var(--ink-soft)' : 'var(--crimson-text)',
           }}
         >
-          حجز السقف الأسبوعي لكل شراء:{' '}
+          تأثير التشي المقدر لكل شراء:{' '}
           <bdi dir="ltr" className="tabular font-bold">
             {formatPct(budget.reserved_bp)}
           </bdi>{' '}
           (<bdi dir="ltr" className="tabular font-bold">{formatNumber(budget.reserved_qi)} Qi</bdi>)
-          {!budget.eligible ? ' — يتجاوز السقف الأسبوعي المسموح (25%)' : ''}
+          {!budget.eligible ? ' — منح التشي متوقف عند المرتبة 39' : ''}
         </div>
       ) : null}
 

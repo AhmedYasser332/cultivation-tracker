@@ -36,6 +36,7 @@ export function weeklyReservation(effects:readonly GameEffect[],gap:number|null,
  }
  const ceiling=Math.round(1250*scale)
  const soleDose=!!gap&&doses===1&&bp===2500&&qi>ceiling&&qi<=portion(gap,2500,60)&&!used.reserved_bp&&!used.reserved_qi&&effects.some(e=>e.kind==='grant_qi_realm_gap_pct'&&e.bp===2500)
- return {reserved_bp:bp,reserved_qi:safe(qi),soleDose,eligible:!doses||!!gap&&bp+used.reserved_bp<=2500&&(soleDose||qi+used.reserved_qi<=ceiling)}
+ // Weekly shop Qi cap (WEEKLY_QI_LIMIT) removed in migration 0013; only rank 39 (gap=null) disables Qi grants.
+ return {reserved_bp:bp,reserved_qi:safe(qi),soleDose,eligible:!doses||!!gap}
 }
 

@@ -66,7 +66,7 @@ describe('Wave 3 Grand Pavilion — Covenant Policy & Weekly Qi Reservations', (
     expect(Edit.safeParse({ op: 'cancel', itemId: 'custom_abc', expectedRev: 0 }).success).toBe(true);
   });
 
-  it('enforces §3.6 weekly Qi reservation caps and sole-dose exception', () => {
+  it('computes §3.6 Qi reservation estimates with weekly cap removed (migration 0013)', () => {
     const { gap } = realmGap(REALM_BASES, 1, 0.5);
     expect(gap).toBe(150);
 
@@ -92,18 +92,18 @@ describe('Wave 3 Grand Pavilion — Covenant Policy & Weekly Qi Reservations', (
     expect(rDualAfterPure.reserved_qi).toBe(40);
     expect(rDualAfterPure.eligible).toBe(true);
 
-    // Fixed 40 Qi at gap=150 reserves ceil(10000*40/150) = 2667 bp -> exceeds 2500 bp cap!
+    // Fixed 40 Qi at gap=150 reserves ceil(10000*40/150) = 2667 bp; still eligible after migration 0013
     const rFixed40 = weeklyReservation([{ kind: 'grant_qi_fixed', amount: 40 }], gap, 0.5);
     expect(rFixed40.reserved_bp).toBe(2667);
-    expect(rFixed40.eligible).toBe(false);
+    expect(rFixed40.eligible).toBe(true);
 
-    // Sole-dose exception at high rank where 25% of gap > 1250*scale
+    // Sole-dose metadata remains computed accurately
     const rank35Gap = realmGap(REALM_BASES, 35, 1).gap!;
     const rHighSurge = weeklyReservation(surge, rank35Gap, 0.5);
     expect(rHighSurge.soleDose).toBe(true);
     expect(rHighSurge.eligible).toBe(true);
 
-    // At rank 39 (gap=null), Qi grants are disabled
+    // At rank 39 (gap=null), Qi grants remain disabled
     const rRank39 = weeklyReservation(surge, null, 1);
     expect(rRank39.eligible).toBe(false);
   });

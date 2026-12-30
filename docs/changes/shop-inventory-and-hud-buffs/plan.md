@@ -51,7 +51,8 @@
 ### 3.2 Anti-Arbitrage & Weekly Qi Budget Invariants
 - **`internal.shop_is_storable(p_item_id text, p_effect_spec jsonb) RETURNS boolean`:** `false` for `pack_1`/`pack_5`/`pack_10` or any effect in `('grant_chapter_credits','unlock_3d_aura','unlock_dao_title','grant_grace_day_pass')`; `true` otherwise.
 - **Inventory Caps:** Max `10` unconsumed per `item_id` (`INVENTORY_STACK_FULL`), max `100` total unconsumed (`INVENTORY_FULL`).
-- **Two-Way Direct-Qi Weekly Cap (Blocks Both `use→buy` and `buy→use` 50% Bypasses):**
+- **Two-Way Direct-Qi Weekly Cap (Blocks Both `use→buy` and `buy→use` 50% Bypasses) — _Superseded by `0013_remove_weekly_shop_qi_cap.sql` (2026-12-30)_:**
+  > **Note:** By explicit user decision (`0013_remove_weekly_shop_qi_cap.sql`), `WEEKLY_QI_LIMIT` appends were removed from `internal.shop_eval_effects` and `internal.shop_quote`, and the weekly cap gate was removed from `src/domain/shop/quote.ts`. Accounting columns, per-item daily/weekly limits, cooldowns, inventory stack caps (`10`/`100`), and the rank-39 guard remain in place.
   - Let `week_orders_bp`, `week_orders_qi` = `SUM(reserved_bp), SUM(reserved_qi)` from `internal.shop_orders WHERE week_start = c.week_start`.
   - Let `week_imm_direct_bp`, `week_imm_direct_qi` = `SUM(direct_qi_bp), SUM(direct_qi)` from `internal.shop_orders WHERE week_start = c.week_start AND delivery_mode = 'immediate'`.
   - Let `week_inv_direct_bp`, `week_inv_direct_qi` = `SUM(used_direct_qi_bp), SUM(used_direct_qi)` from `internal.shop_inventory WHERE used_week_start = c.week_start`.
