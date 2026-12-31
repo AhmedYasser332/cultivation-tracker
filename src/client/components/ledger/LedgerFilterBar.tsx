@@ -72,14 +72,18 @@ export function LedgerFilterBar({
   onChange,
   availableProjects,
   allExpanded,
-  onToggleExpandAll,
+  allCollapsed,
+  onExpandAll,
+  onCollapseAll,
   showExpandToggle,
 }: {
   filters: LedgerFilterState;
   onChange: (next: LedgerFilterState) => void;
   availableProjects: LedgerProjectRef[];
   allExpanded: boolean;
-  onToggleExpandAll: () => void;
+  allCollapsed: boolean;
+  onExpandAll: () => void;
+  onCollapseAll: () => void;
   showExpandToggle: boolean;
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -159,13 +163,24 @@ export function LedgerFilterBar({
           )}
 
           {showExpandToggle && (
-            <button
-              type="button"
-              onClick={onToggleExpandAll}
-              className="ct-surface-btn tap-target rounded-xl border px-3 py-2 text-xs font-semibold"
-            >
-              {allExpanded ? 'طي كل الأيام' : 'توسيع كل الأيام'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onExpandAll}
+                disabled={allExpanded}
+                className="ct-surface-btn tap-target rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                توسيع الكل
+              </button>
+              <button
+                type="button"
+                onClick={onCollapseAll}
+                disabled={allCollapsed}
+                className="ct-surface-btn tap-target rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                طيّ الكل
+              </button>
+            </>
           )}
 
           {activeCount > 0 && (

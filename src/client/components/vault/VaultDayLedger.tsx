@@ -127,7 +127,8 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
   const [search, setSearch] = useState('');
   const [history, setHistory] = useState<VaultHistoryResult | null>(null);
   const [fetching, setFetching] = useState(false);
-  const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
+  const [dayCollapsedOverrides, setDayCollapsedOverrides] = useState<Record<string, boolean>>({});
+  const [collapseAllState, setCollapseAllState] = useState<boolean | null>(null);
   const reqIdRef = useRef(0);
 
   useEffect(() => {
@@ -246,15 +247,59 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
     return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
   }, [history, zone]);
 
+  const isDayCollapsed = useCallback(
+    (date: string) => {
+      if (date in dayCollapsedOverrides) return Boolean(dayCollapsedOverrides[date]);
+      if (collapseAllState !== null) return collapseAllState;
+      return false;
+    },
+    [dayCollapsedOverrides, collapseAllState]
+  );
+
+  const allExpanded = dayGroups.length > 0 && dayGroups.every((g) => !isDayCollapsed(g.date));
+  const allCollapsed = dayGroups.length > 0 && dayGroups.every((g) => isDayCollapsed(g.date));
+
+  const expandAllDays = () => {
+    setDayCollapsedOverrides({});
+    setCollapseAllState(false);
+  };
+
+  const collapseAllDays = () => {
+    setDayCollapsedOverrides({});
+    setCollapseAllState(true);
+  };
+
   return (
     <section className={s.panel + ' space-y-3'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0">السجل اليومي التفصيلي {habitId === null ? '(جميع الأختام)' : ''}</h2>
-        {activeFilterCount > 0 && (
-          <button type="button" onClick={resetFilters}>
-            مسح الفلاتر (<bdi dir="ltr">{activeFilterCount}</bdi>)
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {dayGroups.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={expandAllDays}
+                disabled={allExpanded}
+                className="text-xs"
+              >
+                توسيع الكل
+              </button>
+              <button
+                type="button"
+                onClick={collapseAllDays}
+                disabled={allCollapsed}
+                className="text-xs"
+              >
+                طيّ الكل
+              </button>
+            </>
+          )}
+          {activeFilterCount > 0 && (
+            <button type="button" onClick={resetFilters}>
+              مسح الفلاتر (<bdi dir="ltr">{activeFilterCount}</bdi>)
+            </button>
+          )}
+        </div>
       </div>
 
       <VaultLedgerFilterBar
@@ -282,7 +327,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
       ) : (
         <div className="space-y-3">
           {dayGroups.map((group) => {
-            const collapsed = Boolean(collapsedDays[group.date]);
+            const collapsed = isDayCollapsed(group.date);
             return (
               <div
                 key={group.date}
@@ -291,7 +336,12 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
               >
                 <button
                   type="button"
-                  onClick={() => setCollapsedDays((prev) => ({ ...prev, [group.date]: !prev[group.date] }))}
+                  onClick={() =>
+                    setDayCollapsedOverrides((prev) => ({
+                      ...prev,
+                      [group.date]: !isDayCollapsed(group.date),
+                    }))
+                  }
                   className="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-start"
                   style={{ background: 'var(--surface)' }}
                   aria-expanded={!collapsed}

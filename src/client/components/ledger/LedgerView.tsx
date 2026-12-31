@@ -206,10 +206,19 @@ export function LedgerView() {
     [dayBuckets, isDayOpen]
   );
 
-  const handleToggleExpandAll = () => {
-    const next = !allExpanded;
+  const allCollapsed = useMemo(
+    () => dayBuckets.length > 0 && dayBuckets.every((b, i) => !isDayOpen(b.date, i)),
+    [dayBuckets, isDayOpen]
+  );
+
+  const handleExpandAll = () => {
     setDayOpenOverrides({});
-    setExpandAllState(next);
+    setExpandAllState(true);
+  };
+
+  const handleCollapseAll = () => {
+    setDayOpenOverrides({});
+    setExpandAllState(false);
   };
 
   const isAuditMode = filters.sources.length === 1 && filters.sources[0] === 'audit';
@@ -226,7 +235,9 @@ export function LedgerView() {
         onChange={setFilters}
         availableProjects={availableProjects}
         allExpanded={allExpanded}
-        onToggleExpandAll={handleToggleExpandAll}
+        allCollapsed={allCollapsed}
+        onExpandAll={handleExpandAll}
+        onCollapseAll={handleCollapseAll}
         showExpandToggle={dayBuckets.length > 1}
       />
 
