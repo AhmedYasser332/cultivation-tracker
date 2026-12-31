@@ -31,6 +31,9 @@ const historyKind = z.enum([
   'daily', 'minor', 'major', 'near', 'relapse', 'resist', 'offline_resist', 'redemption', 'salve',
 ])
 
+export const VaultViewModeSchema = z.enum(['cards', 'grid', 'compact', 'minimal'])
+export type VaultViewMode = z.infer<typeof VaultViewModeSchema>
+
 export const VaultQuerySchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.enum(['snapshot', 'touch']) }),
   z.strictObject({ op: z.literal('preview'), value: PenaltySchema }),
@@ -55,6 +58,11 @@ export const VaultCommandSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('edit'), ...base, value: HabitDraftSchema }),
   z.strictObject({ op: z.literal('archive'), ...base }),
   z.strictObject({ op: z.literal('preferences'), expectedRev: rev, covenant: z.boolean(), whisper: z.boolean() }),
+  z.strictObject({
+    op: z.literal('layout'),
+    viewMode: VaultViewModeSchema.optional(),
+    habitOrder: z.array(id).max(200).optional(),
+  }).refine((v) => v.viewMode !== undefined || v.habitOrder !== undefined, { message: 'EMPTY_LAYOUT' }),
   z.strictObject({ op: z.literal('cancel'), target, expectedRev: rev }),
   z.strictObject({ op: z.literal('claim'), habitId: id.nullable(), through: instant, attest: z.literal(true) }),
   z.strictObject({ op: z.literal('penalty'), value: PenaltySchema, digest }),
@@ -125,6 +133,8 @@ const snapshot = z.strictObject({
   habits: z.array(card),
   covenant: z.boolean(),
   whisper: z.boolean(),
+  viewMode: VaultViewModeSchema.optional().default('cards'),
+  habitOrder: z.array(id).optional().default([]),
   revision: rev,
   pending: z.array(z.strictObject({ target, dueAt: instant })),
   wound: metric,
@@ -247,6 +257,7 @@ export const VaultResults = {
   edit,
   archive: edit,
   preferences: edit,
+  layout: z.strictObject({ viewMode: VaultViewModeSchema, habitOrder: z.array(id) }),
   cancel: edit,
   claim: z.strictObject({ paid: vector, bucketCount: n, appliedOffsets: vector }),
   penalty: z.strictObject({ applied: preview, revision: rev }),
