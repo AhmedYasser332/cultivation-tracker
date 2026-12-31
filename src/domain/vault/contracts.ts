@@ -1,115 +1,262 @@
-import {z} from 'zod'
-import {BackupV2Schema} from '../validation'
-import {HabitDraftSchema,HabitRulesSchema,privateText} from './rules'
+import { z } from 'zod'
+import { BackupV2Schema } from '../validation'
+import { HabitDraftSchema, HabitRulesSchema, privateText } from './rules'
 
 const id = z.uuid()
-const instant = z.iso.datetime({offset:true}).refine(s => {
+const instant = z.iso.datetime({ offset: true }).refine((s) => {
   const m = /([+-])([0-9]{2}):([0-9]{2})$/.exec(s)
-  return Number.isFinite(Date.parse(s)) && (s.endsWith('Z') ||
-    (!!m && Number(m[3])<60 && Number(m[2])*60+Number(m[3])<=840))
+  return Number.isFinite(Date.parse(s)) && (s.endsWith('Z') || (!!m && Number(m[3]) < 60 && Number(m[2]) * 60 + Number(m[3]) <= 840))
 })
 const rev = z.int().positive()
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
-const target = z.union([id,z.literal('covenant')])
-const trigger = z.enum(['late','bored','stress','alone','scroll','study','other'])
-const mood = z.enum(['calm','tired','anxious','sad','angry','other'])
-const base = {habitId:id,expectedRev:rev}
+const target = z.union([id, z.literal('covenant')])
+const trigger = z.enum(['late', 'bored', 'stress', 'alone', 'scroll', 'study', 'other'])
+const mood = z.enum(['calm', 'tired', 'anxious', 'sad', 'angry', 'other'])
+const base = { habitId: id, expectedRev: rev }
 const event = {
-  ...base,occurredAt:instant,offsetMinutes:z.int().min(-840).max(840),
-  trigger,mood,note:z.string().max(2000).regex(/^[^\p{Cc}\p{Cf}]*$/u).optional()
+  ...base,
+  occurredAt: instant,
+  offsetMinutes: z.int().min(-840).max(840),
+  trigger,
+  mood,
+  note: z.string().max(2000).regex(/^[^\p{Cc}\p{Cf}]*$/u).optional(),
 }
-export const PenaltySchema = z.discriminatedUnion('kind',[
-  z.strictObject({...event,kind:z.literal('relapse')}),
-  z.strictObject({...event,kind:z.literal('near'),percent:z.int().min(1).max(100),wound:z.boolean()})
+export const PenaltySchema = z.discriminatedUnion('kind', [
+  z.strictObject({ ...event, kind: z.literal('relapse') }),
+  z.strictObject({ ...event, kind: z.literal('near'), percent: z.int().min(1).max(100), wound: z.boolean() }),
 ])
-const cursor = z.string().max(100).refine(s => z.tuple([instant,id]).safeParse(s.split('|')).success)
-export const VaultQuerySchema = z.discriminatedUnion('op',[
-  z.strictObject({op:z.enum(['snapshot','touch'])}),
-  z.strictObject({op:z.literal('preview'),value:PenaltySchema}),
-  z.strictObject({op:z.literal('month'),habitId:id,month:z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/)}),
-  z.strictObject({
-    op:z.literal('history'),
-    habitId:id,
-    cursor:cursor.optional(),
-    limit:z.int().min(1).max(50).optional(),
-    includeBuckets:z.boolean().optional(),
-    day:z.iso.date().optional()
-  })
-])
-export const VaultCommandSchema = z.discriminatedUnion('op',[
-  z.strictObject({op:z.literal('create'),value:HabitDraftSchema}),
-  z.strictObject({op:z.literal('edit'),...base,value:HabitDraftSchema}),
-  z.strictObject({op:z.literal('archive'),...base}),
-  z.strictObject({op:z.literal('preferences'),expectedRev:rev,covenant:z.boolean(),whisper:z.boolean()}),
-  z.strictObject({op:z.literal('cancel'),target,expectedRev:rev}),
-  z.strictObject({op:z.literal('claim'),habitId:id.nullable(),through:instant,attest:z.literal(true)}),
-  z.strictObject({op:z.literal('penalty'),value:PenaltySchema,digest}),
-  z.strictObject({op:z.literal('start'),habitId:id}),
-  z.strictObject({op:z.enum(['finish','cancelTimer']),crisisId:id}),
-  z.strictObject({op:z.literal('resisted'),habitId:id,occurredAt:instant,attest:z.literal(true)})
+const cursor = z.string().max(100).refine((s) => z.tuple([instant, id]).safeParse(s.split('|')).success)
+
+const historyKind = z.enum([
+  'daily', 'minor', 'major', 'near', 'relapse', 'resist', 'offline_resist', 'redemption', 'salve',
 ])
 
-const rows = z.array(z.record(z.string(),z.unknown()))
+export const VaultQuerySchema = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.enum(['snapshot', 'touch']) }),
+  z.strictObject({ op: z.literal('preview'), value: PenaltySchema }),
+  z.strictObject({ op: z.literal('month'), habitId: id, month: z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/) }),
+  z.strictObject({
+    op: z.literal('history'),
+    habitId: id.nullable().optional(),
+    cursor: cursor.optional(),
+    limit: z.int().min(1).max(100).optional(),
+    includeBuckets: z.boolean().optional(),
+    day: z.iso.date().optional(),
+    dateFrom: z.iso.date().optional(),
+    dateTo: z.iso.date().optional(),
+    kinds: z.array(historyKind).max(12).optional(),
+    status: z.enum(['all', 'claimed', 'pending', 'voided']).optional(),
+    search: z.string().max(120).optional(),
+  }),
+])
+
+export const VaultCommandSchema = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('create'), value: HabitDraftSchema }),
+  z.strictObject({ op: z.literal('edit'), ...base, value: HabitDraftSchema }),
+  z.strictObject({ op: z.literal('archive'), ...base }),
+  z.strictObject({ op: z.literal('preferences'), expectedRev: rev, covenant: z.boolean(), whisper: z.boolean() }),
+  z.strictObject({ op: z.literal('cancel'), target, expectedRev: rev }),
+  z.strictObject({ op: z.literal('claim'), habitId: id.nullable(), through: instant, attest: z.literal(true) }),
+  z.strictObject({ op: z.literal('penalty'), value: PenaltySchema, digest }),
+  z.strictObject({ op: z.literal('start'), habitId: id }),
+  z.strictObject({ op: z.enum(['finish', 'cancelTimer']), crisisId: id }),
+  z.strictObject({ op: z.literal('resisted'), habitId: id, occurredAt: instant, attest: z.literal(true) }),
+])
+
+const rows = z.array(z.record(z.string(), z.unknown()))
 export const PairedArchiveSchema = z.strictObject({
-  format:z.literal(2),public:BackupV2Schema,
-  private:z.strictObject({
-    preferences:rows.length(1),habits:z.array(z.looseObject({id,title:privateText(100),reasons:z.array(privateText(200)).max(20)})),
-    rules:z.array(z.looseObject({habit_id:id,config:HabitRulesSchema})),
-    milestones:rows,pending:rows,streaks:rows,events:rows,crises:rows,wounds:rows,buckets:rows,
-    offsets:rows,bucket_settlements:rows,offset_apps:rows,receipts:rows
-  })
+  format: z.literal(2),
+  public: BackupV2Schema,
+  private: z.strictObject({
+    preferences: rows.length(1),
+    habits: z.array(z.looseObject({ id, title: privateText(100), reasons: z.array(privateText(200)).max(20) })),
+    rules: z.array(z.looseObject({ habit_id: id, config: HabitRulesSchema })),
+    milestones: rows,
+    pending: rows,
+    streaks: rows,
+    events: rows,
+    crises: rows,
+    wounds: rows,
+    buckets: rows,
+    offsets: rows,
+    bucket_settlements: rows,
+    offset_apps: rows,
+    receipts: rows,
+  }),
 })
 
 const n = z.int().nonnegative()
-const vector = z.strictObject({qi:n,stones:n,essence:n,contribution:n})
+const vector = z.strictObject({ qi: n, stones: n, essence: n, contribution: n })
 const signed = z.int()
-const delta = z.strictObject({qi:signed,stones:signed,credits:signed,essence:signed,contribution:signed,committed:signed})
+const delta = z.strictObject({ qi: signed, stones: signed, credits: signed, essence: signed, contribution: signed, committed: signed })
 const time = instant.nullable()
 const metric = z.number().nonnegative()
-const crisis = z.strictObject({id,startedAt:instant,dueAt:instant,state:z.literal('running')})
+const crisis = z.strictObject({ id, startedAt: instant, dueAt: instant, state: z.literal('running') })
 const card = HabitDraftSchema.safeExtend({
-  id,revision:rev,zone:z.string(),archivedAt:time,streakStartedAt:instant,pending:vector,oldestDueAt:time,
-  bestSeconds:metric,liveSeconds:metric.nullable(),averageSeconds:metric.nullable(),cleanSeconds:metric,
-  monthCleanSeconds:metric,cleanRate:metric.nullable(),savedMinor:n.nullable(),savedMinutes:n.nullable(),
-  crisis:crisis.nullable()
+  id,
+  revision: rev,
+  zone: z.string(),
+  archivedAt: time,
+  streakStartedAt: instant,
+  pending: vector,
+  oldestDueAt: time,
+  bestSeconds: metric,
+  liveSeconds: metric.nullable(),
+  averageSeconds: metric.nullable(),
+  cleanSeconds: metric,
+  monthCleanSeconds: metric,
+  cleanRate: metric.nullable(),
+  savedMinor: n.nullable(),
+  savedMinutes: n.nullable(),
+  crisis: crisis.nullable(),
 })
+
+const scaling = z.strictObject({
+  rank: z.int().min(1).max(39),
+  realmNameAr: z.string(),
+  realmGap: z.int().positive(),
+  nextRealmGap: z.int().positive(),
+  iwLevels: n,
+})
+
 const snapshot = z.strictObject({
-  serverNow:instant,todayIso:z.iso.date(),habits:z.array(card),covenant:z.boolean(),whisper:z.boolean(),
-  revision:rev,pending:z.array(z.strictObject({target,dueAt:instant})),wound:metric
+  serverNow: instant,
+  todayIso: z.iso.date(),
+  habits: z.array(card),
+  covenant: z.boolean(),
+  whisper: z.boolean(),
+  revision: rev,
+  pending: z.array(z.strictObject({ target, dueAt: instant })),
+  wound: metric,
+  scaling: scaling.optional().default({ rank: 1, realmNameAr: '', realmGap: 2500, nextRealmGap: 2700, iwLevels: 0 }),
 })
+
 const preview = z.strictObject({
-  digest,loss:delta,reversal:delta,configured:vector,scaled:vector,floorQi:n,carry:vector,reopened:vector,
-  voided:vector,afterQi:signed,afterStones:signed,wound:metric,expiresAt:time,questUntil:time,newStart:instant
+  digest,
+  loss: delta,
+  reversal: delta,
+  configured: vector,
+  scaled: vector,
+  floorQi: n,
+  carry: vector,
+  reopened: vector,
+  voided: vector,
+  afterQi: signed,
+  afterStones: signed,
+  wound: metric,
+  expiresAt: time,
+  questUntil: time,
+  newStart: instant,
 })
-const edit = z.strictObject({rev,target,state:z.enum(['applied','pending','mixed']),dueAt:time})
+
+const edit = z.strictObject({ rev, target, state: z.enum(['applied', 'pending', 'mixed']), dueAt: time })
 const completion = z.strictObject({
-  state:z.enum(['completed','cancelled']),credited:z.boolean(),paid:vector,heart:n,remainingThisWeek:n
+  state: z.enum(['completed', 'cancelled']),
+  credited: z.boolean(),
+  paid: vector,
+  heart: n,
+  remainingThisWeek: n,
 })
-export const changedPreview = z.strictObject({error:z.literal('PREVIEW_CHANGED'),preview,revision:rev})
+export const changedPreview = z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview, revision: rev })
+
+const pricingInfo = z.looseObject({
+  rank: z.number().optional(),
+  realmNameAr: z.string().optional(),
+  realmGap: z.number().optional(),
+  iwLevels: z.number().optional(),
+  qiUnit: z.string().optional(),
+  qiRaw: z.number().optional(),
+  essenceScaled: z.boolean().optional(),
+  essenceBase: z.number().optional(),
+  mult: z.number().optional(),
+  recordBp: z.number().optional(),
+  percent: z.number().optional(),
+}).nullable().optional()
+
+const vaultBreakthrough = z.strictObject({
+  id: z.int(),
+  fromRank: z.int(),
+  toRank: z.int(),
+  realmNameAr: z.string(),
+  reachedAt: instant,
+  localDay: z.iso.date(),
+  fromGap: z.int().nullable(),
+  toGap: z.int().nullable(),
+})
+
 export const VaultResults = {
-  open:z.strictObject({expiresAt:instant,serverNow:instant}),
-  close:z.strictObject({closed:z.literal(true)}),
-  touch:z.strictObject({expiresAt:instant}),
-  snapshot,preview,
-  month:z.strictObject({stats:card,days:z.array(z.strictObject({
-    date:z.iso.date(),state:z.enum(['blank','future','relapse','near','resisted','clean']),provisional:z.boolean(),
-    counts:z.strictObject({relapse:n,near:n,resisted:n})
-  })).length(42)}),
-  history:z.strictObject({
-    events:z.array(z.strictObject({id,kind:z.enum(['near','relapse','resist','offline_resist','redemption','salve']),
-      occurredAt:instant,trigger:trigger.nullable(),mood:mood.nullable(),note:z.string().nullable(),
-      delta:z.union([delta,vector]).nullable()})),
-    runs:z.array(z.strictObject({id,start:instant,end:time})),
-    buckets:z.array(z.strictObject({id,habitId:id,runId:id,day:rev,dueAt:instant,kind:z.enum(['daily','minor','major']),
-      payout:vector,record:z.boolean(),ruleRev:rev,claimedAt:time,voidedAt:time})),
-    nextCursor:cursor.nullable()
+  open: z.strictObject({ expiresAt: instant, serverNow: instant }),
+  close: z.strictObject({ closed: z.literal(true) }),
+  touch: z.strictObject({ expiresAt: instant }),
+  snapshot,
+  preview,
+  month: z.strictObject({
+    stats: card,
+    days: z.array(z.strictObject({
+      date: z.iso.date(),
+      state: z.enum(['blank', 'future', 'relapse', 'near', 'resisted', 'clean']),
+      provisional: z.boolean(),
+      counts: z.strictObject({ relapse: n, near: n, resisted: n }),
+    })).length(42),
   }),
-  create:edit,edit,archive:edit,preferences:edit,cancel:edit,
-  claim:z.strictObject({paid:vector,bucketCount:n,appliedOffsets:vector}),
-  penalty:z.strictObject({applied:preview,revision:rev}),
-  start:crisis.extend({serverNow:instant}),finish:completion,cancelTimer:completion,resisted:completion,
-  restore:z.strictObject({restored:z.literal(true)})
+  history: z.strictObject({
+    events: z.array(z.strictObject({
+      id,
+      habitId: id.optional(),
+      habitTitle: z.string().optional(),
+      kind: z.enum(['near', 'relapse', 'resist', 'offline_resist', 'redemption', 'salve']),
+      occurredAt: instant,
+      trigger: trigger.nullable(),
+      mood: mood.nullable(),
+      note: z.string().nullable(),
+      delta: z.union([delta, vector]).nullable(),
+      reversal: z.union([delta, vector]).nullable().optional(),
+      pricing: pricingInfo,
+    })),
+    runs: z.array(z.strictObject({
+      id,
+      habitId: id.optional(),
+      habitTitle: z.string().optional(),
+      start: instant,
+      end: time,
+    })),
+    buckets: z.array(z.strictObject({
+      id,
+      habitId: id,
+      habitTitle: z.string().optional(),
+      runId: id,
+      day: rev,
+      dueAt: instant,
+      kind: z.enum(['daily', 'minor', 'major']),
+      payout: vector,
+      record: z.boolean(),
+      ruleRev: rev,
+      claimedAt: time,
+      voidedAt: time,
+      pricing: pricingInfo,
+      settled: z.strictObject({
+        minted: vector,
+        reversedByEventId: id.nullable(),
+      }).nullable().optional(),
+      offsetApplied: vector.optional(),
+    })),
+    breakthroughs: z.array(vaultBreakthrough).optional().default([]),
+    nextCursor: cursor.nullable(),
+  }),
+  create: edit,
+  edit,
+  archive: edit,
+  preferences: edit,
+  cancel: edit,
+  claim: z.strictObject({ paid: vector, bucketCount: n, appliedOffsets: vector }),
+  penalty: z.strictObject({ applied: preview, revision: rev }),
+  start: crisis.extend({ serverNow: instant }),
+  finish: completion,
+  cancelTimer: completion,
+  resisted: completion,
+  restore: z.strictObject({ restored: z.literal(true) }),
 }
+
 export type VaultQuery = z.infer<typeof VaultQuerySchema>
 export type VaultCommand = z.infer<typeof VaultCommandSchema>
 export type VaultSnapshot = z.infer<typeof snapshot>
@@ -117,3 +264,5 @@ export type HabitCard = z.infer<typeof card>
 export type Penalty = z.infer<typeof PenaltySchema>
 export type Preview = z.infer<typeof preview>
 export type PairedArchive = z.infer<typeof PairedArchiveSchema>
+export type VaultHistoryResult = z.infer<typeof VaultResults.history>
+export type VaultBreakthrough = z.infer<typeof vaultBreakthrough>

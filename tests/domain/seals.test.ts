@@ -5,15 +5,15 @@ import { calculatePenalty, applyDaoHeartModifiers } from '@/domain/vault/penalty
 import { buildCalendar } from '@/domain/vault/calendar'
 import { VaultCommandSchema } from '@/domain/vault/contracts'
 
-const heavy = severityPreset('heavy')
+const legacyHeavy = HabitRulesSchema.parse({})
 
-describe('seal rewards', () => {
+describe('seal rewards (legacy fixed mode)', () => {
   it.each([
     [0,0,0,0],[1,1,2,1],[7,1.265319,3,1],[30,3.118651,6,3],[45,5.616515,11,6],
     [59,9.725987,19,10],[60,10,20,10],[61,10,20,10],[180,10,20,10]
   ] as const)('day %i', (day,mult,qi,stones) => {
     expect(dayMultiplier(day)).toBeCloseTo(mult,6)
-    expect(dailyRewardAtDay(day,heavy)).toEqual({qi,stones,essence:stones,contribution:0})
+    expect(dailyRewardAtDay(day,legacyHeavy)).toEqual({qi,stones,essence:stones,contribution:0})
   })
 
   it('caps before exponentiation and rounds decimal half-units once', () => {
@@ -21,33 +21,38 @@ describe('seal rewards', () => {
     expect(dayMultiplier(1000000,1.1,1)).toBe(1)
     expect(dayMultiplier(1000000,1.0001,20)).toBe(20)
     expect(dayMultiplier(3,1.1,1.21)).toBe(1.21)
-    expect(dailyRewardAtDay(2,{...heavy,growth_rate:1.15,daily:{...heavy.daily,qi:50}}).qi).toBe(58)
+    expect(dailyRewardAtDay(2,{...legacyHeavy,growth_rate:1.15,daily:{...legacyHeavy.daily,qi:50}}).qi).toBe(58)
   })
 
   it('matches both heavy exposure examples and skips previously earned records', () => {
-    expect(simulateRunExposure(7,heavy)).toMatchObject({daily:{qi:15,stones:7},total:{qi:109,stones:24}})
-    expect(simulateRunExposure(120,heavy)).toMatchObject({
+    expect(simulateRunExposure(7,legacyHeavy)).toMatchObject({daily:{qi:15,stones:7},total:{qi:109,stones:24}})
+    expect(simulateRunExposure(120,legacyHeavy)).toMatchObject({
       daily:{qi:1676,stones:837},milestones:{qi:1100,stones:216}
     })
-    expect(simulateRunExposure(7,heavy,new Set([3,7])).milestones.qi).toBe(75)
-    expect(milestoneReward(heavy.milestones[7]!,true)).toEqual({qi:275,stones:56,essence:125,contribution:94})
+    expect(simulateRunExposure(7,legacyHeavy,new Set([3,7])).milestones.qi).toBe(75)
+    expect(milestoneReward(legacyHeavy.milestones[7]!,true)).toEqual({qi:275,stones:56,essence:125,contribution:94})
   })
 
-  it('scales only the preset and keeps daily nonzero bases', () => {
-    expect(severityPreset('light')).toMatchObject({
-      daily:{qi:1,stones:1,essence:1,contribution:0},loss_qi:360,loss_stones:100,wound_points:10,crisis_heart:1
+  it('scales calibrated realm-percentage presets and preserves fixed schema defaults', () => {
+    expect(severityPreset('heavy')).toMatchObject({
+      qi_unit:'bp',essence_scaled:true,growth_rate:1.028,cap_mult:5,
+      daily:{qi:50,stones:2,essence:2,contribution:0},loss_qi:3000,loss_stones:180,wound_points:25,crisis_heart:3
     })
     expect(severityPreset('medium')).toMatchObject({
-      crisis:{qi:70,stones:25},loss_qi:630,loss_stones:175,wound_points:18,crisis_heart:2
+      qi_unit:'bp',essence_scaled:true,growth_rate:1.028,cap_mult:5,
+      daily:{qi:30,stones:1,essence:1,contribution:0},crisis:{qi:350,stones:12},loss_qi:1800,loss_stones:110,wound_points:15,crisis_heart:2
     })
-    expect(heavy).toEqual(HabitRulesSchema.parse({}))
-    expect(HabitRulesSchema.parse({...heavy,severity:'light'}).loss_qi).toBe(900)
+    expect(severityPreset('light')).toMatchObject({
+      qi_unit:'bp',essence_scaled:true,daily:{qi:15,stones:1,essence:1,contribution:0},loss_qi:1000,loss_stones:65,wound_points:10,crisis_heart:1
+    })
+    expect(legacyHeavy.qi_unit).toBe('fixed')
+    expect(HabitRulesSchema.parse({...legacyHeavy,severity:'light'}).loss_qi).toBe(900)
   })
 
   it('rejects invalid rewards, dates, text and unknown fields', () => {
-    const first=heavy.milestones[0]!
+    const first=legacyHeavy.milestones[0]!
     for (const patch of [
-      {milestones:[first,first]}, {milestones:[heavy.milestones[1],first]},
+      {milestones:[first,first]}, {milestones:[legacyHeavy.milestones[1],first]},
       {milestones:[{...first,reward:{}}]}, {milestones:[{...first,reward:{contribution:1}}]},
       {wound_hours:10}, {growth_rate:1.00001}, {extra:5}, {savings:{currency:'ZZZ'}}
     ]) expect(HabitRulesSchema.safeParse(patch).success).toBe(false)
@@ -58,13 +63,13 @@ describe('seal rewards', () => {
 
   it('delays increases and easier recovery while allowing later milestones and savings', () => {
     for (const patch of [{growth_rate:1.05},{record_bp:3000},{loss_stones:200},{wound_hours:36},
-      {timer_minutes:5},{quest_minutes:50},{crisis_limit:3},{crisis_heart:5}]) {
-      expect(isVaultChangeLoosening(heavy,{...heavy,...patch})).toBe(true)
+      {timer_minutes:5},{quest_minutes:50},{crisis_limit:3},{crisis_heart:5},{qi_unit:'bp' as const},{essence_scaled:true}]) {
+      expect(isVaultChangeLoosening(legacyHeavy,{...legacyHeavy,...patch})).toBe(true)
     }
-    const moved = (day:number) => ({...heavy,milestones:[{...heavy.milestones[0]!,day},...heavy.milestones.slice(1)]})
-    expect(isVaultChangeLoosening(heavy,moved(2))).toBe(true)
-    expect(isVaultChangeLoosening(heavy,moved(4))).toBe(false)
-    expect(isVaultChangeLoosening(heavy,{...heavy,savings:{currency:'EGP',minorUnitsPerDay:10,minutesPerDay:2}})).toBe(false)
+    const moved = (day:number) => ({...legacyHeavy,milestones:[{...legacyHeavy.milestones[0]!,day},...legacyHeavy.milestones.slice(1)]})
+    expect(isVaultChangeLoosening(legacyHeavy,moved(2))).toBe(true)
+    expect(isVaultChangeLoosening(legacyHeavy,moved(4))).toBe(false)
+    expect(isVaultChangeLoosening(legacyHeavy,{...legacyHeavy,savings:{currency:'EGP',minorUnitsPerDay:10,minutesPerDay:2}})).toBe(false)
   })
 })
 
@@ -101,9 +106,9 @@ describe('elapsed time and local dates', () => {
 })
 
 it('protects the rank 8 floor without clamping stone debt', () => {
-  expect(calculatePenalty(heavy,6480,50,6300,{kind:'relapse'})).toMatchObject({afterQi:6300,afterStones:-200,wound:25})
-  expect(calculatePenalty(heavy,6480,50,6300,{kind:'near',percent:25,wound:true})).toMatchObject({lossQi:180,lossStones:63,wound:6.25})
-  expect(calculatePenalty(heavy,6250,50,6300,{kind:'relapse'}).lossQi).toBe(0)
+  expect(calculatePenalty(legacyHeavy,6480,50,6300,{kind:'relapse'})).toMatchObject({afterQi:6300,afterStones:-200,wound:25})
+  expect(calculatePenalty(legacyHeavy,6480,50,6300,{kind:'near',percent:25,wound:true})).toMatchObject({lossQi:180,lossStones:63,wound:6.25})
+  expect(calculatePenalty(legacyHeavy,6250,50,6300,{kind:'relapse'}).lossQi).toBe(0)
 })
 it('caps Heart grants and strain before clamping the score', () => {
   expect(applyDaoHeartModifiers({rawScorePct:95,todayIso:'2026-05-01',tribulationDebuff:10,

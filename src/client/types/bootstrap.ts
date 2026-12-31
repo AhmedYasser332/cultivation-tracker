@@ -7,8 +7,6 @@ import type {
   ConnectorSource,
   InnerWorldLandmarksMap,
   InnerWorldUnitMode,
-  LedgerKind,
-  LedgerSource,
   PendingSettingChangeRow,
   QuarantineStatus,
   RealmDefinition,
@@ -246,34 +244,14 @@ export interface QuarantineRow {
   created_at: string;
 }
 
-export interface LedgerProjectRef {
-  project_id: number;
-  name: string;
-  color: string | null;
-}
-
-export interface LedgerFeedItem {
-  id: number;
-  entry_type: 'ledger' | 'audit';
-  // Ledger fields
-  source?: LedgerSource;
-  kind?: LedgerKind;
-  effective_date?: string;
-  title?: string;
-  qi_delta?: number;
-  stone_delta?: number;
-  credit_delta?: number;
-  essence_delta?: number; contribution_delta?: number; committed_delta?: number;
-  metadata_json?: Record<string, unknown>;
-  is_voided?: boolean;
-  duration_seconds?: number | null;
-  projects?: LedgerProjectRef[];
-  // Audit fields
-  event_type?: string;
-  summary?: string;
-  details_json?: Record<string, unknown>;
-  created_at: string;
-}
+export type {
+  LedgerProjectRef,
+  LedgerFeedItem,
+  LedgerBreakthroughBanner,
+  LedgerDaySummary,
+  LedgerPeriodTotals,
+  LedgerFeedResponse,
+} from '@/domain/ledger-types';
 
 export interface BootstrapSnapshot {
   wave3?: Partial<import('@/domain/shop/model').Hints>;

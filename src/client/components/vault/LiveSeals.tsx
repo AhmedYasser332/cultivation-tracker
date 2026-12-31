@@ -28,7 +28,7 @@ export function LiveSeals({ session }: { session: Ready }) {
     </section>}
     {active.map(h => <article className={s.panel} key={h.id}>
       <h2>{h.title}</h2>
-      <HabitTimer habit={h} lease={session.lease} />
+      <HabitTimer habit={h} lease={session.lease} scaling={snapshot.scaling} />
       <div className={s.row}>
         <button disabled={session.disabled || !resources.some(k => h.pending[k] > 0)}
           onClick={() => claim.submit(h.id)}>أشهد بالصمود — استلام</button>

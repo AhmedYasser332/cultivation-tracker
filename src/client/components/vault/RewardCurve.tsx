@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { dailyRewardAtDay, dayMultiplier } from '@/domain/vault/curve';
+import { dailyRewardAtDay, dayMultiplier, type VaultScalingContext } from '@/domain/vault/curve';
 import type { HabitRules } from '@/domain/vault/rules';
 import s from './vault.module.css';
 
 const metrics = { mult: 'المضاعف', qi: 'تشي', stones: 'أحجار', essence: 'جوهر' };
 type Metric = keyof typeof metrics;
-type Props = { rules: HabitRules; currentDay?: number; original?: HabitRules };
+type Props = { rules: HabitRules; currentDay?: number; original?: HabitRules; scaling?: VaultScalingContext };
 
-export function RewardCurve({ rules, currentDay = 0, original }: Props) {
+export function RewardCurve({ rules, currentDay = 0, original, scaling }: Props) {
   const [metric, setMetric] = useState<Metric>('mult');
   const [day, setDay] = useState(Math.max(1, currentDay));
   const [table, toggle] = useState(false);
@@ -16,7 +16,7 @@ export function RewardCurve({ rules, currentDay = 0, original }: Props) {
   const end = extended ? last : Math.max(65, Math.min(currentDay + 5, 90));
   const selected = Math.min(end, day);
   const value = (d: number, config = rules) => metric === 'mult'
-    ? dayMultiplier(d, config.growth_rate, config.cap_mult) : dailyRewardAtDay(d, config)[metric];
+    ? dayMultiplier(d, config.growth_rate, config.cap_mult) : dailyRewardAtDay(d, config, scaling)[metric];
   const fmt = (n: number) => metric === 'mult' ? '×' + n.toFixed(3) : n;
   const max = Math.max(1, value(end), value(end, original));
   const x = (d: number) => 16 + 568 * (d - 1) / (end - 1);

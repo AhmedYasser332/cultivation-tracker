@@ -33,9 +33,9 @@ function Editor({ session, habit, saved }: { session: Ready; habit?: HabitCard; 
         onChange={e => setDraft({ ...draft, title: e.target.value })} />
     </label>
     <ReasonsEditor reasons={draft.reasons} update={reasons => setDraft({ ...draft, reasons })} />
-    <RuleEditor rules={draft.rules} update={update} />
-    {rules && <RewardCurve rules={rules} original={habit?.rules} />}
-    <MilestoneRows rules={draft.rules} update={update} />
+    <RuleEditor rules={draft.rules} scaling={session.snapshot.scaling} update={update} />
+    {rules && <RewardCurve rules={rules} original={habit?.rules} scaling={session.snapshot.scaling} />}
+    <MilestoneRows rules={draft.rules} scaling={session.snapshot.scaling} update={update} />
     {!value && <p>أكمل الاسم والأسباب المضافة، وراجع القيم وأيام الأهداف قبل الحفظ.</p>}
     {habit && session.snapshot.pending.some(p => p.target === habit.id) &&
       <p className={s.notice}>سيحلّ الحفظ محل التعديل المؤجّل لهذا الختم.</p>}
