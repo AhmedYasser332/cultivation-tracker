@@ -1,8 +1,8 @@
 # Stage 9: Operations, Deployment & Day-2 Runbook — Cultivation Tracker & Novel Gate
 
-- **Project:** Cultivation Tracker (`cult.medolingo.me`) & Fantasy Simulator Companion Reader (`novel.medolingo.me`)
-- **Lifecycle Track:** `mvp` (`greenfield`, `focused` rigor, `balanced` governance)
-- **Date:** 2026-12-15
+- **Project:** Cultivation Tracker (`cult.medolingo.me`) & Companion Novel Gate (`novel.medolingo.me`, optional)
+- **Lifecycle Track:** `post_mvp` (Baseline `v1.0.0` + Wave 1–3 through Migration `0014`)
+- **Last Updated:** 2026-12-31
 
 ---
 
@@ -10,11 +10,11 @@
 
 | Component | Host / Platform | Live Identifier / Target | Storage / Runtime |
 | :--- | :--- | :--- | :--- |
-| **Cultivation Tracker** | Linux VPS (`Docker Compose`) | `https://cult.medolingo.me` | Next.js 16 `output: 'standalone'` (`node:22-alpine`, non-root `nextjs`, `127.0.0.1:3001`) behind pinned `cloudflare/cloudflared:2025.11.1` (or VPS reverse proxy) |
-| **Cultivation DB (Project A)** | Supabase Postgres 17 (`eu-west-1`) | Project ref `dlsxczjbtzykzhsiewec` | 24 `public` tables + private `internal` schema, strict default-deny RLS (`service_role` only), 26 `SECURITY DEFINER` RPCs, 39 Halal realms, **zero novel prose** |
-| **Novel Reader** | Cloudflare Pages + Pages Functions | `https://novel.medolingo.me` (Pages project `fantasy-simulator-novel`) | Static Next.js export (`out/`) + pure Web-Standard Pages Functions (`functions/`), **0 Cloudflare KV namespaces**, host-locked via `functions/_middleware.ts` |
-| **Novel DB (Project B)** | Supabase Postgres 17 (`eu-central-1`) | Project ref `xygibtrjzfennycqlfua` | `novel_chapters` (853 Arabic chapters + summaries/juice) & `novel_reading_progress`, strict default-deny RLS (`service_role` only) |
-| **DNS Zone** | Cloudflare | `medolingo.me` | `novel.medolingo.me` CNAME → `fantasy-simulator-novel.pages.dev` (proxied); `cult.medolingo.me` routed via Cloudflare Tunnel CNAME (or VPS A record) |
+| **Cultivation Tracker** | Oracle ARM64 Linux VPS (`ssh vps`, `/srv/cultivation`) | `https://cult.medolingo.me` | Next.js 16 `output: 'standalone'` (`node:22-alpine`, non-root `nextjs`, container port `3001`, host `127.0.0.1:3002:3001`) behind Caddy (`n8n-docker-caddy_default`) |
+| **Cultivation DB (Project A)** | Supabase Postgres 17 (`eu-west-1`) | Project ref `dlsxczjbtzykzhsiewec` | Migrations `0001`–`0014` (`public` + RLS-locked `internal.inner_demon_*` & `internal.shop_inventory`), strict default-deny RLS (`service_role` only), zero RPC overloads, 39 Halal realms, **zero novel prose** |
+| **Chrome Extension HUD** | Local Chrome (Unpacked MV3) | `extensions/toggl-seclusion-hud/` (`v1.6.0`) | Runs locally on `https://track.toggl.com/*` (`0` Toggl API calls); syncs config & active buffs from `https://cult.medolingo.me/api/hud/config` |
+| **Novel Reader (Optional)** | Companion Reader / Gate API | `https://novel.medolingo.me` (if active) | Authorized via `cult.medolingo.me/api/v1/gate/*` (`CULTIVATION_GATE_SECRET`); daily keep-alive runs only when `NOVEL_HEALTH_URL` + `NOVEL_HEALTH_SECRET` are configured |
+| **DNS Zone** | Cloudflare | `medolingo.me` | `cult.medolingo.me` routed to VPS Caddy (automatic Let's Encrypt HTTPS) |
 
 ---
 
@@ -37,21 +37,11 @@ Both live Supabase databases were reset atomically via `supabase_mcp` **prior to
 
 ---
 
-## 3. Mandatory Go-Live Security Gate: Cloudflare Access + 3 Bypass Rules
+## 3. Authentication & Security Gate (Active Production Mode)
 
-Per owner decision, both apps run with **`AUTH_REQUIRED=false`** by default (zero password wall on personal devices). Because TLS issuance publishes `cult.medolingo.me` and `novel.medolingo.me` in public Certificate Transparency logs, complete these steps in **Cloudflare Zero Trust Dashboard** before sending real daily traffic:
+Production currently runs with **`AUTH_REQUIRED=true`** and `OWNER_PASSWORD_HASH` (180-day `HttpOnly` session cookie via `SESSION_TTL_DAYS = 180` in `src/server/security/auth.ts`, plus per-IP brute-force lockout in `auth_rate_limits`). Machine-to-machine endpoints (`/api/v1/gate/*`, `/api/cron/tick`) authenticate via dedicated `Authorization: Bearer <SECRET>` headers.
 
-1. **Enable Cloudflare Zero Trust (Free Plan):** Visit `https://one.dash.cloudflare.com/` for account `medolingo.me` and activate Zero Trust (`teams_free`).
-2. **Create Self-Hosted Access Applications (Email OTP — 30-day session cookie):**
-   - App 1: `cult.medolingo.me` → Policy: **Allow** where Email is the owner's email.
-   - App 2: `novel.medolingo.me` → Policy: **Allow** where Email is the owner's email.
-   - *(Note: `fantasy-simulator-novel.pages.dev` and preview `*.fantasy-simulator-novel.pages.dev` are already hard-blocked at the Worker edge with HTTP `404` by `functions/_middleware.ts`.)*
-3. **Create the 3 Mandatory `Bypass` Applications/Policies (CRITICAL):**
-   Machine-to-machine endpoints authenticate with dedicated `Authorization: Bearer <SECRET>` headers and **must never** be intercepted by a Cloudflare Access `302` login redirect:
-   1. `cult.medolingo.me/api/v1/gate/*` → Action: **Bypass** (Everyone) — protected by `CULTIVATION_GATE_SECRET`.
-   2. `cult.medolingo.me/api/cron/tick` → Action: **Bypass** (Everyone) — protected by `CRON_SECRET`.
-   3. `novel.medolingo.me/api/health` → Action: **Bypass** (Everyone) — protected by `NOVEL_HEALTH_SECRET`.
-4. **Alternative (Without Cloudflare Access):** Toggle `AUTH_REQUIRED=true` + `OWNER_PASSWORD_HASH` atomically on both `cult.medolingo.me` and `novel.medolingo.me` (remember to escape `$` as `\$` if putting `scrypt$...` inside `.env.local`, or pass via Docker `environment:`).
+*(If you ever switch to `AUTH_REQUIRED=false` behind Cloudflare Zero Trust Access instead, create Self-Hosted Access apps for `cult.medolingo.me` and `novel.medolingo.me` and add the 3 mandatory `Bypass` rules for `cult.medolingo.me/api/v1/gate/*`, `cult.medolingo.me/api/cron/tick`, and `novel.medolingo.me/api/health`.)*
 
 ---
 
@@ -97,13 +87,15 @@ On the Linux VPS (e.g., `/opt/cultivation`):
 - Working directory: `/srv/cultivation` (alongside `/srv/mohasba` and `/srv/mohasba-test`).
 - `/srv/cultivation/docker-compose.override.yml` binds host `127.0.0.1:3002:3001` (avoiding `mohasba-test-app` on `3001`) and joins external Docker network `n8n-docker-caddy_default`.
 - `/opt/n8n-docker-caddy/caddy_config/Caddyfile` proxies `cult.medolingo.me` → `cultivation-app:3001` with automatic Let's Encrypt HTTPS and forwarded headers (`X-Forwarded-For`, `X-Forwarded-Proto`, stripping untrusted `CF-Connecting-IP` while DNS is `DNS Only`).
-- Build & start:
-  ```bash
-  cd /srv/cultivation
-  docker compose up -d --build
-  docker compose ps
-  docker logs -f cultivation-tracker --tail 50
+- Standard release deployment from local workspace (`d:\Ahmed\Projects\cultivation`):
+  ```powershell
+  git archive --format=tar.gz -o /tmp/cultivation-release.tar.gz HEAD
+  scp /tmp/cultivation-release.tar.gz vps:/tmp/cultivation-release.tar.gz
+  ssh vps "tar -xzf /tmp/cultivation-release.tar.gz -C /srv/cultivation && rm -f /tmp/cultivation-release.tar.gz && cd /srv/cultivation && docker compose up -d --build"
+  curl.exe -fsS https://cult.medolingo.me/api/health
   ```
+  *(Preserves server-only `/srv/cultivation/.env.local` and `/srv/cultivation/docker-compose.override.yml`, which are not tracked in Git.)*
+- **SQL Migrations Note:** Apply new `supabase/migrations/00XX_*.sql` files against `dlsxczjbtzykzhsiewec` before deploying app code that depends on them. Note that `0012_part2_sql_editor.sql` packages the 3 `DELETE`-containing functions from `0012` for Supabase SQL Editor execution where `apply_migration` blocks `DELETE` statements.
 
 *(Optional Alternative — Cloudflare Tunnel:* In Cloudflare Zero Trust → **Networks → Tunnels**, create tunnel `cultivation-vps`, store ONLY `TUNNEL_TOKEN=<token>` in `/srv/cultivation/.env` (`chmod 600`), route `cult.medolingo.me -> http://cultivation-app:3001`, and run `docker compose --profile prod up -d --build`.)*
 
@@ -195,8 +187,10 @@ No Cloudflare Pages redeploy is needed when adding chapters — the reader queri
   ```
 
 ### 9.2 Backups & Restore Drill
-- **App-Level JSON Backup:** Download anytime from `https://cult.medolingo.me` → الإعدادات → **نسخة احتياطية (JSON)** (`GET /api/backup/export` — exports full ledger, settings versions, realms, unlocked chapter IDs, and custom rewards; intentionally excludes `connector_secrets` and `owner_auth`).
-- **Database-Level Backup:** Use Supabase Dashboard → Database → Backups or periodic `pg_dump` for both `dlsxczjbtzykzhsiewec` and `xygibtrjzfennycqlfua`. (Novel prose is also permanently backed up in local `D:\Ahmed\Projects\other\temp-novel\translated_chapters\` and re-syncable anytime via `npm run chapters:push`.)
+- **App-Level Backup v2 (`GET /api/backup/export` & Vault `POST /api/vault/export`):**
+  - Public JSON export (`النسخة الاحتياطية` in Settings) exports ledger, settings versions, realms, shop inventory/catalog, unlocked chapter IDs, and custom rewards (strictly zero Vault metadata and zero `connector_secrets`/`owner_auth`).
+  - Paired encrypted Vault archive (`archive-v2.bin`, AES-256-GCM) exports all `internal.inner_demon_*` seals, historical `pricing_json` buckets, milestones, and crisis logs; restore is verified atomically in SQL via `internal.inner_demon_verify_import()`.
+- **Database-Level Backup:** Use Supabase Dashboard → Database → Backups or periodic `pg_dump` for `dlsxczjbtzykzhsiewec` (and `xygibtrjzfennycqlfua` if novel DB is active).
 
 ### 9.3 Common Troubleshooting
 | Symptom | Root Cause | Fix |
