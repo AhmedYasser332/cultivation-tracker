@@ -13,6 +13,7 @@ import {
 } from '@/domain/inner-world';
 import { formatNumber } from '@/domain/i18n/ar';
 import { breakthroughReadiness } from '@/client/store/breakthrough-readiness';
+import { useReducedMotion } from '@/client/lib/motion';
 
 const InnerWorld3DStage = dynamic(
   () =>
@@ -69,11 +70,7 @@ function BreakthroughModalContent() {
     };
   }, [setActiveBreakthroughCelebration]);
 
-  const isReducedMotion =
-    motionMode === 'reduced' ||
-    (motionMode === 'system' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const isReducedMotion = useReducedMotion(motionMode);
 
   const promoted = activeTab === 'world' && Boolean(data?.innerWorld);
   const playingFullscreenCinematic = Boolean(celebrated && promoted && !cinematicReveal && !isReducedMotion);

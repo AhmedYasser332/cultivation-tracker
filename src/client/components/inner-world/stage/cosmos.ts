@@ -1,5 +1,5 @@
 import { Color, CircleGeometry, CubicBezierCurve3, type BufferGeometry, DodecahedronGeometry, DoubleSide, IcosahedronGeometry, InstancedMesh, LatheGeometry, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, OctahedronGeometry, PlaneGeometry, PointLight, RingGeometry, SphereGeometry, TorusGeometry, Vector2 } from 'three';
-import * as F from './shaders';
+import { createShaderFactory, type ShaderFactory } from './shaders';
 import { IMMORTAL_POTENTIALS } from '@/domain/inner-world';
 import { getRealmStageRecipe, SPECTRUM_HEX, type StageScope, type StageEvent } from './recipes';
 import type { XYZ, buildCultivator } from './cultivator';
@@ -7,7 +7,6 @@ type FrameTask = (t: number) => void;
 type Animate = (fn: FrameTask) => void;
 export type StageAction = StageEvent & { duration: number; start: number };
 export interface VisualState { rank: number; scope: StageScope; level: number; potential: number; storm: boolean; aura: number }
-const U = F.shared;
 import { lines, cellNetwork, v, seed, series, put, group, mesh, basic, ball, ring, curve, tube, tubeGeo, surface, mergeGeos, xf, points, crystal } from './cultivator';
 const { sin, cos, PI, exp } = Math, tau = PI * 2, origin: XYZ = [0, 0, 0];
 const ice = '#71eaff', jade = '#50ffc4', gold = '#ffb74d', violet = '#b989ff', red = '#ff3344';
@@ -19,12 +18,12 @@ const metal = (c: string) => new MeshStandardMaterial({
   roughness: .17, metalness: .74, flatShading: true
 });
 const orb = (p: Object3D, xyz: XYZ, r: number, c: string, gain = 1) => ball(p, xyz, r, basic(c, gain));
-function gleam(p: Object3D, xyz: XYZ, r: number, c: string, gain = 1) {
+function gleam(p: Object3D, xyz: XYZ, r: number, c: string, F: ShaderFactory, gain = 1) {
   const cloud = points(p, [xyz], F.particles(c, r));
   cloud.material.uniforms.alpha!.value = gain;
   return cloud;
 }
-function landscape(p: Object3D, rank: number, animate: Animate) {
+function landscape(p: Object3D, rank: number, animate: Animate, F: ShaderFactory) {
   const radius = .455;
   ball(p, origin, radius, F.shell(ice, .94));
   for (let i = 0; i < 3; i++) {
@@ -77,9 +76,9 @@ function seal(parent: Object3D, pos: XYZ, r: number, c: string, animate: Animate
   crystal(g, origin, [.171 * r, .613 * r, .19 * r], metal(c));
   return g;
 }
-function solar(p: Object3D, r: number, animate: Animate) {
+function solar(p: Object3D, r: number, animate: Animate, F: ShaderFactory) {
   orb(p, origin, r * .18, gold, 3);
-  gleam(p, origin, r * 2, gold);
+  gleam(p, origin, r * 2, gold, F);
   for (let j = 0; j < 3; j++) {
     const lane = group(p), d = r * (.46 + .252 * j);
     lane.rotation.set(.8 - j * .19, j * .34, .25 * j);
@@ -88,7 +87,7 @@ function solar(p: Object3D, r: number, animate: Animate) {
     animate(t => planet.position.set(...at(t * (1.32 - .27 * j) + j * 2, d)));
   }
 }
-function galaxy(p: Object3D, r: number, n: number, animate: Animate) {
+function galaxy(p: Object3D, r: number, n: number, animate: Animate, F: ShaderFactory) {
   const disc = group(p);
   disc.rotation.set(.93, .2, -.21);
   for (let j = 0; j < 3; j++) {
@@ -99,12 +98,13 @@ function galaxy(p: Object3D, r: number, n: number, animate: Animate) {
     });
     points(disc, coords, F.particles([violet, ice, gold][j]!, r * (j === 2 ? .024 : .042)));
   }
-  gleam(disc, origin, 1.15 * r, violet, .48);
-  gleam(disc, origin, r * .58, gold, .82);
+  gleam(disc, origin, 1.15 * r, violet, F, .48);
+  gleam(disc, origin, r * .58, gold, F, .82);
   animate(t => disc.rotation.z = .18 * t);
   return disc;
 }
-export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: VisualState) {
+export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: VisualState, F: ShaderFactory = createShaderFactory()) {
+  const U = F.shared;
   const { rank: r, scope, level, potential } = state;
   const root = group(figure.body), tasks: FrameTask[] = [], animate: Animate = fn => tasks.push(fn);
   root.name = getRealmStageRecipe(r).signature;
@@ -115,7 +115,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
   U.immortal.value = +(r >= 33);
   let barrier: Object3D | null = null;
   const place = (x: number, y: number, z: number) => group(root, [x, y, z]);
-  if (r >= 12 && r < 39) cellNetwork(root, r, scope, animate);
+  if (r >= 12 && r < 39) cellNetwork(root, r, scope, animate, F);
   const world = () => {
     const g = group(root, figure.anchors.abdomen!.position.toArray());
     g.scale.setScalar(focus);
@@ -178,7 +178,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
     });
     points(root, series(340, i => [1.45 * cos(i) * seed(i), .40, .96 * sin(i)]), F.particles('#ff7b33', .105, 1));
   }
-  if (r >= 6 && r <= 9) landscape(world(), r, animate);
+  if (r >= 6 && r <= 9) landscape(world(), r, animate, F);
   if (r === 9) {
     const tGeos: BufferGeometry[] = [], cGeos: BufferGeometry[] = [], gPts = [];
     for (const s of [-1, 1]) for (let j = 0; j < 3; j++) {
@@ -225,11 +225,11 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
     animate(t => g.rotation.y = t);
   }
   if (r === 15) {
-    solar(world(), .543, animate);
+    solar(world(), .543, animate, F);
     for (const s of [-1, 1]) {
       const g = place(s * 1.38, 2.184, .67);
       ball(g, origin, .315, F.shell(ice));
-      solar(g, .303, animate);
+      solar(g, .303, animate, F);
     }
   }
   if (r === 16) {
@@ -258,14 +258,14 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
       rings.instanceMatrix.needsUpdate = true;
     });
   }
-  if (r === 17) galaxy(world(), 1.59, 2600, animate);
+  if (r === 17) galaxy(world(), 1.59, 2600, animate, F);
   if (r === 18) {
     const centers: XYZ[] = [[-1.421, 2.786, .28], [-1.12, 1.51, .762], [.04, 1.887, .824], [1.47, 2.03, .54], [1.218, 3.033, -.26]];
     const fGeos: BufferGeometry[] = [];
     centers.forEach((p, i) => {
       const g = group(root, p);
-      galaxy(g, .415, 440, animate);
-      galaxy(group(g, [.21, .18, .106]), .21, 220, animate);
+      galaxy(g, .415, 440, animate, F);
+      galaxy(group(g, [.21, .18, .106]), .21, 220, animate, F);
       if (i) {
         const a = centers[i - 1]!, mid = a.map((n, j) => (n + p[j]!) * .5) as XYZ;
         mid[2] += .3;
@@ -281,7 +281,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
       const g = place((j - (count - 1) / 2) * 1.09, 1.926 + .37 * (j % 2), 1.32);
       g.scale.setScalar(r === 19 ? 1 : .49);
       orb(g, origin, .15, gold, 3.2).name = 'central-universe';
-      gleam(g, origin, .85, gold, 1.55);
+      gleam(g, origin, .85, gold, F, 1.55);
       // Keep individually addressable anchors, but batch each system into three draws.
       const satellites = series(9, () => {
         const satellite = group(g);
@@ -321,7 +321,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
     for (let i = 0; i < 6; i++) {
       const plane = place(0, 2.66 + i * .276, -.44);
       ring(plane, origin, 1.69 - i * .159, .014, F.flow(i % 2 ? ice : violet), 0, 4);
-      galaxy(plane, .68, 280, animate);
+      galaxy(plane, .68, 280, animate, F);
       animate(t => plane.rotation.set(1.22 + .41 * cos(t + i * .33), .31 * sin(t), t * .19));
     }
   }
@@ -443,7 +443,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
     ball(g, origin, .447, F.shell(violet));
     if (r === 31) {
       const core = mesh(g, new DodecahedronGeometry(.243), metal(ice));
-      gleam(g, [0, 0, .237], .86, ice);
+      gleam(g, [0, 0, .237], .86, ice, F);
       animate(t => core.scale.setScalar(1 + .18 * sin(t * 3)));
     } else {
       for (const s of [-1, 1]) ring(g, origin, .391, .009, F.flow(s > 0 ? violet : ice), s * .95).material.uniforms.alpha!.value = .36;
@@ -469,7 +469,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
       if (lit) {
         crystal(g, origin, [.051, .147, .057], mat);
         crystal(g, origin, [.101, .036, .044], mat);
-        gleam(g, origin, .41, gold);
+        gleam(g, origin, .41, gold, F);
       }
     });
   }
@@ -530,7 +530,7 @@ export function buildRealm(figure: ReturnType<typeof buildCultivator>, state: Vi
   if (r === 38) {
     const heart = place(0, 2.422, .585);
     crystal(heart, origin, [.142, .216, .103], basic('#ffdf96', 2.49));
-    gleam(heart, origin, .74, gold);
+    gleam(heart, origin, .74, gold, F);
     for (const s of [-1, 1]) {
       const cycle = ring(heart, origin, 1.31 + s * .26, .009, F.flow(gold, .11), s * 1.17);
       animate(t => cycle.rotation.y = s * t * .14);

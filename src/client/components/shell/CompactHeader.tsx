@@ -31,10 +31,10 @@ export function CompactHeader({ inline }: { inline: boolean }) {
 
         {inline && <PrimaryNav variant="inline" />}
         {inline && activeTab !== 'sanctum' && <>
-          <div className="hidden xl:block"><HeroBalances account={accountState} compact /></div>
+          <div className="hidden 2xl:block"><HeroBalances account={accountState} compact /></div>
           <button type="button" aria-label="عرض الأرصدة الأربعة" aria-haspopup="dialog"
             onClick={() => showBalances(true)}
-            className="tap-target rounded-xl border border-(--sky-border) px-2 text-xs text-(--sky-gold) xl:hidden">
+            className="tap-target shrink-0 rounded-xl border border-(--sky-border) px-2 text-xs text-(--sky-gold) 2xl:hidden">
             أحجار <bdi dir="ltr">{compact.format(accountState.stone_balance)}</bdi>
           </button>
         </>}

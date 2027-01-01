@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "محراب الصقل — عدّاد الخلوة لـ Toggl",
   "short_name": "Seclusion HUD",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "شريط متابعة مدمج داخل واجهة Toggl Track لمحطات الخلوة (0.5س..4س)، وزن المشروع، المحنة اليومية، ومضاعف التشي والأحجار بدون استهلاك API.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -37,7 +37,13 @@
         "https://track.toggl.com/*"
       ],
       "js": [
+        "shared/seclusion-math-core.js",
+        "shared/seclusion-buff-copy.js",
+        "shared/seclusion-stitch.js",
         "shared/seclusion-math.js",
+        "content/toggl-hud-styles.js",
+        "content/toggl-dom-scanner.js",
+        "content/toggl-hud-view.js",
         "content/toggl-hud.js"
       ],
       "run_at": "document_idle"

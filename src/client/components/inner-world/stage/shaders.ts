@@ -1,9 +1,14 @@
 import { AdditiveBlending, Color, DoubleSide, NormalBlending, ShaderMaterial, Vector3, type ColorRepresentation, type Texture, type Matrix4 } from 'three';
 const U = <V>(value: V) => ({ value }), color = (c: ColorRepresentation) => U(new Color(c));
-export const shared = {
-  time: U(0), immortal: U(0), silent: U(0), storm: U(0), power: U(0),
-  qi: color('#50ffde'), viewport: U(800), ripple: U(new Vector3()), elapsed: U(5)
-};
+
+export function createSharedUniforms() {
+  return {
+    time: U(0), immortal: U(0), silent: U(0), storm: U(0), power: U(0),
+    qi: color('#50ffde'), viewport: U(800), ripple: U(new Vector3()), elapsed: U(5)
+  };
+}
+export type StageSharedUniforms = ReturnType<typeof createSharedUniforms>;
+
 // Sanitize before any half-float write. clamp alone cannot repair a NaN on D3D11.
 export const guards = `
   vec3 safeNorm(vec3 v){float l=dot(v,v);return l>1e-8 && l<1e30?v*inversesqrt(l):vec3(0.,0.,1.);}
@@ -52,19 +57,20 @@ const shading = `
     return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+1.),b.x),b.y);
   }
 `;
-function shader(c: ColorRepresentation, fragment: string, move = '', extra = {}, mode = 'add') {
-  const mat = new ShaderMaterial({
-    uniforms: { ...shared, ink: color(c), alpha: U(1), ...extra },
-    vertexShader: vertex(move), fragmentShader: declarations + shading + fragment,
-    side: DoubleSide, transparent: mode !== 'solid', depthWrite: mode === 'solid',
-    blending: mode === 'add' ? AdditiveBlending : NormalBlending
-  });
-  mat.forceSinglePass = true;
-  return mat;
-}
+export function createShaderFactory(shared: StageSharedUniforms = createSharedUniforms()) {
+  function shader(c: ColorRepresentation, fragment: string, move = '', extra = {}, mode = 'add') {
+    const mat = new ShaderMaterial({
+      uniforms: { ...shared, ink: color(c), alpha: U(1), ...extra },
+      vertexShader: vertex(move), fragmentShader: declarations + shading + fragment,
+      side: DoubleSide, transparent: mode !== 'solid', depthWrite: mode === 'solid',
+      blending: mode === 'add' ? AdditiveBlending : NormalBlending
+    });
+    mat.forceSinglePass = true;
+    return mat;
+  }
 
-// Stylized Xianxia silk, warm subsurface skin, anisotropic hair, and luminous lotus petals.
-export function silk(c: ColorRepresentation, kind = 'robe') {
+  // Stylized Xianxia silk, warm subsurface skin, anisotropic hair, and luminous lotus petals.
+  function silk(c: ColorRepresentation, kind = 'robe') {
   const petal = kind === 'petal', cloth = kind === 'ribbon' || kind === 'cuff';
   const move = petal ? 'p.y+=.036*sin(time*1.12+p.z)*st.y*st.y;' :
     cloth ? `p.z+=.045*st.y*sin(time*1.65+p.x*3.5+st.y*6.);
@@ -117,7 +123,7 @@ export function silk(c: ColorRepresentation, kind = 'robe') {
   }, 'solid');
 }
 
-export function flow(c: ColorRepresentation, speed = .48, start = 0) {
+function flow(c: ColorRepresentation, speed = .48, start = 0) {
   return shader(c, `
     uniform float speed, start;
     void main(){
@@ -128,7 +134,7 @@ export function flow(c: ColorRepresentation, speed = .48, start = 0) {
       gl_FragColor=vec4(safeRgb(col*(1.+power*.9)),clamp(alpha*(.52+.48*line),0.,1.));
     }`, '', { speed: U(speed), start: U(start) });
 }
-export function shell(c: ColorRepresentation, strength = 1) {
+function shell(c: ColorRepresentation, strength = 1) {
   return shader(c, `
     void main(){
       float f=edge();
@@ -136,7 +142,7 @@ export function shell(c: ColorRepresentation, strength = 1) {
       gl_FragColor=vec4(safeRgb(ink*glow),clamp(alpha*smoothstep(.22,1.6,depth),0.,1.));
     }`, '', { alpha: U(strength) });
 }
-export function shaft(c: ColorRepresentation) {
+function shaft(c: ColorRepresentation) {
   return shader(c, `
     void main(){
       float softness=safePow(1.-edge(),2.)*safePow(sin(st.y*3.14159),1.25);
@@ -146,7 +152,7 @@ export function shaft(c: ColorRepresentation) {
     }`);
 }
 // Breakthrough heaven-piercing light pillar with smooth fresnel & vertical falloff.
-export function pillar(c: ColorRepresentation) {
+function pillar(c: ColorRepresentation) {
   return shader(c, `
     void main(){
       float core=safePow(1.-edge(),1.35);
@@ -156,7 +162,7 @@ export function pillar(c: ColorRepresentation) {
       gl_FragColor=vec4(safeRgb(col*streak),clamp(alpha*core*vFade*1.5,0.,1.));
     }`);
 }
-export function ocean(mist: boolean) {
+function ocean(mist: boolean) {
   return shader('#3deaff', `
     void main(){
       if(length(st-.5)>.5) discard;
@@ -168,7 +174,7 @@ export function ocean(mist: boolean) {
     `, { alpha: U(mist ? .13 : .33) });
 }
 // Noble Xianxia Celestial Law Dome: geometric meridian/latitude arcs & star intersections (no sci-fi hex).
-export function dome(c: ColorRepresentation) {
+function dome(c: ColorRepresentation) {
   return shader(c, `
     void main(){
       float lon=abs(fract(st.x*12.+.5)-.5);
@@ -185,7 +191,7 @@ export function dome(c: ColorRepresentation) {
       gl_FragColor=vec4(safeRgb(col*(1.+wave*1.3)),clamp(a,0.,1.));
     }`);
 }
-export function tail(c: ColorRepresentation, earned: boolean) {
+function tail(c: ColorRepresentation, earned: boolean) {
   return shader(c, `
     uniform float earned;
     void main(){
@@ -204,7 +210,7 @@ export function tail(c: ColorRepresentation, earned: boolean) {
       p.z+=st.y*(.14*sin(st.y*10.+time)+.045*sin(st.x*20.+time));
     `, { earned: U(+earned) });
 }
-export function shock(c: ColorRepresentation) {
+function shock(c: ColorRepresentation) {
   return shader(c, `
     void main(){
       float r=length(st-.5)*2.;
@@ -214,7 +220,7 @@ export function shock(c: ColorRepresentation) {
 }
 
 // Analytic curl of a trigonometric vector field. All drift stays on the GPU.
-export function particles(c: ColorRepresentation, size: number, mode = 0) {
+function particles(c: ColorRepresentation, size: number, mode = 0) {
   return new ShaderMaterial({
     uniforms: { ...shared, ink: color(c), alpha: U(1), mode: U(mode), size: U(size), phase: U(0) },
     depthWrite: false, transparent: true, blending: AdditiveBlending,
@@ -265,7 +271,7 @@ export function particles(c: ColorRepresentation, size: number, mode = 0) {
 }
 
 // Smooth atmospheric Guilin / Huangshan ink-wash karst peaks + serene OPM twilight pearl horizon.
-export function sky() {
+function sky() {
   return shader('#0b2546', `
     float karst(float x, float shift) {
       float a=sin(x*1.55+shift)*.5+.5;
@@ -296,7 +302,7 @@ export function sky() {
     }`, '', {}, 'solid');
 }
 
-export function floor(texture: Texture, matrix: Matrix4) {
+function floor(texture: Texture, matrix: Matrix4) {
   return shader('#07323a', `
     uniform sampler2D mirror;
     uniform mat4 reflection;
@@ -321,4 +327,9 @@ export function floor(texture: Texture, matrix: Matrix4) {
                         mix(opmWater,opmEdge,smoothstep(3.2,10.5,r)),silent);
       gl_FragColor=vec4(safeRgb(finalCol),1.);
     }`, '', { mirror: U(texture), reflection: U(matrix), caustic: U(0) }, 'solid');
+  }
+
+  return { shared, guards, silk, flow, shell, shaft, pillar, ocean, dome, tail, shock, particles, sky, floor };
 }
+
+export type ShaderFactory = ReturnType<typeof createShaderFactory>;

@@ -23,8 +23,12 @@ function render() {
 
   const projMeta = MATH.resolveProjectMetaByName(timer?.projectName, cfg);
   const resolvedOffers = MATH.resolveSessionBuffOffers(cfg, timer, running);
+  const liveSeconds = running ? Math.max(0, elapsedSeconds - carryoverSeconds) : 0;
   const prog = MATH.computeHudProgress({
     elapsedSeconds,
+    liveSeconds,
+    segments: running && Array.isArray(timer?.carryoverSegments) ? timer.carryoverSegments : undefined,
+    config: cfg,
     qiBrackets: cfg.qi_brackets,
     stoneBrackets: cfg.stone_brackets,
     projectWeight: projMeta.weight,
@@ -174,5 +178,23 @@ function load() {
 load();
 chrome.runtime.sendMessage({ type: 'REFRESH_CONFIG_IF_STALE', forceFast: true }, () => {
   if (!chrome.runtime.lastError) load();
+});
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !state) return;
+  let prefsUpdated = false;
+  let dirty = false;
+  for (const key of ['activeTimer', 'lastStopped', 'hudConfig', 'authNeeded', 'domClearedAtMs', 'prefs']) {
+    if (Object.prototype.hasOwnProperty.call(changes, key)) {
+      if (key === 'prefs') {
+        state.prefs = { ...state.prefs, ...(changes.prefs.newValue || {}) };
+        prefsUpdated = true;
+      } else {
+        state[key] = changes[key].newValue ?? (key === 'domClearedAtMs' ? 0 : key === 'authNeeded' ? false : null);
+      }
+      dirty = true;
+    }
+  }
+  if (prefsUpdated) syncPrefsUi();
+  if (dirty) render();
 });
 window.setInterval(render, 1000);

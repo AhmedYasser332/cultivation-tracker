@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { MotionMode } from '@/client/types/bootstrap';
+import { isReducedMotionActive, subscribeSystemMotionChange } from '@/client/lib/motion';
 import { getRealmStageRecipe, type StageDriver, type StageSceneOptions, type StageActionKind } from './stage/recipes';
 import { consumeWorldEvent, getLatestUnseenWorldEvent } from '@/client/store/stage-events';
 import type { InnerWorldLandmarksMap } from '@/domain/types';
@@ -51,12 +52,8 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   const front = host.querySelector<HTMLCanvasElement>('canvas:last-child')!.getContext('2d');
   if (!back || !front) return;
   const rig = host.querySelector('div')!;
-  const body = rig.querySelector<SVGGElement>('[data-cultivator]')!;
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const isStill = (s: Stage | undefined) => {
-    const mode = s?.motionMode ?? 'system';
-    return mode === 'reduced' || (mode === 'system' && motion.matches);
-  };
+  let body = rig.querySelector<SVGGElement>('[data-cultivator]');
+  const isStill = (s: Stage | undefined) => isReducedMotionActive(s?.motionMode ?? 'system');
   let stage: Stage | undefined;
   let spins: SVGGElement[] = [], shimmer: SVGGElement | null = null;
   let width = 0, height = 0, scale = 1, fit = 1;
@@ -103,7 +100,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
       width, height, scale, fit, x, y, t, cinematicAge: time - breakthroughStartTime, action, ripples,
     });
     rig.style.transform = `rotateX(${-y * .08}rad) rotateY(${yaw * .72}rad)`;
-    body.setAttribute('transform', `translate(0 ${-lift})`);
+    body?.setAttribute('transform', `translate(0 ${-lift})`);
     for (const g of spins) g.setAttribute('transform', `rotate(${t * Number(g.dataset.spin)})`);
     shimmer?.setAttribute('opacity', String(.82 + .18 * Math.cos(t * 2)));
     if (!still) frame = requestAnimationFrame(draw);
@@ -165,11 +162,12 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
   host.addEventListener('pointermove', move);
   host.addEventListener('pointerleave', center);
   host.addEventListener('click', tap);
-  motion.addEventListener('change', refresh);
+  const stopMotionWatch = subscribeSystemMotionChange(refresh);
   document.addEventListener('visibilitychange', refresh);
   window.addEventListener('resize', onResize);
   return {
     bindSvg() {
+      body = rig.querySelector<SVGGElement>('[data-cultivator]');
       spins = Array.from(rig.querySelectorAll<SVGGElement>('[data-spin]'));
       shimmer = rig.querySelector('[data-shimmer]');
     },
@@ -215,7 +213,7 @@ function mountScene(host: HTMLDivElement, setDisplayRank: (rank: number) => void
       host.removeEventListener('pointermove', move);
       host.removeEventListener('pointerleave', center);
       host.removeEventListener('click', tap);
-      motion.removeEventListener('change', refresh);
+      stopMotionWatch();
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('resize', onResize);
     },
@@ -241,28 +239,46 @@ export function InnerWorld3DStage(props: Stage) {
   useLayoutEffect(() => { latest.current = props; sync.current(); }, [props, stageMode]);
   useEffect(() => {
     const view = host.current!, layer = fallback.current!;
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const canvasController = new AbortController();
     const canvas = document.createElement('canvas');
     canvas.className = 'absolute inset-0 size-full opacity-0 transition-opacity duration-200';
     let context: WebGL2RenderingContext | null = null;
-    let alive = true, visible = false, loading = false, failed = false;
+    let alive = true, visible = false, loading = false, failed = false, contextLost = false;
     let previous: Stage | undefined, handled: number | undefined;
     let renderer: ReturnType<typeof mountScene>;
-    const allowed = () => !latest.current.staticFallback && (latest.current.motionMode === 'full' ||
-      ((latest.current.motionMode ?? 'system') === 'system' && !media.matches));
+    const allowed = () => !latest.current.staticFallback && !isReducedMotionActive(latest.current.motionMode ?? 'system');
     const options = (s: Stage): StageSceneOptions => ({
       canvas, rank: s.rank, scope: s.scope, level: s.fledglingColorLevel, potential: s.immortalPotentialTier,
-      storm: s.tribulationActive, equippedAura: s.equippedAura, onFailure: fail, onRank: setShown,
+      storm: s.tribulationActive, equippedAura: s.equippedAura,
+      onFailure: fail, onContextLost: handleContextLost, onRank: setShown,
     });
-    function release(nextMode: 'loading' | 'fallback' = 'fallback') {
+    function release(nextMode: 'loading' | 'fallback' = 'fallback', keepCanvas = false) {
       driver.current?.dispose();
       driver.current = null;
       canvas.classList.add('opacity-0');
       canvas.classList.remove('opacity-100');
-      canvas.remove();
+      canvas.classList.add('pointer-events-none');
+      if (!keepCanvas) canvas.remove();
       previous = undefined;
       if (alive) { setStageMode(nextMode); setOrbit(false); }
     }
+    function handleContextLost() {
+      if (!alive || contextLost) return;
+      contextLost = true;
+      release('fallback', true);
+      refresh();
+    }
+    function handleContextRestored() {
+      if (!alive) return;
+      contextLost = false;
+      failed = false;
+      refresh();
+    }
+    canvas.addEventListener('webglcontextlost', (ev) => {
+      ev.preventDefault();
+      handleContextLost();
+    }, { signal: canvasController.signal });
+    canvas.addEventListener('webglcontextrestored', handleContextRestored, { signal: canvasController.signal });
     function fail() {
       if (!alive) return;
       failed = true;
@@ -275,10 +291,14 @@ export function InnerWorld3DStage(props: Stage) {
       try {
         context = canvas.getContext('webgl2', { alpha:false, antialias:false, preserveDrawingBuffer:true,
           powerPreference:'high-performance' });
-        if (!context) return fail();
+        if (!context || context.isContextLost()) {
+          if (context?.isContextLost()) { handleContextLost(); return; }
+          return fail();
+        }
         const { mountCultivatorStage } = await import('./stage/scene');
-        if (!alive || !active() || !allowed() || failed) return;
-        view.appendChild(canvas);
+        if (!alive || !active() || !allowed() || failed || contextLost) return;
+        if (!canvas.isConnected) view.appendChild(canvas);
+        canvas.classList.remove('pointer-events-none');
         driver.current = mountCultivatorStage(view, options(latest.current));
         previous = undefined;
         setStageMode('webgl');
@@ -294,7 +314,7 @@ export function InnerWorld3DStage(props: Stage) {
     function refresh() {
       if (!alive) return;
       const s = latest.current;
-      const canUseWebgl = allowed() && !failed;
+      const canUseWebgl = allowed() && !failed && !contextLost;
       if (!canUseWebgl && driver.current) release('fallback');
       const d = driver.current;
       const running = active();
@@ -316,7 +336,7 @@ export function InnerWorld3DStage(props: Stage) {
         renderer?.dispose();
         renderer = undefined;
       }
-      const ready = running && (d || failed || !allowed());
+      const ready = running && (Boolean(d) || !canUseWebgl);
       const rawPending = getLatestUnseenWorldEvent();
       if (s.mode === 'breakthrough' && rawPending?.kind === 'breakthrough') {
         consumeWorldEvent(rawPending.key);
@@ -357,15 +377,18 @@ export function InnerWorld3DStage(props: Stage) {
     observer.observe(view);
     sync.current = refresh;
     document.addEventListener('visibilitychange', refresh);
-    media.addEventListener('change', refresh);
+    const stopMotionWatch = subscribeSystemMotionChange(refresh);
     return () => {
       alive = false;
+      canvasController.abort();
       observer.disconnect();
       document.removeEventListener('visibilitychange', refresh);
-      media.removeEventListener('change', refresh);
+      stopMotionWatch();
       renderer?.dispose();
       release();
-      context?.getExtension('WEBGL_lose_context')?.loseContext();
+      if (context && !context.isContextLost()) {
+        context.getExtension('WEBGL_lose_context')?.loseContext();
+      }
     };
   }, []);
 
@@ -390,7 +413,7 @@ export function InnerWorld3DStage(props: Stage) {
         className={`relative touch-pan-y ${props.promoted ? 'min-h-0 flex-1' : cinematic ? 'h-[220px] sm:h-[260px]' : 'h-[clamp(300px,94cqw,492px)]'}`}>
         <div ref={fallback} className={stageMode === 'fallback' ? 'absolute inset-0 [perspective:900px]' : 'hidden'}>
           <canvas className="absolute inset-0 size-full" />
-          <div className="absolute inset-0">{figure({ ...props, rank }, id)}</div>
+          <div className="absolute inset-0">{stageMode === 'fallback' ? figure({ ...props, rank }, id) : null}</div>
           <canvas className="pointer-events-none absolute inset-0 size-full" />
         </div>
         {stageMode === 'loading' && (

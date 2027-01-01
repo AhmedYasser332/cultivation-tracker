@@ -9,16 +9,16 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { v, seed, series, mesh, group, points, ring, basic, dispose, ball, tube, tubeGeo, crystal, mergeGeos, xf, buildCultivator, type XYZ } from './cultivator';
 import { buildRealm, actionEnvelope, beginAction, type StageAction, type VisualState } from './cosmos';
 import { SPECTRUM_HEX as spectrum, type StageDriver, type StageSceneOptions, type StageEvent } from './recipes';
-import * as F from './shaders';
+import { createShaderFactory, type ShaderFactory } from './shaders';
 
-const U = F.shared;
 const { sin, cos, PI } = Math, tau = PI * 2, origin: XYZ = [0, 0, 0];
 const ice = '#71eaff', jade = '#50ffc4', gold = '#ffb74d', violet = '#b989ff';
 const at = (a: number, r: number, z = 0): XYZ => [r * cos(a), r * sin(a), z];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const auras = ['', 'aura_jade', 'aura_ember', 'aura_rain', 'aura_filament', 'aura_lotus'];
 
-export function effects(scene: Object3D) {
+export function effects(scene: Object3D, F: ShaderFactory = createShaderFactory()) {
+  const U = F.shared;
   const groupFX = group(scene), storm = group(groupFX), bursts = group(groupFX);
   const bolts: Object3D[] = [];
   for (const s of [-1, 1]) {
@@ -200,6 +200,8 @@ export function mountCultivatorStage(container: HTMLElement, options: StageScene
     throw error;
   }
   function init(): StageDriver {
+    const F = createShaderFactory();
+    const U = F.shared;
     const controller = new AbortController(), { signal } = controller;
     const canvas = options.canvas ?? document.createElement('canvas');
     if (!options.canvas) {
@@ -207,7 +209,13 @@ export function mountCultivatorStage(container: HTMLElement, options: StageScene
       container.appendChild(canvas);
       cleanup.push(() => canvas.remove());
     }
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(e); }, { signal });
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      if (disposed) return;
+      destroy();
+      if (options.onContextLost) options.onContextLost(e);
+      else options.onFailure?.(e);
+    }, { signal });
     cleanup.push(() => controller.abort());
     const state: VisualState = {
       rank: options.rank, scope: options.scope, level: options.level ?? 0,
@@ -274,8 +282,8 @@ export function mountCultivatorStage(container: HTMLElement, options: StageScene
     const rim = directional(0x6cffe5, 3, [0, 5, -3]);
     const core = new PointLight(0x57ffeb, .44, 2.48);
     scene.add(core);
-    const figure = buildCultivator(scene), pool = effects(scene);
-    let realm = buildRealm(figure, state);
+    const figure = buildCultivator(scene, F), pool = effects(scene, F);
+    let realm = buildRealm(figure, state, F);
     // Compress toward the sternum without shifting the subject away from the body.
     function morph(layer: typeof realm, amount: number) {
       const scale = 1 - .32 * amount;
@@ -354,7 +362,7 @@ export function mountCultivatorStage(container: HTMLElement, options: StageScene
       if (changed) {
         dispose(realm.root);
         Object.assign(state, { rank: next.rank, scope: next.scope, level: next.level ?? 0, potential: next.potential ?? 0 });
-        realm = buildRealm(figure, state);
+        realm = buildRealm(figure, state, F);
         next.onRank?.(next.rank);
       }
       if (changed || state.aura !== aura) pool.equip(aura, next.rank);

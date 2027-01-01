@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Euler, Float32BufferAttribute, Group, InstancedMesh, Line, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OctahedronGeometry, PlaneGeometry, Points, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, IcosahedronGeometry, type Curve, LineSegments, LineBasicMaterial, AdditiveBlending, type Material, type ColorRepresentation } from 'three';
 const { sin, cos, PI, exp, pow } = Math, tau = PI * 2;
 import type { StageScope } from './recipes';
-import * as F from './shaders';
+import { createShaderFactory, type ShaderFactory } from './shaders';
 export type XYZ = [number, number, number];
 type Surface = (u: number, t: number) => XYZ;
 type Path = XYZ[] | Curve<Vector3>;
@@ -251,7 +251,7 @@ function sculptHead(root: Object3D, m: Fabrics) {
   return head;
 }
 
-function buildBodyAndRobes(root: Object3D, m: Fabrics) {
+function buildBodyAndRobes(root: Object3D, m: Fabrics, F: ShaderFactory) {
   const { navy, lining, jade, cuff, gold, silver, skin } = m;
   const skinParts = [], navyParts = [], liningParts = [], jadeParts = [], goldParts = [], silverParts: BufferGeometry[] = [], cuffParts = [];
 
@@ -378,7 +378,7 @@ function buildBodyAndRobes(root: Object3D, m: Fabrics) {
   return torso;
 }
 
-function pedestal(parent: Object3D) {
+function pedestal(parent: Object3D, F: ShaderFactory) {
   const lotus = group(parent), discs = [];
   for (let j = 0; j < 3; j++) {
     const n = 18 - j * 3, material = F.silk(['#104562', '#156779', '#249a8c'][j]!, 'petal');
@@ -420,7 +420,7 @@ function pedestal(parent: Object3D) {
   return { lotus, discs };
 }
 
-function meridians(parent: Object3D) {
+function meridians(parent: Object3D, F: ShaderFactory) {
   const net = group(parent), nodes: XYZ[] = [], paths: XYZ[][] = [];
   const coreGeos: BufferGeometry[] = [], haloGeos: BufferGeometry[] = [];
   for (const s of [-1, 1]) {
@@ -452,7 +452,7 @@ function meridians(parent: Object3D) {
   return { net, paths };
 }
 
-function fabrics() {
+function fabrics(F: ShaderFactory) {
   return {
     navy: F.silk('#12355c'), lining: F.silk('#174561'), jade: F.silk('#147871'),
     cuff: F.silk('#165a6d', 'cuff'), hair: F.silk('#0a1529', 'hair'),
@@ -462,12 +462,12 @@ function fabrics() {
   };
 }
 
-export function buildCultivator(scene: Object3D) {
+export function buildCultivator(scene: Object3D, F: ShaderFactory = createShaderFactory()) {
   const root = group(scene), body = group(root), floating = group(root);
-  const m = fabrics();
-  const torso = buildBodyAndRobes(body, m);
+  const m = fabrics(F);
+  const torso = buildBodyAndRobes(body, m, F);
   sculptHead(body, m);
-  const { lotus, discs } = pedestal(scene), { net, paths } = meridians(body);
+  const { lotus, discs } = pedestal(scene, F), { net, paths } = meridians(body, F);
 
   // Graceful floating silk celestial sashes merged into 2 draw calls (jade + gold).
   const jadeSashes: BufferGeometry[] = [], goldSashes: BufferGeometry[] = [];
@@ -517,7 +517,7 @@ export function lines(p: Object3D, coords: XYZ[], c: string, opacity: number) {
     color: c, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false
   })));
 }
-export function cellNetwork(parent: Object3D, rank: number, scope: StageScope, animate: (fn: (t: number) => void) => void) {
+export function cellNetwork(parent: Object3D, rank: number, scope: StageScope, animate: (fn: (t: number) => void) => void, F: ShaderFactory = createShaderFactory()) {
   const gold = '#ffb74d', red = '#ff3344', ice = '#71eaff';
   const net = group(parent), vertices: XYZ[] = [], links: XYZ[] = [];
   const color = rank >= 33 ? gold : rank === 29 ? red : ice;

@@ -20,6 +20,7 @@ export interface StageSceneOptions {
   storm?: boolean;
   equippedAura?: string | null;
   onFailure?: (cause: unknown) => void;
+  onContextLost?: (event: Event) => void;
   onRank?: (rank: number) => void;
   canvas?: HTMLCanvasElement;
 }

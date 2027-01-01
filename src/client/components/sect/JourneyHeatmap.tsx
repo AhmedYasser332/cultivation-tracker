@@ -65,14 +65,16 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
         ) : null}
       </div>
 
-      <div className="flex items-center justify-between gap-1 text-xs lg:hidden">
-        <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2" disabled={start === 0}
-          onClick={() => { changeWeek(week + 1); setSelectedDate(days[start - 1]?.date ?? null); }}>الأسبوع السابق</button>
-        <bdi dir="ltr">{days[start]?.date}</bdi>
-        <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2" disabled={!week}
-          onClick={() => { changeWeek(week - 1); setSelectedDate(days[end]?.date ?? null); }}>الأسبوع التالي</button>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs lg:hidden">
+        <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2.5" disabled={start === 0}
+          aria-label="الأسبوع السابق"
+          onClick={() => { changeWeek(week + 1); setSelectedDate(days[start - 1]?.date ?? null); }}>السابق</button>
+        <bdi dir="ltr" className="tabular font-semibold">{days[start]?.date}</bdi>
+        <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2.5" disabled={!week}
+          aria-label="الأسبوع التالي"
+          onClick={() => { changeWeek(week - 1); setSelectedDate(days[end]?.date ?? null); }}>التالي</button>
       </div>
-      <div className="grid grid-cols-7 gap-px lg:grid-cols-20 lg:gap-1">
+      <div className="grid min-w-0 grid-cols-7 gap-1 lg:grid-cols-20">
         {days.map((d, i) => {
           const isSelected = selected?.date === d.date;
           return (
@@ -83,7 +85,7 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
               title={`${d.date}: ${formatDurationAr(d.activeSeconds)}`}
               aria-label={`يوم ${d.date}: ${formatDurationAr(d.activeSeconds)}`}
               aria-pressed={isSelected}
-              className={`tap-target relative rounded-md border ${i < start || i >= end ? 'hidden lg:block' : ''}`}
+              className={`relative flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-md border lg:min-h-[30px] ${i < start || i >= end ? 'hidden lg:flex' : ''}`}
               style={{
                 background: levelBg(d.level),
                 borderColor: isSelected ? 'var(--ink)' : 'var(--hairline)',

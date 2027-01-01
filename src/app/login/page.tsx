@@ -3,15 +3,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconEye, IconEyeOff, IconLock } from '@/client/components/icons';
+import { sanitizeReturnTo } from '@/client/lib/return-to';
 
 function getSafeReturnTo(): string {
   if (typeof window === 'undefined') return '/';
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get('returnTo');
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/login')) {
-    return '/';
-  }
-  return raw;
+  return sanitizeReturnTo(params.get('returnTo'), window.location.origin);
 }
 
 export default function LoginPage() {
@@ -19,15 +16,30 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [cooldownSec, setCooldownSec] = useState(0);
+  const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const cooldownSec =
+    cooldownUntilMs !== null ? Math.max(0, Math.ceil((cooldownUntilMs - nowMs) / 1000)) : 0;
 
   useEffect(() => {
-    if (cooldownSec <= 0) return;
-    const id = window.setInterval(() => {
-      setCooldownSec((s) => (s <= 1 ? 0 : s - 1));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [cooldownSec]);
+    if (cooldownUntilMs === null) return;
+    const syncClock = () => {
+      const current = Date.now();
+      if (current >= cooldownUntilMs) {
+        setCooldownUntilMs(null);
+      } else {
+        setNowMs(current);
+      }
+    };
+    syncClock();
+    const id = window.setInterval(syncClock, 500);
+    document.addEventListener('visibilitychange', syncClock);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', syncClock);
+    };
+  }, [cooldownUntilMs]);
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
@@ -45,7 +57,10 @@ export default function LoginPage() {
     } catch (err) {
       if (err instanceof ApiRequestError) {
         if (err.status === 429 && err.payload.retryAfterSeconds) {
-          setCooldownSec(Math.ceil(err.payload.retryAfterSeconds));
+          const retryMs = Math.ceil(err.payload.retryAfterSeconds) * 1000;
+          const now = Date.now();
+          setNowMs(now);
+          setCooldownUntilMs(now + retryMs);
           setErrorMsg('تجاوزت الحد المسموح لمحاولات الدخول — يرجى الانتظار قبل إعادة المحاولة');
         } else if (err.status === 401) {
           setErrorMsg('كلمة المرور غير صحيحة');

@@ -2,12 +2,14 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import { useCultivationUi } from '@/client/store/cultivation-provider';
+import { isReducedMotionActive } from '@/client/lib/motion';
 import { RealmAtlasPanel } from './RealmAtlasPanel';
 import { RankBadge } from './RankBadge';
 
 export function AtlasDrawer() {
   const ref = useRef<HTMLDialogElement>(null);
-  const { setAtlasOpen } = useCultivationUi();
+  const { setAtlasOpen, motionMode } = useCultivationUi();
+  const initialMotionRef = useRef(motionMode);
   useLayoutEffect(() => {
     const dialog = ref.current!;
     const previous = document.activeElement;
@@ -22,7 +24,7 @@ export function AtlasDrawer() {
     }
     dialog.showModal();
     dialog.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.motion !== 'reduced') {
+    if (!isReducedMotionActive(initialMotionRef.current)) {
       dialog.lastElementChild?.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 200, easing: 'ease-out' });
     }
     return () => {

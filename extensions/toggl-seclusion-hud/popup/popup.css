@@ -18,7 +18,10 @@ body {
   padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
   font-size: 11px; color: #F7D77B;
 }
-.banner a { color: #FFFFFF; font-weight: 700; text-decoration: underline; }
+.banner a {
+  color: #FFFFFF; font-weight: 700; text-decoration: underline;
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 6px;
+}
 .hidden { display: none; }
 .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .cp {
@@ -55,14 +58,17 @@ body {
   border-top: 1px solid #22352F; padding-top: 10px;
   display: flex; flex-direction: column; gap: 8px;
 }
-.toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 11px; }
+.toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 11px; min-height: 44px; }
+.toggle input[type="checkbox"] { width: 18px; height: 18px; accent-color: #3DD5A8; flex-shrink: 0; }
 .url-row, .actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 input[type="url"] {
   flex: 1; background: #16221F; color: #F3F0E7; border: 1px solid #2F4B44;
-  border-radius: 8px; padding: 6px 8px; font-size: 11px;
+  border-radius: 8px; padding: 6px 10px; min-height: 44px; font-size: 11px;
 }
 .btn {
   background: #1B2B27; color: #E5EFEA; border: 1px solid #2F4B44;
-  border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  border-radius: 8px; padding: 6px 12px; min-height: 44px; min-width: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; cursor: pointer;
 }
 .btn.primary { background: #1D7A63; border-color: #29A687; color: #FFFFFF; }
