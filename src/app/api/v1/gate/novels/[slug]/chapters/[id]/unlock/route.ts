@@ -18,8 +18,17 @@ export async function POST(
 
   const { slug, id } = await context.params;
   const chapterId = Number(id);
+  const rawText = (await req.text()).trim();
+  let rawBody: unknown = undefined;
+  if (rawText.length > 0) {
+    try {
+      rawBody = JSON.parse(rawText);
+    } catch {
+      return jsonNoStore({ error: 'VALIDATION_ERROR' }, 400);
+    }
+  }
   const res = await gateUnlockChapter({
-    rawBody: req.body ? await req.json().catch(() => null) : undefined,
+    rawBody,
     novelSlug: slug,
     chapterId,
     idemKey: idem.key,

@@ -53,6 +53,29 @@ it('requires owner consent and forwards method, cap and debt flag to the locked 
   }));
 });
 
+it('accepts bodyless or empty-object legacy Novel gateway unlocks without authorizing debt', async () => {
+  const gateParams = {
+    route: '/api/v1/gate/novels/martial-world/chapters/644/unlock',
+    idemKey: 'gate-key',
+    novelSlug: 'martial-world',
+    chapterId: 644,
+  };
+  vi.mocked(callRpc).mockResolvedValue({ status: 200, body: { unlocked: true, paymentMethod: 'credit', charged: 1 } });
+
+  for (const rawBody of [undefined, {}]) {
+    vi.mocked(callRpc).mockClear();
+    const res = await unlockNovelChapter({ ...gateParams, rawBody });
+    expect(res.status).toBe(200);
+    expect(callRpc).toHaveBeenCalledExactlyOnceWith('rpc_unlock_chapter', expect.objectContaining({
+      p_expected_payment_method: null,
+      p_max_stone_charge: null,
+      p_allow_debt: false,
+    }));
+  }
+
+  expect((await unlockNovelChapter({ ...gateParams, rawBody: { badField: true } })).status).toBe(400);
+});
+
 it('requires a level and discounted cost and returns the server conflict unchanged', async () => {
   const landmarkId = 'spirit_vein_nexus';
   expect((await upgradeInnerWorldLandmark({ ...request, rawBody: { landmarkId } })).status).toBe(400);

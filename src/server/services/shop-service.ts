@@ -51,8 +51,13 @@ export async function unlockNovelChapter(params: {
   idemKey: string;
   route: string;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
-  // A legacy Novel gateway request may omit the agreement, but can never authorize debt.
-  const legacy = params.rawBody === undefined && params.route.startsWith('/api/v1/gate/');
+  // A legacy Novel gateway request may omit the agreement (empty body or `{}`), but can never authorize debt.
+  const isEmptyObject =
+    params.rawBody !== null &&
+    typeof params.rawBody === 'object' &&
+    !Array.isArray(params.rawBody) &&
+    Object.keys(params.rawBody as Record<string, unknown>).length === 0;
+  const legacy = (params.rawBody === undefined || isEmptyObject) && params.route.startsWith('/api/v1/gate/');
   const parsed = ChapterAgreementSchema.safeParse(params.rawBody);
   if (!parsed.success && !legacy) return { status: 400, body: { error: 'VALIDATION_ERROR' } };
   const agreement = parsed.data ?? null;
