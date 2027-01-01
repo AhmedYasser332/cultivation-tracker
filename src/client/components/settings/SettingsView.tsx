@@ -410,7 +410,7 @@ export function SettingsView() {
       {/* Sticky Dirty Save Bar cleanly separated above bottom dock */}
       {isDirty ? (
         <div
-          className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"
+          className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 lg:bottom-4"
           style={{
             background: 'var(--surface-lift)',
             borderColor: 'var(--jade-border)',

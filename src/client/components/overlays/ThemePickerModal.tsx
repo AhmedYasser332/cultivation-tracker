@@ -23,6 +23,7 @@ export function ThemePickerModal() {
     refreshBootstrap,
     pushToast,
     isOffline,
+    settingsDirty,
   } = useCultivation();
   const [savingTheme, setSavingTheme] = useState<ThemeId | null>(null);
 
@@ -32,11 +33,16 @@ export function ThemePickerModal() {
 
   async function selectTheme(themeId: ThemeId) {
     if (!data || savingTheme) return;
-    applyThemePreview(themeId);
     if (isOffline) {
-      pushToast('تم تطبيق المظهر محلياً (سيُحفظ عند عودة الاتصال)', 'info');
+      applyThemePreview(themeId);
+      pushToast('تم تطبيق المظهر كمعاينة مؤقتة محلياً (احفظه مجدداً بعد عودة الاتصال)', 'info');
       return;
     }
+    if (settingsDirty) {
+      pushToast('لديك تعديلات غير محفوظة في الإعدادات — احفظها أو تراجع عنها أولاً قبل تغيير الثيم', 'warning');
+      return;
+    }
+    applyThemePreview(themeId);
     setSavingTheme(themeId);
     try {
       await apiFetchJson('/api/settings', {
@@ -55,7 +61,8 @@ export function ThemePickerModal() {
       await refreshBootstrap(true);
       pushToast('تم حفظ الثيم الجديد', 'success');
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'تعذر حفظ الثيم', 'danger');
+      applyThemePreview(activeTheme);
+      pushToast(err instanceof Error ? err.message : 'تعذر حفظ الثيم — تم استعادة المظهر السابق', 'danger');
     } finally {
       setSavingTheme(null);
     }

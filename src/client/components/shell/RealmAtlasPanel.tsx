@@ -136,7 +136,7 @@ export function RealmAtlasPanel() {
       {/* Pinned Realm Inspector */}
       {inspectedRealm ? (
         <div
-          className="mt-3 rounded-xl border p-3.5 lg:m-3 lg:mt-0"
+          className="m-3 mt-0 rounded-xl border p-3.5"
           style={{
             background: 'var(--spine-surface)',
             borderColor: 'var(--spine-border)',

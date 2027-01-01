@@ -80,6 +80,15 @@
   :global(html:not([data-motion="reduced"])) .breath { animation: breathe 5s ease-in-out alternate infinite; }
 }
 @keyframes breathe { from { transform: scale(.72); } to { transform: scale(1.2); } }
+@media (max-width: 420px) {
+  .wrap {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .panel { padding: 10px; }
+  .days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .days button { min-inline-size: 0; width: 100%; min-block-size: 44px; font-size: .84rem; }
+}
 @media (max-height: 460px) {
   .band .wrap { padding-block: 4px; }
   .band nav button { font-size: .78rem; }

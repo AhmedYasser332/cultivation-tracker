@@ -299,7 +299,10 @@ export const SettingsConfigSchema = z.object({
   }),
   timestripe: z.object({
     enabled: z.boolean(),
-    space_ids: z.array(z.string().min(1)).max(25),
+    space_ids: z
+      .array(z.string().trim().min(1))
+      .max(25)
+      .transform((ids) => Array.from(new Set(ids))),
     parse_timestripe_durations: z.boolean(),
     fallback_qi_per_min: z.number().min(0).max(20),
     fallback_stones_per_min: z.number().min(0).max(10),

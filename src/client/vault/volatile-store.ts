@@ -17,8 +17,10 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(!navigator.onLine);
   const [allowances, setAllowances] = useState<Record<string, number>>({});
+  const [mutationVersion, setMutationVersion] = useState(0);
   const writing = useRef(false);
   const version = useRef(0);
+  const lastRefreshAt = useRef(0);
   const panicHide = useCallback(() => lease.lock(), [lease]);
 
   const report = useCallback((error: unknown) => {
@@ -47,6 +49,7 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
     if (data) {
       lease.calibrate(data.serverNow);
       if (lease.signal.aborted) return;
+      lastRefreshAt.current = Date.now();
       setSnapshot(data);
       setOffline(false);
     } else setOffline(true);
@@ -55,19 +58,24 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
 
   useEffect(() => {
     const wake = () => { if (!document.hidden && !writing.current) void refresh(); };
+    const wakeOnFocus = () => {
+      if (document.hidden || writing.current) return;
+      if (Date.now() - lastRefreshAt.current < 15_000) return;
+      void refresh();
+    };
     const disconnect = () => setOffline(true);
     const interact = (event: Event) => { if (event.isTrusted) lease.interact(); };
     const inputs = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input'];
     inputs.forEach(type => window.addEventListener(type, interact, { capture: true, passive: true }));
     window.addEventListener('online', wake);
-    window.addEventListener('focus', wake);
+    window.addEventListener('focus', wakeOnFocus);
     window.addEventListener('offline', disconnect);
     const initial = setTimeout(wake, 0);
     return () => {
       clearTimeout(initial);
       inputs.forEach(type => window.removeEventListener(type, interact, true));
       window.removeEventListener('online', wake);
-      window.removeEventListener('focus', wake);
+      window.removeEventListener('focus', wakeOnFocus);
       window.removeEventListener('offline', disconnect);
     };
   }, [lease, refresh]);
@@ -114,6 +122,7 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
         if ('target' in result) {
           notify(result.state === 'applied' ? 'حُفظ التعديل.' : 'أُدرج التعديل المؤجّل في قائمة الانتظار.');
         }
+        setMutationVersion((v) => v + 1);
         await refresh();
         if (!lease.signal.aborted) return result;
       } catch (error) {
@@ -167,6 +176,6 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
 
   return {
     snapshot, selectedHabitId, selectHabit, activeSubTab, setTab, notice, notify, loading, busy,
-    offline, allowances, disabled: busy || offline || loading, panicHide, lease, refresh, read, write, restore, download,
+    offline, allowances, mutationVersion, disabled: busy || offline || loading, panicHide, lease, refresh, read, write, restore, download,
   };
 }

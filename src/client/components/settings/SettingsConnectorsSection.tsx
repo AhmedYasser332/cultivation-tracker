@@ -430,10 +430,14 @@ export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
                 ...p,
                 timestripe: {
                   ...p.timestripe,
-                  space_ids: raw
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean),
+                  space_ids: Array.from(
+                    new Set(
+                      raw
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                    )
+                  ),
                 },
               }));
             }}

@@ -145,15 +145,8 @@ export async function startInProcessSchedulerOnce(): Promise<void> {
     if (env.FORCE_RESET_OWNER_PASSWORD) {
       await dbRpc.syncOwnerPassword(env.OWNER_PASSWORD_HASH);
     } else {
-      const db = getSupabaseAdmin();
-      const { data: existingOwner } = await db
-        .from('owner_auth')
-        .select('id')
-        .eq('id', 1)
-        .maybeSingle();
-      if (!existingOwner) {
-        await dbRpc.syncOwnerPassword(env.OWNER_PASSWORD_HASH);
-      }
+      // Atomic insert-only seed: transient DB read errors can NEVER overwrite an existing owner password.
+      await dbRpc.seedOwnerPasswordIfMissing(env.OWNER_PASSWORD_HASH);
     }
   }
   await sweepOrphanedSyncRuns();

@@ -1,7 +1,7 @@
 'use client';
 
 import { getProjectWeight } from '@/domain/seclusion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconCheck, IconClock, IconShield } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
@@ -10,6 +10,23 @@ import { formatNumber } from '@/domain/i18n/ar';
 export function BehavioralBoostersPanel() {
   const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
   const [activatingGrace, setActivatingGrace] = useState(false);
+
+  const timer = data?.activeSeclusion ?? null;
+  const heavy = Boolean(
+    data?.behavioralStatus &&
+      timer &&
+      getProjectWeight(timer.project_id, data.settings.toggl.project_weights) >=
+        data.behavioralStatus.heavyProjectMinWeight
+  );
+  const [tickNowMs, setTickNowMs] = useState<number>(0);
+
+  useEffect(() => {
+    if (!heavy) return;
+    const id = window.setInterval(() => {
+      setTickNowMs(Date.now());
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [heavy]);
 
   if (!data?.behavioralStatus) return null;
 
@@ -22,9 +39,8 @@ export function BehavioralBoostersPanel() {
     !behavioralStatus.isRestDayToday &&
     behavioralStatus.gracePassesAvailable >= 1;
 
-  const timer = data.activeSeclusion;
-  const heavy = timer && getProjectWeight(timer.project_id, data.settings.toggl.project_weights) >= behavioralStatus.heavyProjectMinWeight;
-  const liveMinutes = heavy ? Math.max(0, Math.floor((Date.parse(data.serverNow) - Date.parse(timer.start_at)) / 60000)) : 0;
+  const effectiveNowMs = Math.max(Date.parse(data.serverNow), tickNowMs);
+  const liveMinutes = heavy && timer ? Math.max(0, Math.floor((effectiveNowMs - Date.parse(timer.start_at)) / 60000)) : 0;
   const todayMin = Math.floor(behavioralStatus.todayActiveSeconds / 60);
   const warmupProgressPct = Math.min(
     100,

@@ -170,13 +170,16 @@ export function planTimestripeReconciliation(params: {
 
   const remoteMap = new Map<string, TimestripeRemoteGoal>();
   for (const g of params.remoteGoals) {
-    remoteMap.set(g.id, g);
+    const existing = remoteMap.get(g.id);
+    if (!existing || (!existing.checked && g.checked)) {
+      remoteMap.set(g.id, g);
+    }
   }
 
   const ops: TimestripeGoalOp[] = [];
   const cfg = params.activeVersion.config_json.timestripe;
 
-  for (const goal of params.remoteGoals) {
+  for (const goal of remoteMap.values()) {
     const prev = persistedMap.get(goal.id);
 
     if (goal.checked) {

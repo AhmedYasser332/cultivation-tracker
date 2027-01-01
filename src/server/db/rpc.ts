@@ -9,6 +9,12 @@ export const dbRpc = {
       p_password_hash: passwordHash,
     }),
 
+  seedOwnerPasswordIfMissing: (passwordHash: string) =>
+    callRpc<{ changed: boolean; inserted: boolean; session_epoch: number }>(
+      'rpc_seed_owner_password_if_missing',
+      { p_password_hash: passwordHash }
+    ),
+
   revokeAllSessions: () =>
     callRpc<{ session_epoch: number }>('rpc_revoke_all_sessions'),
 

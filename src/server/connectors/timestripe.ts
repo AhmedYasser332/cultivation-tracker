@@ -149,7 +149,9 @@ export async function executeTimestripeSync(
     };
   }
 
-  let targetSpaceIds = cfg.timestripe.space_ids.filter((s) => s.trim().length > 0);
+  let targetSpaceIds = Array.from(
+    new Set(cfg.timestripe.space_ids.map((s) => s.trim()).filter((s) => s.length > 0))
+  );
   if (targetSpaceIds.length === 0) {
     const spacesRes = await safeConnectorFetch(`${TIMESTRIPE_API_BASE}/spaces/`, {
       method: 'GET',
@@ -167,13 +169,13 @@ export async function executeTimestripeSync(
     }
     const payload = (await spacesRes.json()) as { results?: RawTimestripeSpace[] } | RawTimestripeSpace[];
     const list = Array.isArray(payload) ? payload : payload.results ?? [];
-    targetSpaceIds = list.map((s) => String(s.id)).filter(Boolean);
+    targetSpaceIds = Array.from(new Set(list.map((s) => String(s.id).trim()).filter(Boolean)));
     if (targetSpaceIds.length === 0) {
       return { status: 'ok', fetchedCount: 0, qiDelta: 0, stoneDelta: 0 };
     }
   }
 
-  const remoteGoals: TimestripeRemoteGoal[] = [];
+  const remoteGoalsById = new Map<string, TimestripeRemoteGoal>();
   let lastRenewMs = Date.now();
 
   for (const spaceId of targetSpaceIds) {
@@ -196,7 +198,7 @@ export async function executeTimestripeSync(
       if (!res.ok) {
         return {
           status: 'error',
-          fetchedCount: remoteGoals.length,
+          fetchedCount: remoteGoalsById.size,
           qiDelta: 0,
           stoneDelta: 0,
           errorCode: `TIMESTRIPE_HTTP_${res.status}`,
@@ -208,19 +210,27 @@ export async function executeTimestripeSync(
       const items = Array.isArray(data) ? data : data.results ?? [];
 
       for (const g of items) {
-        remoteGoals.push({
-          id: String(g.id),
+        const goalId = String(g.id ?? '').trim();
+        if (!goalId) continue;
+        const normalized: TimestripeRemoteGoal = {
+          id: goalId,
           space_id: String(g.space_id ?? spaceId),
           title: (g.title ?? g.name ?? 'هدف Timestripe').trim(),
           horizon: normalizeTimestripeHorizon(g.horizon),
           checked: Boolean(g.checked ?? g.completed ?? false),
-        });
+        };
+        const existing = remoteGoalsById.get(goalId);
+        if (!existing || (!existing.checked && normalized.checked)) {
+          remoteGoalsById.set(goalId, normalized);
+        }
       }
 
       nextUrl = !Array.isArray(data) ? resolveTimestripeNextUrl(data.next, currentUrl) : null;
       pages += 1;
     }
   }
+
+  const remoteGoals = Array.from(remoteGoalsById.values());
 
   // Load ALL persisted goals via deterministic keyset pagination (zero 1,000-row truncation)
   const persistedGoals = await fetchAllTableRows<TimestripePersistedGoal & Record<string, unknown>>({
@@ -255,11 +265,17 @@ export async function executeTimestripeSync(
         }
       );
 
-      if (checkRes.status === 404) {
+      if (checkRes.status === 404 || checkRes.status === 410) {
         confirmedAbsentReversals.add(prev.goal_id);
       } else if (checkRes.ok) {
-        const single = (await checkRes.json()) as RawTimestripeGoal;
-        if (!Boolean(single.checked ?? single.completed ?? false)) {
+        const single = (await checkRes.json()) as RawTimestripeGoal | null;
+        const explicitStatus =
+          typeof single?.checked === 'boolean'
+            ? single.checked
+            : typeof single?.completed === 'boolean'
+              ? single.completed
+              : null;
+        if (explicitStatus === false) {
           confirmedAbsentReversals.add(prev.goal_id);
         }
       }

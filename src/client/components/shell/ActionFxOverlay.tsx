@@ -38,12 +38,21 @@ function Deltas({ values }: { values: StageActionDeltas }) {
   </div>;
 }
 
-function Reaction({ event, dismiss }: { event: StageActionEvent; dismiss: (key: number) => void }) {
+function Reaction({
+  event,
+  expiresAt,
+  dismiss,
+}: {
+  event: StageActionEvent;
+  expiresAt: number;
+  dismiss: (key: number) => void;
+}) {
   const { kind, titleAr, subtitleAr, deltas, accentHex } = event;
   useEffect(() => {
-    const timer = setTimeout(() => dismiss(event.key), 2800);
+    const remaining = Math.max(0, expiresAt - Date.now());
+    const timer = setTimeout(() => dismiss(event.key), remaining);
     return () => clearTimeout(timer);
-  }, [event.key, dismiss]);
+  }, [event.key, expiresAt, dismiss]);
   const accent = accentHex && /^#[\da-f]{6}$/i.test(accentHex) ? accentHex : colors[kind];
   return (
     <div data-kind={kind} style={{ '--accent': accent } as CSSProperties}>
@@ -56,8 +65,8 @@ function Reaction({ event, dismiss }: { event: StageActionEvent; dismiss: (key: 
       <div className={styles.card}>
         <Emblem />
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <strong className="text-sm text-white">{titleAr}</strong>
-          {subtitleAr && <div className="text-xs text-slate-200">{subtitleAr}</div>}
+          <strong className="text-sm" style={{ color: 'var(--sky-ink)' }}>{titleAr}</strong>
+          {subtitleAr && <div className="text-xs" style={{ color: 'var(--sky-muted)' }}>{subtitleAr}</div>}
           {deltas && <Deltas values={deltas} />}
         </div>
       </div>
@@ -66,33 +75,37 @@ function Reaction({ event, dismiss }: { event: StageActionEvent; dismiss: (key: 
 }
 
 export function ActionFxOverlay() {
-  const { motionMode, activeTab, activeBreakthroughCelebration } = useCultivation();
-  const [state, setState] = useState<{ tab: typeof activeTab; list: StageActionEvent[] }>({
-    tab: activeTab,
-    list: [],
-  });
-  const tabRef = useRef(activeTab);
+  const { motionMode, activeBreakthroughCelebration } = useCultivation();
+  const [list, setList] = useState<Array<{ event: StageActionEvent; expiresAt: number }>>([]);
   const blockedRef = useRef(Boolean(activeBreakthroughCelebration));
   useEffect(() => {
-    tabRef.current = activeTab;
     blockedRef.current = Boolean(activeBreakthroughCelebration);
-  }, [activeTab, activeBreakthroughCelebration]);
+    if (!activeBreakthroughCelebration) {
+      const id = window.setTimeout(() => {
+        const now = Date.now();
+        setList((prev) => {
+          const next = prev.filter((item) => item.expiresAt > now);
+          return next.length === prev.length ? prev : next;
+        });
+      }, 0);
+      return () => window.clearTimeout(id);
+    }
+  }, [activeBreakthroughCelebration]);
   const dismiss = useCallback((key: number) => {
-    setState((prev) => ({ ...prev, list: prev.list.filter((e) => e.key !== key) }));
+    setList((prev) => prev.filter((item) => item.event.key !== key));
   }, []);
   useEffect(() => subscribeStageEvents((event) => {
     if (blockedRef.current) return;
-    setState((prev) => {
-      const base = prev.tab === tabRef.current ? prev.list : [];
-      return { tab: tabRef.current, list: [...base.slice(-1), event] };
-    });
+    const now = Date.now();
+    setList((prev) => [...prev.filter((item) => item.expiresAt > now).slice(-1), { event, expiresAt: now + 2800 }]);
   }), []);
   if (activeBreakthroughCelebration) return null;
-  const visibleEvents = state.tab === activeTab ? state.list : [];
   return (
     <aside dir="rtl" aria-live="polite" aria-relevant="additions" data-motion={motionMode}
       className={styles.overlay}>
-      {visibleEvents.map(event => <Reaction key={event.key} event={event} dismiss={dismiss} />)}
+      {list.map(({ event, expiresAt }) => (
+        <Reaction key={event.key} event={event} expiresAt={expiresAt} dismiss={dismiss} />
+      ))}
     </aside>
   );
 }

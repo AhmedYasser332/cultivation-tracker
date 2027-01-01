@@ -18,11 +18,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 45%, var(--sky-border));
   border-radius: 18px;
   padding: 10px 14px;
-  background: linear-gradient(120deg,#081525fa,#122c39f7);
-  box-shadow: 0 8px 28px #03081e47;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--sky-bg) 96%, transparent), color-mix(in srgb, var(--sky-surface) 96%, transparent));
+  box-shadow: var(--shadow);
   animation: float 2.8s ease both;
 }
 .emblem {

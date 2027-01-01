@@ -11,7 +11,7 @@
   --hairline: #DBD9D0; --hairline-strong: #BAB6A8;
   --ink: #0F1621; --ink-soft: #3C4655; --ink-muted: #566273;
   --jade: #0E6E7D; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,110,125,0.10); --jade-border: rgba(14,110,125,0.34);
-  --gold: #8A6215; --gold-wash: rgba(138,98,21,0.10); --gold-border: rgba(138,98,21,0.34);
+  --gold: #8A6215; --gold-contrast: #FFFFFF; --gold-wash: rgba(138,98,21,0.10); --gold-border: rgba(138,98,21,0.34);
   --crimson: #B42028; --crimson-hover: #8E171E; --crimson-text: #9E1B22; --crimson-wash: rgba(180,32,40,0.09); --crimson-border: rgba(180,32,40,0.38);
   --backdrop: rgba(6,11,20,0.72); --shadow: 0 20px 52px rgba(7,14,26,0.22);
 }
@@ -26,7 +26,7 @@
   --hairline: #DDD9CE; --hairline-strong: #BDB7A8;
   --ink: #0E0E0E; --ink-soft: #3F423E; --ink-muted: #5A5D57;
   --jade: #0F766E; --jade-contrast: #FFFFFF; --jade-wash: rgba(15,118,110,0.10); --jade-border: rgba(15,118,110,0.34);
-  --gold: #8A6214; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.32);
+  --gold: #8A6214; --gold-contrast: #FFFFFF; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.32);
   --crimson: #B41E22; --crimson-hover: #91161A; --crimson-text: #9E1B1F; --crimson-wash: rgba(180,30,34,0.09); --crimson-border: rgba(180,30,34,0.38);
   --backdrop: rgba(8,14,12,0.68); --shadow: 0 20px 50px rgba(8,14,12,0.22);
 }
@@ -41,7 +41,7 @@
   --hairline: #DFD5CB; --hairline-strong: #C2B4A6;
   --ink: #120E0E; --ink-soft: #453A39; --ink-muted: #615351;
   --jade: #156B5B; --jade-contrast: #FFFFFF; --jade-wash: rgba(21,107,91,0.10); --jade-border: rgba(21,107,91,0.34);
-  --gold: #8A5E14; --gold-wash: rgba(138,94,20,0.10); --gold-border: rgba(138,94,20,0.34);
+  --gold: #8A5E14; --gold-contrast: #FFFFFF; --gold-wash: rgba(138,94,20,0.10); --gold-border: rgba(138,94,20,0.34);
   --crimson: #B41E24; --crimson-hover: #8D151A; --crimson-text: #9E191F; --crimson-wash: rgba(180,30,36,0.10); --crimson-border: rgba(180,30,36,0.40);
   --backdrop: rgba(14,8,9,0.72); --shadow: 0 20px 50px rgba(18,11,12,0.24);
 }
@@ -56,7 +56,7 @@
   --hairline: #DACDB8; --hairline-strong: #BDA98C;
   --ink: #1C1610; --ink-soft: #4C3F31; --ink-muted: #675746;
   --jade: #1B6B56; --jade-contrast: #FFFFFF; --jade-wash: rgba(27,107,86,0.10); --jade-border: rgba(27,107,86,0.34);
-  --gold: #8A5B10; --gold-wash: rgba(138,91,16,0.11); --gold-border: rgba(138,91,16,0.36);
+  --gold: #8A5B10; --gold-contrast: #FFFFFF; --gold-wash: rgba(138,91,16,0.11); --gold-border: rgba(138,91,16,0.36);
   --crimson: #A82C24; --crimson-hover: #872019; --crimson-text: #94231C; --crimson-wash: rgba(168,44,36,0.10); --crimson-border: rgba(168,44,36,0.38);
   --backdrop: rgba(15,11,7,0.72); --shadow: 0 20px 50px rgba(21,16,11,0.24);
 }
@@ -71,7 +71,7 @@
   --hairline: #C8D6CC; --hairline-strong: #A6BBA9;
   --ink: #12211C; --ink-soft: #364F46; --ink-muted: #4C675D;
   --jade: #16684F; --jade-contrast: #FFFFFF; --jade-wash: rgba(22,104,79,0.11); --jade-border: rgba(22,104,79,0.34);
-  --gold: #825718; --gold-wash: rgba(130,87,24,0.10); --gold-border: rgba(130,87,24,0.34);
+  --gold: #825718; --gold-contrast: #FFFFFF; --gold-wash: rgba(130,87,24,0.10); --gold-border: rgba(130,87,24,0.34);
   --crimson: #A83E2B; --crimson-hover: #873020; --crimson-text: #943524; --crimson-wash: rgba(168,62,43,0.10); --crimson-border: rgba(168,62,43,0.38);
   --backdrop: rgba(10,20,17,0.72); --shadow: 0 20px 50px rgba(15,29,25,0.22);
 }
@@ -86,7 +86,7 @@
   --hairline: #212F2A; --hairline-strong: #32463F;
   --ink: #EDF4F0; --ink-soft: #B4C7BE; --ink-muted: #8FA79C;
   --jade: #32BD8A; --jade-contrast: #06150F; --jade-wash: rgba(50,189,138,0.15); --jade-border: rgba(50,189,138,0.42);
-  --gold: #DFB660; --gold-wash: rgba(223,182,96,0.14); --gold-border: rgba(223,182,96,0.38);
+  --gold: #DFB660; --gold-contrast: #0F1621; --gold-wash: rgba(223,182,96,0.14); --gold-border: rgba(223,182,96,0.38);
   --crimson: #B8282E; --crimson-hover: #D4343B; --crimson-text: #F49396; --crimson-wash: rgba(184,40,46,0.18); --crimson-border: rgba(184,40,46,0.48);
   --backdrop: rgba(2,5,4,0.80); --shadow: 0 24px 60px rgba(0,0,0,0.56);
 }
@@ -101,7 +101,7 @@
   --hairline: #20314E; --hairline-strong: #324A72;
   --ink: #ECF3FC; --ink-soft: #B5C8E0; --ink-muted: #8FA7C7;
   --jade: #47B7CE; --jade-contrast: #06131A; --jade-wash: rgba(71,183,206,0.15); --jade-border: rgba(71,183,206,0.42);
-  --gold: #E2B85E; --gold-wash: rgba(226,184,94,0.14); --gold-border: rgba(226,184,94,0.38);
+  --gold: #E2B85E; --gold-contrast: #0F1621; --gold-wash: rgba(226,184,94,0.14); --gold-border: rgba(226,184,94,0.38);
   --crimson: #B82A32; --crimson-hover: #D43942; --crimson-text: #F5969B; --crimson-wash: rgba(184,42,50,0.18); --crimson-border: rgba(184,42,50,0.48);
   --backdrop: rgba(2,4,9,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.60);
 }
@@ -116,7 +116,7 @@
   --hairline: #302126; --hairline-strong: #49333A;
   --ink: #F5EFEF; --ink-soft: #CBB8BA; --ink-muted: #A79094;
   --jade: #3CB589; --jade-contrast: #071510; --jade-wash: rgba(60,181,137,0.15); --jade-border: rgba(60,181,137,0.40);
-  --gold: #D9AA62; --gold-wash: rgba(217,170,98,0.14); --gold-border: rgba(217,170,98,0.38);
+  --gold: #D9AA62; --gold-contrast: #0F1621; --gold-wash: rgba(217,170,98,0.14); --gold-border: rgba(217,170,98,0.38);
   --crimson: #BA262D; --crimson-hover: #D6343C; --crimson-text: #F79498; --crimson-wash: rgba(186,38,45,0.20); --crimson-border: rgba(186,38,45,0.52);
   --backdrop: rgba(4,2,3,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.62);
 }
@@ -131,7 +131,7 @@
   --hairline: #263E32; --hairline-strong: #395B4A;
   --ink: #EEF4EE; --ink-soft: #B8CBBF; --ink-muted: #93AC9D;
   --jade: #52B886; --jade-contrast: #07150E; --jade-wash: rgba(82,184,134,0.16); --jade-border: rgba(82,184,134,0.42);
-  --gold: #D8BF84; --gold-wash: rgba(216,191,132,0.14); --gold-border: rgba(216,191,132,0.38);
+  --gold: #D8BF84; --gold-contrast: #0F1621; --gold-wash: rgba(216,191,132,0.14); --gold-border: rgba(216,191,132,0.38);
   --crimson: #B0352D; --crimson-hover: #C9443B; --crimson-text: #F49E97; --crimson-wash: rgba(176,53,45,0.18); --crimson-border: rgba(176,53,45,0.48);
   --backdrop: rgba(3,7,5,0.82); --shadow: 0 24px 60px rgba(0,0,0,0.58);
 }
@@ -146,7 +146,7 @@
   --hairline: #DDD9CE; --hairline-strong: #BAB4A4;
   --ink: #111110; --ink-soft: #3F3F3A; --ink-muted: #5A5952;
   --jade: #0F766E; --jade-contrast: #FFFFFF; --jade-wash: rgba(15,118,110,0.10); --jade-border: rgba(15,118,110,0.34);
-  --gold: #8A6214; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.34);
+  --gold: #8A6214; --gold-contrast: #FFFFFF; --gold-wash: rgba(138,98,20,0.10); --gold-border: rgba(138,98,20,0.34);
   --crimson: #B41E22; --crimson-hover: #91161A; --crimson-text: #9E1B1F; --crimson-wash: rgba(180,30,34,0.09); --crimson-border: rgba(180,30,34,0.38);
   --backdrop: rgba(14,14,12,0.52); --shadow: 0 18px 46px rgba(14,14,12,0.14);
 }
@@ -161,7 +161,7 @@
   --hairline: #D8C9B0; --hairline-strong: #BA9F7B;
   --ink: #1F1811; --ink-soft: #4D3F30; --ink-muted: #635240;
   --jade: #1C6B55; --jade-contrast: #FFFFFF; --jade-wash: rgba(28,107,85,0.10); --jade-border: rgba(28,107,85,0.34);
-  --gold: #825410; --gold-wash: rgba(130,84,16,0.10); --gold-border: rgba(130,84,16,0.34);
+  --gold: #825410; --gold-contrast: #FFFFFF; --gold-wash: rgba(130,84,16,0.10); --gold-border: rgba(130,84,16,0.34);
   --crimson: #A63429; --crimson-hover: #87261D; --crimson-text: #942B21; --crimson-wash: rgba(166,52,41,0.10); --crimson-border: rgba(166,52,41,0.38);
   --backdrop: rgba(24,18,12,0.54); --shadow: 0 18px 46px rgba(31,24,17,0.16);
 }
@@ -176,7 +176,7 @@
   --hairline: #CFDDE3; --hairline-strong: #ABC2CC;
   --ink: #0F1D24; --ink-soft: #334C59; --ink-muted: #47616F;
   --jade: #0E7490; --jade-contrast: #FFFFFF; --jade-wash: rgba(14,116,144,0.10); --jade-border: rgba(14,116,144,0.34);
-  --gold: #885316; --gold-wash: rgba(136,83,22,0.10); --gold-border: rgba(136,83,22,0.34);
+  --gold: #885316; --gold-contrast: #FFFFFF; --gold-wash: rgba(136,83,22,0.10); --gold-border: rgba(136,83,22,0.34);
   --crimson: #B42934; --crimson-hover: #901E27; --crimson-text: #9E212B; --crimson-wash: rgba(180,41,52,0.09); --crimson-border: rgba(180,41,52,0.38);
   --backdrop: rgba(10,20,26,0.54); --shadow: 0 18px 46px rgba(15,29,36,0.14);
 }
@@ -265,12 +265,8 @@ textarea {
     opacity 150ms ease;
 }
 
-button:not(:disabled):hover {
-  filter: brightness(1.06);
-}
-
-button:not(:disabled):active {
-  transform: translateY(0.5px) scale(0.985);
+button:not(:disabled):not([aria-expanded]):active {
+  transform: translateY(0.5px);
 }
 
 /* Theme-aware semantic hover surfaces (work cleanly alongside CSS variables) */

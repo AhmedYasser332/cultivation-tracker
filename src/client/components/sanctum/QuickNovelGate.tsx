@@ -114,7 +114,7 @@ export function QuickNovelGate() {
           className="tap-target flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
           style={{
             background: willBorrowQuickUnlock ? 'var(--gold)' : 'var(--jade)',
-            color: willBorrowQuickUnlock ? '#111827' : 'var(--jade-contrast)',
+            color: willBorrowQuickUnlock ? 'var(--gold-contrast)' : 'var(--jade-contrast)',
           }}
         >
           <IconUnlock size={16} />

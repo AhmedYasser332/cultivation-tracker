@@ -111,6 +111,24 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
     expect(recheck.ops[0]!.qi_delta).toBe(132);
     expect(recheck.ops[0]!.stone_delta).toBe(30);
     expect(recheck.ops[0]!.first_credited_at).toBe('2026-12-14T10:00:00Z');
+
+    // Duplicate remote goals with the same ID must emit only ONE canonical credit op (B-05)
+    const dupes = planTimestripeReconciliation({
+      nowMs,
+      ianaTimezone: 'Africa/Cairo',
+      activeVersion: v1,
+      daoHeartBonusPct: 0,
+      existingSpaceBaselines: { 'space-1': '2026-12-01T00:00:00Z' },
+      selectedSpaceIds: ['space-1', 'space-1'],
+      remoteGoals: [
+        { id: 'g-dup', space_id: 'space-1', title: 'Duplicated Goal', horizon: 'day', checked: true },
+        { id: 'g-dup', space_id: 'space-1', title: 'Duplicated Goal', horizon: 'day', checked: true },
+      ],
+      persistedGoals: [],
+      confirmedAbsentReversals: new Set(),
+    });
+    expect(dupes.ops).toHaveLength(1);
+    expect(dupes.ops[0]!.goal_id).toBe('g-dup');
   });
 
   it('reconciles Mohasba existing rows under their pinned settings_version_id and detects hard deletes', () => {
@@ -222,6 +240,15 @@ describe('reconciliation, validation, shortcuts & Arabic i18n', () => {
     const httpCfg = cloneDefaultSettings();
     httpCfg.mohasba.base_url = 'http://127.0.0.1:3000';
     expect(SettingsConfigSchema.safeParse(httpCfg).success).toBe(false);
+
+    // Duplicate & padded Timestripe space_ids are canonicalized and deduplicated (B-05)
+    const dupSpacesCfg = cloneDefaultSettings();
+    dupSpacesCfg.timestripe.space_ids = [' sp-1 ', 'sp-1', 'sp-2'];
+    const parsedSpaces = SettingsConfigSchema.safeParse(dupSpacesCfg);
+    expect(parsedSpaces.success).toBe(true);
+    if (parsedSpaces.success) {
+      expect(parsedSpaces.data.timestripe.space_ids).toEqual(['sp-1', 'sp-2']);
+    }
 
     expect(normalizeArabicSearch('أَحْجارُ الرُّوْحِيَّة إِعدادات')).toBe('احجار الروحيه اعدادات');
     expect(matchesArabicQuery('إعدادات بوابة الرواية', 'اعدادات بوابه الروايه')).toBe(true);

@@ -30,7 +30,7 @@ export function SettingsDesktopRail({
   return (
     <aside
       aria-label="أقسام الإعدادات"
-      className="hidden lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4 lg:self-start"
+      className="hidden lg:sticky lg:top-[72px] lg:flex lg:max-h-[calc(100dvh-88px)] lg:flex-col lg:gap-4 lg:self-start lg:overflow-y-auto"
     >
       {/* Search + Customized Header */}
       <div

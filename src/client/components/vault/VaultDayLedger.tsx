@@ -115,8 +115,9 @@ interface DayGroup {
 }
 
 export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: string | null }) {
-  const { read, snapshot, offline } = session;
-  const zone = snapshot.habits[0]?.zone ?? 'Africa/Cairo';
+  const { read, snapshot, offline, mutationVersion } = session;
+  const selectedHabit = habitId ? snapshot.habits.find((h) => h.id === habitId) : null;
+  const zone = selectedHabit?.zone ?? snapshot.habits[0]?.zone ?? 'Africa/Cairo';
   const todayIso = snapshot.todayIso;
 
   const [selectedKinds, setSelectedKinds] = useState<VaultKindOption[]>([]);
@@ -199,7 +200,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
   useEffect(() => {
     const t = setTimeout(() => void fetchChunk(), 0);
     return () => clearTimeout(t);
-  }, [fetchChunk, snapshot.serverNow]);
+  }, [fetchChunk, mutationVersion]);
 
   const resetFilters = () => {
     setSelectedKinds([]); setStatus('all'); setDatePreset('all');

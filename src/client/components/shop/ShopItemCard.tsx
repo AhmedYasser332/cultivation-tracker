@@ -30,7 +30,8 @@ export function ShopItemCard({
   const { version } = quote;
   const currency = CURRENCY_META[version.currency];
   const canBuyAnyMode = quote.eligible || quote.storeEligible;
-  const primaryReason = !canBuyAnyMode
+  const storeOnly = !quote.eligible && quote.storeEligible;
+  const primaryReason = !canBuyAnyMode && !quote.owned
     ? quote.storeEligibilityCodes.length > 0 && quote.storable
       ? translateShopReason(quote.storeEligibilityCodes[0]!)
       : quote.eligibilityCodes.length > 0
@@ -218,7 +219,7 @@ export function ShopItemCard({
               border: canClickBuy ? 'none' : '1px solid var(--hairline-strong)',
             }}
           >
-            {quote.owned ? 'مُقتنى' : isOffline ? 'غير متصل' : 'شراء'}
+            {quote.owned ? 'مُقتنى' : isOffline ? 'غير متصل' : storeOnly ? 'شراء للمخزن' : 'شراء'}
           </button>
         </div>
 
