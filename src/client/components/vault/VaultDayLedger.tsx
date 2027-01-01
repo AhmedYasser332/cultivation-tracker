@@ -3,15 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Ready } from '@/client/vault/volatile-store';
 import type { VaultBreakthrough, VaultHistoryResult } from '@/domain/vault/contracts';
+import { PricingFormula, settlementLabel, GapChange } from './LedgerPricing';
 import { localTime } from '@/client/vault/time';
 import { formatNumber } from '@/domain/i18n/ar';
 import { moods, Stamp, triggers, Vector } from './Fields';
 import { EventManageModal } from './EventManageModal';
 import {
   VaultLedgerFilterBar,
-  type VaultDatePreset,
-  type VaultKindOption,
-  type VaultStatusFilter,
 } from './VaultLedgerFilterBar';
 import s from './vault.module.css';
 
@@ -58,49 +56,6 @@ function dedupeById<T extends { id: string | number }>(a: readonly T[], b: reado
   return Array.from(map.values());
 }
 
-function PricingFormula({ pricing, prevRank }: { pricing: BucketRow['pricing']; prevRank?: number | null }) {
-  if (!pricing) return null;
-  const rank = typeof pricing.rank === 'number' ? pricing.rank : null;
-  const gap = typeof pricing.realmGap === 'number' ? pricing.realmGap : null;
-  const qiRaw = typeof pricing.qiRaw === 'number' ? pricing.qiRaw : null;
-  const mult = typeof pricing.mult === 'number' ? pricing.mult : null;
-  const iw = typeof pricing.iwLevels === 'number' ? pricing.iwLevels : null;
-  const essBase = typeof pricing.essenceBase === 'number' ? pricing.essenceBase : null;
-  const jumped = rank !== null && prevRank !== null && prevRank !== undefined && rank > prevRank;
-
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs opacity-85">
-      {rank !== null && (
-        <span className="rounded border px-1.5 py-0.5">
-          المرتبة <bdi dir="ltr">#{rank}</bdi>
-          {pricing.realmNameAr ? ` (${pricing.realmNameAr})` : ''}
-        </span>
-      )}
-      {gap !== null && pricing.qiUnit === 'bp' && qiRaw !== null && (
-        <span className="rounded border px-1.5 py-0.5">
-          <bdi dir="ltr">
-            {(qiRaw / 100).toFixed(2)}% × {formatNumber(gap)}
-            {mult && mult !== 1 ? ` × ${mult.toFixed(2)}` : ''}
-          </bdi>
-        </span>
-      )}
-      {pricing.essenceScaled && essBase !== null && essBase > 0 && iw !== null && (
-        <span className="rounded border px-1.5 py-0.5">
-          جوهر: <bdi dir="ltr">{essBase} × {((30 + iw) / 30).toFixed(2)}</bdi>
-        </span>
-      )}
-      {jumped && (
-        <span
-          className="rounded border px-1.5 py-0.5 font-semibold"
-          style={{ borderColor: 'var(--gold-border)', background: 'var(--gold-wash)', color: 'var(--gold)' }}
-        >
-          ارتفع بعد الاختراق للمرتبة <bdi dir="ltr">#{rank}</bdi>
-        </span>
-      )}
-    </div>
-  );
-}
-
 interface DayGroup {
   date: string;
   buckets: BucketRow[];
@@ -120,13 +75,9 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
   const zone = selectedHabit?.zone ?? snapshot.habits[0]?.zone ?? 'Africa/Cairo';
   const todayIso = snapshot.todayIso;
 
-  const [selectedKinds, setSelectedKinds] = useState<VaultKindOption[]>([]);
-  const [status, setStatus] = useState<VaultStatusFilter>('all');
-  const [datePreset, setDatePreset] = useState<VaultDatePreset>('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const { selectedKinds, status, datePreset, dateFrom, dateTo, searchInput } = session.view;
+  const { patchView } = session;
+  const [search, setSearch] = useState(() => searchInput.trim());
   const [history, setHistory] = useState<VaultHistoryResult | null>(null);
   const [fetching, setFetching] = useState(false);
   const [dayCollapsedOverrides, setDayCollapsedOverrides] = useState<Record<string, boolean>>({});
@@ -203,8 +154,8 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
   }, [fetchChunk, mutationVersion]);
 
   const resetFilters = () => {
-    setSelectedKinds([]); setStatus('all'); setDatePreset('all');
-    setDateFrom(''); setDateTo(''); setSearchInput(''); setSearch('');
+    patchView({ selectedKinds: [], status: 'all', datePreset: 'all', dateFrom: '', dateTo: '', searchInput: '' });
+    setSearch('');
   };
 
   const activeFilterCount =
@@ -321,20 +272,20 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
 
       <VaultLedgerFilterBar
         searchInput={searchInput}
-        onSearchChange={setSearchInput}
+        onSearchChange={value => patchView({ searchInput: value })}
         status={status}
-        onStatusChange={setStatus}
+        onStatusChange={value => patchView({ status: value })}
         datePreset={datePreset}
-        onDatePresetChange={setDatePreset}
+        onDatePresetChange={value => patchView({ datePreset: value })}
         dateFrom={dateFrom}
-        onDateFromChange={setDateFrom}
+        onDateFromChange={value => patchView({ dateFrom: value })}
         dateTo={dateTo}
-        onDateToChange={setDateTo}
+        onDateToChange={value => patchView({ dateTo: value })}
         selectedKinds={selectedKinds}
         onToggleKind={(k) =>
-          setSelectedKinds((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]))
+          patchView({ selectedKinds: selectedKinds.includes(k) ? selectedKinds.filter(x => x !== k) : [...selectedKinds, k] })
         }
-        onClearKinds={() => setSelectedKinds([])}
+        onClearKinds={() => patchView({ selectedKinds: [] })}
       />
 
       {fetching && !history ? (
@@ -408,12 +359,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                           ⚡ اختراق رتبة: من المرتبة <bdi dir="ltr">#{bt.fromRank}</bdi> إلى{' '}
                           <bdi dir="ltr">#{bt.toRank}</bdi> ({bt.realmNameAr})
                         </strong>
-                        {bt.fromGap && bt.toGap && (
-                          <div className="mt-0.5 opacity-90">
-                            فجوة المرتبة زادت من <bdi dir="ltr">{formatNumber(bt.fromGap)}</bdi> إلى{' '}
-                            <bdi dir="ltr">{formatNumber(bt.toGap)} Qi</bdi> — لذلك ارتفعت استحقاقات الأيام التالية تلقائياً.
-                          </div>
-                        )}
+                        <GapChange event={bt} />
                       </div>
                     ))}
 
@@ -464,10 +410,11 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                         )}
                         {e.note && <p className="m-0 text-sm">{e.note}</p>}
                         {e.delta && <Vector value={e.delta} />}
-                        {e.reversal && 'qi' in e.reversal && (e.reversal.qi !== 0 || e.reversal.stones !== 0) && (
-                          <small style={{ color: 'var(--crimson-text)' }}>
-                            استرداد دفعات سابقة: <bdi dir="ltr">{e.reversal.qi} Qi / {e.reversal.stones}</bdi> حجر
-                          </small>
+                        {e.reversal && Object.values(e.reversal).some(value => value !== 0) && (
+                          <div className="text-xs text-(--crimson-text)">
+                            استرداد دفعات سابقة
+                            <Vector value={e.reversal} />
+                          </div>
                         )}
                         <PricingFormula pricing={e.pricing} />
                       </div>
@@ -475,11 +422,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                     })}
 
                     {group.buckets.map((b) => {
-                      const stateLabel = b.voidedAt
-                        ? 'ملغى'
-                        : b.claimedAt
-                          ? b.settled?.reversedByEventId ? 'مستلم ثم معكوس' : 'مستلم'
-                          : 'بانتظار الاستلام';
+                      const stateLabel = settlementLabel(b);
                       const hasOffset =
                         b.offsetApplied &&
                         (b.offsetApplied.qi > 0 || b.offsetApplied.essence > 0 || b.offsetApplied.contribution > 0);
@@ -499,7 +442,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                               <span
                                 className="rounded border px-1.5 py-0.5 text-[11px]"
                                 style={{
-                                  borderColor: b.voidedAt ? 'var(--crimson-border)' : b.claimedAt ? 'var(--jade-border)' : 'var(--gold-border)',
+                                  borderColor: b.voidedAt || b.settled?.reversedByEventId ? 'var(--crimson-border)' : b.claimedAt ? 'var(--jade-border)' : 'var(--gold-border)',
                                 }}
                               >
                                 {stateLabel}
@@ -508,10 +451,10 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                             <Stamp at={b.dueAt} zone={zone} />
                           </div>
                           <Vector value={b.payout} />
-                          {b.settled && hasOffset && (
+                          {b.settled && !b.settled.reversedByEventId && hasOffset && (
                             <small className="block opacity-85">
-                              صافي مُضاف للرصيد: <bdi dir="ltr">{b.settled.minted.qi} Qi</bdi> · تسوية دين سابق:{' '}
-                              <bdi dir="ltr">{b.offsetApplied!.qi} Qi</bdi>
+                              صافي مُضاف للرصيد <Vector value={b.settled.minted} />
+                              تسوية دين سابق <Vector value={b.offsetApplied!} />
                             </small>
                           )}
                           <PricingFormula pricing={b.pricing} prevRank={prevRankByBucketId.get(b.id)} />

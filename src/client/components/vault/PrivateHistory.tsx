@@ -78,9 +78,11 @@ function DayEvents({
 function SingleHabitAnalytics({ session, habit }: { session: Ready; habit: HabitCard }) {
   const { read } = session;
   const { id, zone } = habit;
-  const [month, setMonth] = useState(() => localTime(session.lease.now(), zone).slice(0, 7));
+  const month = session.view.month || localTime(session.lease.now(), zone).slice(0, 7);
+  const setMonth = (month: string) => session.patchView({ month });
   const [calendar, setCalendar] = useState<Result<'month'>>();
-  const [day, select] = useState('');
+  const day = session.view.day;
+  const select = (day: string) => session.patchView({ day });
   const [dayState, setDayState] = useState<{ day: string; events: Page['events'] } | null>(null);
   const [manageTarget, setManageTarget] = useState<{ event: Page['events'][number]; mode: 'edit' | 'delete' } | null>(null);
 
@@ -94,7 +96,7 @@ function SingleHabitAnalytics({ session, habit }: { session: Ready; habit: Habit
       stale = true;
       clearTimeout(handle);
     };
-  }, [id, month, read, session.snapshot]);
+  }, [id, month, read, session.mutationVersion]);
 
   useEffect(() => {
     if (!day) return;
@@ -107,7 +109,7 @@ function SingleHabitAnalytics({ session, habit }: { session: Ready; habit: Habit
       stale = true;
       clearTimeout(handle);
     };
-  }, [day, id, read, session.snapshot]);
+  }, [day, id, read, session.mutationVersion]);
 
   const sameDay = dayState?.day === day ? dayState.events : [];
   const dayLoading = !!day && dayState?.day !== day;
@@ -178,7 +180,8 @@ function SingleHabitAnalytics({ session, habit }: { session: Ready; habit: Habit
 
 export function PrivateHistory({ session }: { session: Ready }) {
   const habits = session.snapshot.habits;
-  const [scopeAll, setScopeAll] = useState(habits.length > 1);
+  const scopeAll = session.view.scopeAll ?? habits.length > 1;
+  const setScopeAll = (scopeAll: boolean) => session.patchView({ scopeAll });
   if (!habits.length) return <p>سيظهر سجلك هنا بعد إضافة أول ختم.</p>;
 
   const habit = habits.find((h) => h.id === session.selectedHabitId) ?? habits[0]!;
@@ -215,7 +218,7 @@ export function PrivateHistory({ session }: { session: Ready }) {
         <VaultDayLedger key="ledger:all" session={session} habitId={null} />
       ) : (
         <SingleHabitAnalytics
-          key={habit.id + session.snapshot.serverNow}
+          key={habit.id}
           session={session}
           habit={habit}
         />

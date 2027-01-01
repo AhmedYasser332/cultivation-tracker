@@ -11,14 +11,18 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return false;
 }
 
+export function shortcutAllowed(action: ShortcutAction, editable: boolean, modal: boolean, palette: boolean) {
+  if (action === 'toggle:palette' && palette) return true;
+  return !modal && (!editable || action === 'close:overlay');
+}
+
 export function useKeyboardShortcuts(onAction: (action: ShortcutAction) => void): void {
   useEffect(() => {
     const handler = (ev: KeyboardEvent) => {
       const action = resolveKeyboardShortcut(ev);
-      // Let native dialogs and AppDialog run their own Escape cleanup.
-      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
-      if (isEditableTarget(ev.target) && action !== 'close:overlay') return;
       if (!action) return;
+      const modal = document.querySelector('dialog:modal, [aria-modal="true"]');
+      if (!shortcutAllowed(action, isEditableTarget(ev.target), !!modal, !!modal?.querySelector('[data-command-palette]'))) return;
       ev.preventDefault();
       onAction(action);
     };

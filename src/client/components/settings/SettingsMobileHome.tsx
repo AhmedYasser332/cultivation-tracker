@@ -93,8 +93,8 @@ export function SettingsMobileHome({
                         <div className="text-sm font-bold" style={{ color: 'var(--ink)' }}>
                           {sec.navLabelAr}
                         </div>
-                        <div className="mt-0.5 truncate text-xs" style={{ color: 'var(--ink-muted)' }}>
-                          {renderSummary(sec)}
+                        <div className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+                          {searchQuery.trim() ? sec.subtitleAr : renderSummary(sec)}
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">

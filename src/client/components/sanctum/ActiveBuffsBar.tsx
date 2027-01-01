@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { IconClock, IconSparkles } from '@/client/components/icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
 import { TOGGL_HUD_EFFECT_KINDS } from '@/domain/shop/inventory';
 import { describeActiveShopEffectAr, formatRemainingCountdownAr } from '@/client/components/shop/shop-labels';
 
 export function ActiveBuffsBar() {
-  const { data, openShopInventory } = useCultivation();
+  const { data } = useCultivationData();
+  const { openShopInventory } = useCultivationNavigation();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const rawEffects = data?.activeShopEffects ?? [];
@@ -24,16 +25,11 @@ export function ActiveBuffsBar() {
     return () => window.clearInterval(id);
   }, [rawEffects.length]);
 
-  if (effects.length === 0 && inventoryCount === 0) return null;
 
   return (
     <section
       aria-label="التأثيرات المفعّلة والمخزن"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs"
-      style={{
-        background: effects.length > 0 ? 'var(--jade-wash)' : 'var(--surface-lift)',
-        borderColor: effects.length > 0 ? 'var(--jade-border)' : 'var(--hairline)',
-      }}
+      className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold" style={{ color: 'var(--ink)' }}>

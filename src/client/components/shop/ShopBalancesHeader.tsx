@@ -33,7 +33,7 @@ export function ShopBalancesHeader({
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {/* 1. Spirit Stones (S) */}
         <div
-          className="min-w-0 rounded-2xl border p-3.5 sm:p-4"
+          className="min-w-0 rounded-2xl border p-2.5 lg:px-4 lg:py-2"
           style={{
             background: inDebt ? 'var(--crimson-wash)' : 'var(--surface-lift)',
             borderColor: inDebt ? 'var(--crimson-border)' : 'var(--gold-border)',
@@ -42,11 +42,11 @@ export function ShopBalancesHeader({
           <div className="flex items-center justify-between gap-1 text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
             <span className="truncate">الأحجار الروحية</span>
             <span className="rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--gold-wash)', color: 'var(--gold)' }}>
-              S
+              <bdi dir="ltr">S</bdi>
             </span>
           </div>
           <div
-            className="tabular mt-1.5 break-words text-2xl font-extrabold leading-tight sm:text-[1.85rem]"
+            className="tabular mt-0.5 break-words text-xl font-bold leading-tight lg:text-lg"
             style={{ color: inDebt ? 'var(--crimson-text)' : 'var(--gold)' }}
             title={`${stoneBalance} حجر روحي`}
           >
@@ -67,17 +67,17 @@ export function ShopBalancesHeader({
 
         {/* 2. Sect Contribution (C — available + lifetime) */}
         <div
-          className="min-w-0 rounded-2xl border p-3.5 sm:p-4"
+          className="min-w-0 rounded-2xl border p-2.5 lg:px-4 lg:py-2"
           style={{ background: 'var(--surface-lift)', borderColor: 'var(--jade-border)' }}
         >
           <div className="flex items-center justify-between gap-1 text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
             <span className="truncate">مساهمة الطائفة</span>
             <span className="rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}>
-              C
+              <bdi dir="ltr">C</bdi>
             </span>
           </div>
           <div
-            className="tabular mt-1.5 break-words text-2xl font-extrabold leading-tight sm:text-[1.85rem]"
+            className="tabular mt-0.5 break-words text-xl font-bold leading-tight lg:text-lg"
             style={{ color: 'var(--jade)' }}
             title={`المتاح: ${availableContribution} • التراكمي: ${lifetimeContribution}`}
           >
@@ -90,17 +90,17 @@ export function ShopBalancesHeader({
 
         {/* 3. World Essence (E) */}
         <div
-          className="min-w-0 rounded-2xl border p-3.5 sm:p-4"
+          className="min-w-0 rounded-2xl border p-2.5 lg:px-4 lg:py-2"
           style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline-strong)' }}
         >
           <div className="flex items-center justify-between gap-1 text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
             <span className="truncate">جوهر العالم</span>
             <span className="rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
-              E
+              <bdi dir="ltr">E</bdi>
             </span>
           </div>
           <div
-            className="tabular mt-1.5 break-words text-2xl font-extrabold leading-tight sm:text-[1.85rem]"
+            className="tabular mt-0.5 break-words text-xl font-bold leading-tight lg:text-lg"
             style={{ color: 'var(--ink)' }}
             title={`${worldEssence} جوهر عالم`}
           >
@@ -113,7 +113,7 @@ export function ShopBalancesHeader({
 
         {/* 4. Chapter Credits */}
         <div
-          className="min-w-0 rounded-2xl border p-3.5 sm:p-4"
+          className="min-w-0 rounded-2xl border p-2.5 lg:px-4 lg:py-2"
           style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline-strong)' }}
         >
           <div className="flex items-center justify-between gap-1 text-xs font-semibold" style={{ color: 'var(--ink-muted)' }}>
@@ -123,7 +123,7 @@ export function ShopBalancesHeader({
             </span>
           </div>
           <div
-            className="tabular mt-1.5 break-words text-2xl font-extrabold leading-tight sm:text-[1.85rem]"
+            className="tabular mt-0.5 break-words text-xl font-bold leading-tight lg:text-lg"
             style={{ color: 'var(--jade)' }}
             title={`${creditBalance} رصيد فصل`}
           >

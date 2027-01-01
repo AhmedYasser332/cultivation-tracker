@@ -1,14 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { apiFetchJson, ApiRequestError } from '@/client/api/client';
+import { useState } from 'react';
+import { useShopCatalog, useCatalogControls } from './use-shop-catalog';
 import { useChapterUnlock } from './ChapterUnlockDialog';
 import { IconBook, IconPlus, IconUnlock } from '@/client/components/icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
-import { matchesArabicQuery } from '@/domain/i18n/ar';
-import { INNER_WORLD_LANDMARKS } from '@/domain/inner-world';
-import type { InventoryItem, ItemQuote, Receipt, ShopCategoryId, ShopSnapshot, UseReceipt } from '@/domain/shop/model';
-import { realmGap } from '@/domain/shop/quote';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
+import type { ItemQuote } from '@/domain/shop/model';
 import { ArchivedItemsDialog } from './ArchivedItemsDialog';
 import { AuraWardrobe } from './AuraWardrobe';
 import { CatalogFilters } from './CatalogFilters';
@@ -21,135 +18,25 @@ import { ShopSubTabsBar } from './ShopSubTabsBar';
 import { formatShortDueAt } from './shop-labels';
 
 export function ShopView() {
-  const {
-    data,
-    isOffline,
-    shopSubTab,
-    setShopSubTab,
-    refreshBootstrap,
-    pushToast,
-    playFeedbackSound,
-    emitStageEvent,
-  } = useCultivation();
+  const { data, isOffline, pushToast } = useCultivationData();
+  const { shopSubTab, setShopSubTab } = useCultivationNavigation();
 
-  const [snapshot, setSnapshot] = useState<ShopSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<ShopCategoryId>(2);
-  const [query, setQuery] = useState('');
-  const [onlyEligible, setOnlyEligible] = useState(false);
+  const { snapshot, loading, loadError, loadCatalog, refreshAll, handleUseSuccess } = useShopCatalog();
+  const { activeCategory, setActiveCategory, query, setQuery, onlyEligible, setOnlyEligible,
+    buyQuote, setBuyQuote, busyLock, pendingByTarget, pendingCreates, countsByCategory, filteredItems,
+    gapQi, landmarkLevels, handleBuySuccess, handleStaleRefresh, handleToggleLock, handleCancelPendingLock,
+    handleCancelPendingCreate } = useCatalogControls();
 
-  const [buyQuote, setBuyQuote] = useState<ItemQuote | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [editorState, setEditorState] = useState<{ open: boolean; quote: ItemQuote | null }>({
     open: false,
     quote: null,
   });
-  const [busyLock, setBusyLock] = useState(false);
   const [chapterInput, setChapterInput] = useState('');
   const { unlocking: unlockingChapter, requestUnlock: handleDirectUnlock, dialog } = useChapterUnlock(async () => {
     setChapterInput('');
     await refreshAll();
   });
-  const suppressNextEffectRef = useRef(false);
-  const suppressResetTimerRef = useRef<number | null>(null);
-  const hasSnapshotRef = useRef(false);
-
-  useEffect(() => {
-    return () => {
-      if (suppressResetTimerRef.current !== null) {
-        window.clearTimeout(suppressResetTimerRef.current);
-      }
-    };
-  }, []);
-
-  const loadCatalog = useCallback(async () => {
-    try {
-      const snap = await apiFetchJson<ShopSnapshot>('/api/shop/catalog');
-      hasSnapshotRef.current = true;
-      setLoadError(null);
-      setSnapshot(snap);
-      return snap;
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'تعذر تحميل كتالوج المتجر');
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (hasSnapshotRef.current && suppressNextEffectRef.current) {
-      suppressNextEffectRef.current = false;
-      return;
-    }
-    let active = true;
-    apiFetchJson<ShopSnapshot>('/api/shop/catalog')
-      .then((snap) => {
-        if (!active) return;
-        hasSnapshotRef.current = true;
-        setLoadError(null);
-        setSnapshot(snap);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setLoadError(err instanceof Error ? err.message : 'تعذر تحميل كتالوج المتجر');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [data?.shopRevision, data?.effectsRevision, data?.settingsVersion]);
-
-  const items = useMemo(() => snapshot?.items ?? [], [snapshot]);
-  const pendingByTarget = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of snapshot?.pending ?? []) map.set(p.target, p.dueAt);
-    return map;
-  }, [snapshot]);
-
-  const pendingCreates = useMemo(
-    () => (snapshot?.pending ?? []).filter((p) => p.baseRev === 0 && p.target !== 'lock'),
-    [snapshot]
-  );
-
-  const countsByCategory = useMemo(() => {
-    const counts: Record<ShopCategoryId, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-    for (const item of items) counts[item.category] = (counts[item.category] ?? 0) + 1;
-    return counts;
-  }, [items]);
-
-  const filteredItems = useMemo(() => {
-    const q = query.trim();
-    return items.filter((item) => {
-      if (!q && item.category !== activeCategory) return false;
-      if (q && !matchesArabicQuery(`${item.version.title} ${item.version.description} ${item.version.effect_spec.real_world_treat ?? ''}`, q)) {
-        return false;
-      }
-      if (onlyEligible && ((!item.eligible && !item.storeEligible) || isOffline)) return false;
-      return true;
-    });
-  }, [items, activeCategory, query, onlyEligible, isOffline]);
-
-  const gapQi = useMemo(() => {
-    if (!data || data.realms.length !== 39) return null;
-    try {
-      return realmGap(
-        data.realms.map((r) => r.base_qi_threshold),
-        data.accountState.current_realm_rank,
-        data.settings.progression.realm_pacing_scale
-      ).gap;
-    } catch {
-      return null;
-    }
-  }, [data]);
-
-  const landmarkLevels = useMemo(
-    () => INNER_WORLD_LANDMARKS.map((l) => data?.innerWorld?.landmarks[l.id] ?? 0),
-    [data]
-  );
 
   if (!data) return null;
 
@@ -163,134 +50,12 @@ export function ShopView() {
       accountState.stone_balance >= novelGateQuickState.singleChapterCost ||
       Boolean(debtStatus?.canBorrowNextChapter));
 
-  async function refreshAll() {
-    suppressNextEffectRef.current = true;
-    if (suppressResetTimerRef.current !== null) {
-      window.clearTimeout(suppressResetTimerRef.current);
-    }
-    suppressResetTimerRef.current = window.setTimeout(() => {
-      suppressNextEffectRef.current = false;
-      suppressResetTimerRef.current = null;
-    }, 1500);
-    await Promise.all([refreshBootstrap(true), loadCatalog()]);
-  }
-
-  async function handleBuySuccess(receipt: Receipt, quote: ItemQuote) {
-    playFeedbackSound();
-    const stored = receipt.deliveryMode === 'inventory';
-    emitStageEvent('pill', {
-      titleAr: quote.version.title,
-      subtitleAr: stored
-        ? 'تم الحفظ في المخزن — فعّله وقتما تشاء'
-        : quote.version.effect_spec.real_world_treat ?? 'تم تنفيذ أثر العنصر بنجاح',
-      deltas: {
-        qi: receipt.delta.qi,
-        stones: receipt.delta.stones,
-        essence: receipt.delta.essence,
-        contribution: receipt.delta.contribution,
-      },
-    });
-    pushToast(
-      stored ? `تم تخزين «${quote.version.title}» في المخزن` : `تم شراء وتفعيل «${quote.version.title}» بنجاح`,
-      'success'
-    );
-    await refreshAll();
-  }
-
-  async function handleUseSuccess(receipt: UseReceipt, item: InventoryItem) {
-    playFeedbackSound();
-    emitStageEvent('pill', {
-      titleAr: item.title,
-      subtitleAr: item.effectSpec.real_world_treat ?? 'تم تفعيل العنصر من المخزن بنجاح',
-      deltas: {
-        qi: receipt.delta.qi,
-        stones: 0,
-        essence: receipt.delta.essence,
-        contribution: receipt.delta.contribution,
-      },
-    });
-    pushToast(`تم تفعيل «${item.title}» بنجاح`, 'success');
-    await refreshAll();
-  }
-
-  async function handleStaleRefresh(itemId: string) {
-    const fresh = await loadCatalog();
-    const updated = fresh?.items.find((i) => i.itemId === itemId) ?? null;
-    if (updated) setBuyQuote(updated);
-  }
-
-  async function handleToggleLock() {
-    if (!snapshot || busyLock || isOffline) return;
-    setBusyLock(true);
-    try {
-      const res = await apiFetchJson<{ state: string; dueAt: string | null }>('/api/shop/catalog', {
-        method: 'POST',
-        body: {
-          op: 'lock',
-          enabled: !snapshot.locked,
-          expectedRev: snapshot.lockRevision ?? 1,
-        },
-        idempotencyIntent: `shop_lock:${!snapshot.locked}:${snapshot.lockRevision ?? 1}`,
-      });
-      pushToast(
-        res.state === 'pending' && res.dueAt
-          ? `فك قفل العهد يدخل فترة تهدئة 24 ساعة (${formatShortDueAt(res.dueAt)})`
-          : !snapshot.locked
-            ? 'تم تفعيل قفل العهد (24 ساعة تهدئة على أي تخفيف)'
-            : 'تم فك قفل العهد',
-        'info'
-      );
-      await refreshAll();
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'تعذر تعديل قفل العهد', 'danger');
-      if (err instanceof ApiRequestError && err.payload.ambiguous) await refreshAll();
-    } finally {
-      setBusyLock(false);
-    }
-  }
-
-  async function handleCancelPendingLock() {
-    if (!snapshot || busyLock || isOffline) return;
-    setBusyLock(true);
-    try {
-      await apiFetchJson('/api/shop/catalog', {
-        method: 'POST',
-        body: { op: 'cancel', itemId: 'lock', expectedRev: snapshot.lockRevision ?? 1 },
-        idempotencyIntent: `shop_cancel_lock:${snapshot.lockRevision ?? 1}`,
-      });
-      pushToast('تم إلغاء طلب فك قفل العهد', 'info');
-      await refreshAll();
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'تعذر إلغاء طلب فك القفل', 'danger');
-      if (err instanceof ApiRequestError && err.payload.ambiguous) await refreshAll();
-    } finally {
-      setBusyLock(false);
-    }
-  }
-
-  async function handleCancelPendingCreate(targetId: string) {
-    if (busyLock || isOffline) return;
-    setBusyLock(true);
-    try {
-      await apiFetchJson('/api/shop/catalog', {
-        method: 'POST',
-        body: { op: 'cancel', itemId: targetId, expectedRev: 0 },
-        idempotencyIntent: `shop_cancel_create:${targetId}`,
-      });
-      pushToast('تم إلغاء إنشاء المكافأة المخصصة المعلّقة', 'info');
-      await refreshAll();
-    } catch (err) {
-      pushToast(err instanceof Error ? err.message : 'تعذر إلغاء الإنشاء المعلّق', 'danger');
-      if (err instanceof ApiRequestError && err.payload.ambiguous) await refreshAll();
-    } finally {
-      setBusyLock(false);
-    }
-  }
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {dialog}
-      {/* 1. VERY TOP: Four Large Tabular Resource Balances */}
+      {loadError && snapshot && <button className="tap-target text-(--crimson-text)" onClick={() => void loadCatalog()}>
+        {loadError} · إعادة المحاولة
+      </button>}
       <ShopBalancesHeader
         stoneBalance={accountState.stone_balance}
         availableContribution={availableContribution}
@@ -307,8 +72,6 @@ export function ShopView() {
         onChangeSubTab={setShopSubTab}
         inventoryCount={snapshot?.inventory.length ?? data.inventoryCount ?? 0}
         activeEffectsCount={snapshot?.activeEffects.length ?? data.activeShopEffects?.length ?? 0}
-        archivedCount={snapshot?.archivedItems.length ?? 0}
-        onOpenArchived={() => setArchivedOpen(true)}
       />
 
       {shopSubTab === 'inventory' ? (
@@ -336,9 +99,7 @@ export function ShopView() {
             activeEffects={snapshot?.activeEffects ?? data.activeShopEffects ?? []}
             isOffline={isOffline}
             onUseSuccess={handleUseSuccess}
-            onStaleRefresh={async () => {
-              await Promise.all([loadCatalog(), refreshBootstrap()]);
-            }}
+            onStaleRefresh={refreshAll}
             onGoToCatalog={() => setShopSubTab('catalog')}
             onError={(msg) => pushToast(msg, 'danger')}
           />
@@ -347,6 +108,8 @@ export function ShopView() {
       <>
       {/* 2. Wrapped 6 Category Pills + Search + Eligibility + Covenant Lock */}
       <CatalogFilters
+        archivedCount={snapshot?.archivedItems.length ?? 0}
+        onOpenArchived={() => setArchivedOpen(true)}
         activeCategory={activeCategory}
         onCategoryChange={setActiveCategory}
         countsByCategory={countsByCategory}

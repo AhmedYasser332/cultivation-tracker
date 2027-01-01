@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { matchesArabicQuery } from '@/domain/i18n/ar';
+import { resetSection, reviewChanges } from './settings-review';
+import { SettingsReviewDialog } from './SettingsReviewDialog';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconAlert } from '@/client/components/icons';
 import { SettingsAppearanceSection } from '@/client/components/settings/SettingsAppearanceSection';
@@ -22,7 +25,7 @@ import {
   type SettingsSectionDef,
   type SettingsSectionKey,
 } from '@/client/components/settings/settings-nav-config';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
 import { DEFAULT_SETTINGS_CONFIG } from '@/domain/defaults';
 import { THEME_CATALOG } from '@/domain/themes';
 import type { SettingsConfig } from '@/domain/types';
@@ -53,14 +56,8 @@ function countCustomizedLeaves(current: unknown, canonical: unknown): number {
 }
 
 export function SettingsView() {
-  const {
-    data,
-    isOffline,
-    refreshBootstrap,
-    pushToast,
-    setSettingsDirty,
-    applyThemePreview,
-  } = useCultivation();
+  const { data, isOffline, refreshBootstrap, pushToast, applyThemePreview } = useCultivationData();
+  const { setSettingsDirty, destination } = useCultivationNavigation();
 
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const draftRevision = useRef(0);
@@ -70,12 +67,25 @@ export function SettingsView() {
   );
   // Mobile (< lg) always lands on SettingsMobileHome first (never bypassed by desktop localStorage)
   const [mobileDrilldownOpen, setMobileDrilldownOpen] = useState(false);
+  const [review, setReview] = useState<boolean | null>(null);
+  const [resetVersion, setResetVersion] = useState(0);
+  const content = useRef<HTMLDivElement>(null);
+  const [lastRequest, remember] = useState<typeof destination | null>(null);
+  if (destination.settingsSection && lastRequest !== destination) {
+    remember(destination);
+    setActiveSection(destination.settingsSection);
+    setMobileDrilldownOpen(true);
+    setSearchQuery('');
+  }
   const [saving, setSaving] = useState(false);
   const [saveConflict, setVersionConflict] = useState(false);
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<SettingsSectionKey, string[]>>>({});
 
   const activeDraft = draft?.value ?? data?.settings ?? null;
-  const isDirty = Boolean(draft && JSON.stringify(draft.value) !== JSON.stringify(draft.base));
+  const initialized = !!data?.accountState.gate_initialized;
+  const changes = useMemo(() => draft ? reviewChanges(draft.base, draft.value, initialized) : [],
+    [draft, initialized]);
+  const isDirty = changes.length > 0;
   const versionConflict = saveConflict || Boolean(draft && !saving && draft.baseSettingsVersion !== data?.settingsVersion);
 
   useEffect(() => {
@@ -107,7 +117,19 @@ export function SettingsView() {
     setActiveSection(key);
     writeStoredSettingsSection(key);
     if (openMobile) setMobileDrilldownOpen(true);
-  }, []);
+    requestAnimationFrame(() => {
+      const root = content.current;
+      if (!root || !root.offsetWidth) return;
+      const match = searchQuery.trim() && Array.from(root.querySelectorAll<HTMLElement>('label, h2, h3, h4, summary, button'))
+        .find(el => el.offsetWidth && matchesArabicQuery(el.textContent ?? '', searchQuery));
+      const target = match || root;
+      target.scrollIntoView({ block: match ? 'center' : 'start' });
+      if (searchQuery.trim()) {
+        target.style.outline = '2px solid var(--jade)';
+        setTimeout(() => target.style.removeProperty('outline'), 1500);
+      }
+    });
+  }, [searchQuery]);
 
   const updateDraft = useCallback(
     (updater: (prev: SettingsConfig) => SettingsConfig) => {
@@ -125,7 +147,7 @@ export function SettingsView() {
   );
 
   const saveSettings = useCallback(
-    async (finalizeGate = false) => {
+    async (finalizeGate = false, reviewed = false) => {
       if (!data || !activeDraft || saving || isOffline || versionConflict) return;
       const submitted = draft ?? {
         base: data.settings, value: activeDraft, baseSettingsVersion: data.settingsVersion, draftRevision: draftRevision.current,
@@ -154,6 +176,7 @@ export function SettingsView() {
         return;
       }
 
+      if (!reviewed) return setReview(finalizeGate);
       setSaving(true);
       setVersionConflict(false);
       setSectionErrors({});
@@ -242,6 +265,14 @@ export function SettingsView() {
   };
 
   const renderSectionBadge = (sec: SettingsSectionDef) => {
+    const count = changes.filter(change => change.section === sec.key).length;
+    return <span className="flex flex-wrap items-center gap-1">
+      {!!count && <span className="rounded-full bg-(--jade-wash) px-2 text-xs text-(--jade)" title="تعديلات غير محفوظة">● {count}</span>}
+      {renderStatus(sec)}
+    </span>;
+  };
+
+  const renderStatus = (sec: SettingsSectionDef) => {
     const errs = sectionErrors[sec.key]?.length ?? 0;
     if (errs > 0) {
       return (
@@ -423,14 +454,31 @@ export function SettingsView() {
             </div>
           ) : null}
 
-          {renderActiveSectionContent()}
+          <div ref={content} className="scroll-mt-24 space-y-3 rounded-xl" key={resetVersion}>
+            {effectiveActiveSection !== 'realms_backup' && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{activeSectionMeta.navLabelAr}</strong>
+                <button type="button" className="ct-surface-btn tap-target rounded-xl border px-3 text-xs" disabled={saving}
+                  onClick={() => {
+                    updateDraft(value => resetSection(value, effectiveActiveSection));
+                    setResetVersion(v => v + 1);
+                    if (effectiveActiveSection === 'appearance') applyThemePreview(DEFAULT_SETTINGS_CONFIG.account.theme);
+                  }}>استعادة الافتراضي</button>
+              </div>
+            )}
+            {renderActiveSectionContent()}
+          </div>
         </div>
       </div>
+
+      {review !== null && <SettingsReviewDialog changes={changes} finalize={review}
+        disabled={saving || isOffline || versionConflict} onClose={() => setReview(null)}
+        onSave={() => { setReview(null); void saveSettings(review, true); }} />}
 
       {/* Sticky Dirty Save Bar cleanly separated above bottom dock */}
       {isDirty ? (
         <div
-          className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 lg:bottom-4"
+          className="sticky bottom-[calc(var(--dock-height,76px)+8px)] z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 lg:bottom-4"
           style={{
             background: 'var(--surface-lift)',
             borderColor: 'var(--jade-border)',
@@ -440,7 +488,7 @@ export function SettingsView() {
           <span className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>
             لديك تعديلات غير محفوظة في الإعدادات
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={saving}

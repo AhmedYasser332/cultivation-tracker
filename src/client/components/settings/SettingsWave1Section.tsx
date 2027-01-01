@@ -1,6 +1,6 @@
 'use client';
 
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationNavigation } from '@/client/store/cultivation-provider';
 import type { SettingsConfig } from '@/domain/types';
 
 interface Props {
@@ -19,7 +19,7 @@ const WEEKDAYS_AR: Array<{ dow: number; label: string }> = [
 ];
 
 export function SettingsWave1Section({ draft, updateDraft }: Props) {
-  const { setActiveTab } = useCultivation();
+  const { navigateTo } = useCultivationNavigation();
   const inputStyle = {
     background: 'var(--surface)',
     borderColor: 'var(--hairline-strong)',
@@ -450,7 +450,7 @@ export function SettingsWave1Section({ draft, updateDraft }: Props) {
           </p>
           <button
             type="button"
-            onClick={() => setActiveTab('shop')}
+            onClick={() => navigateTo({ tab: 'shop', shopSubTab: 'catalog' })}
             className="tap-target rounded-xl px-4 py-2 text-xs font-bold"
             style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
           >

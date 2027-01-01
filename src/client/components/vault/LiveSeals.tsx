@@ -128,7 +128,7 @@ export function LiveSeals({ session }: { session: Ready }) {
     },
     onAnalytics: (id: string) => {
       selectHabit(id);
-      setTab('analytics');
+      session.patchView({ activeSubTab: 'analytics', scopeAll: false });
     },
   };
 

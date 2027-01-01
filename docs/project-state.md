@@ -20,13 +20,21 @@
 - `lane3-gamification-wave2-inner-world` (archived) — Gamification Wave 2: Interactive Inner World, Native Toggl HUD, Timestripe Fix & Economy Calibration -> `docs/changes/archive/2026-12-22-gamification-wave2-inner-world`
 - `lane3-inner-world-ux-settings-3d-sync` (archived) — Inner World 3D Living Animations, Breakthrough Cinematic, Mohasba-Style Settings UX, Foundation Guide & Quick Sync -> `docs/changes/archive/2026-12-29-inner-world-ux-settings-3d-sync`
 
-## Wave 2 transaction integrity and Vault timers — pending review
+## Wave 2 transaction integrity and Vault timers (Shipped — Migration `0019` LIVE)
 
-- Migration [0019_wave2_transaction_integrity.sql](../supabase/migrations/0019_wave2_transaction_integrity.sql) follows live migration 0018. Deploy the server and migration together. Chapter unlock and landmark upgrade replace their old signatures. Sect claims keep the existing signature and validate the rendered period under the ledger lock. All three RPCs restrict execution to the service role.
+- Migration [0019_wave2_transaction_integrity.sql](../supabase/migrations/0019_wave2_transaction_integrity.sql) follows live migration 0018 (applied live as `wave2_0019_transaction_integrity`). Chapter unlock and landmark upgrade replace their old signatures with backward-compatible `DEFAULT NULL` trailing params. Sect claims keep the existing signature and validate the rendered period under the ledger lock. All three RPCs restrict execution to the service role.
 - Chapter unlocks require price and payment consent in the app. A bodyless legacy Novel gateway call can spend existing credit or stones, but cannot authorize debt. Landmark upgrades verify the displayed level and discounted cost.
 - Settings drafts retain their starting version, preserve in-flight edits and support explicit conflict review. Imports require acknowledgment when local edits exist. Malformed successful responses retain retry keys. Bootstrap checks eligibility queries and keeps live data on transient failure.
 - Ledger totals cover the filtered period across whole-day pages. Active blocks and valid manual sessions contribute focus time once. Credit deltas participate in direction filters. Sect batches summarize actual awards, duplicates, expirations and failures.
 - Toggl polls follow configured minutes and connector backoff. Settings and manual inputs share schema limits. All four Vault layouts label elapsed units directly. The four masked titles and tribulation source remain unchanged.
+
+## Wave 3 UI/UX evolution (Verified & Shipped)
+
+- Split `CultivationContext` (`Data` / `Navigation` / `Ui` / `Toasts`) with `0ms` Keep-Alive hot tabs retaining per-tab scroll and state across all 6 visited tabs; header & `Ctrl+K`/`⌘K` Command Palette open Atlas and jump to any tab/section/action immediately, while `RankBadge` handles private stealth gestures independently without a `380ms` clash.
+- Unified native `<dialog>` overlay system (`AppDialog.tsx` + `dialog.css`) with modal top-layer focus trapping, backdrop-click safety, `<640px` mobile bottom sheets, zero `window.confirm()`, and zero double scrollbars in `EffectComposerDialog`.
+- Redesigned Sanctum into a 2-zone Bento layout (Act Now with continuous 8-milestone RTL progress rail + `NextAction` quick breakthrough/inventory-use/Novel gate, and unified Today & Reference bar); framed Inner World 3D stage with desktop floating glass pills, collapsible «استعراض المراتب» scrubber, and 2-column Balance + Foundation above the 6 Landmarks.
+- Revision-aware shared Shop catalog coordinator (`use-shop-catalog.ts`), compact desktop balances strip, explicit all-categories search; collapsible Ledger filter drawer with removable active chips; Sect total claimable reward summary & fresh-data `JourneyHeatmap`; Settings per-section dirty badges, search highlight, pre-save diff review (`SettingsReviewDialog`) & per-section reset, plus measured `--dock-height`.
+- Private Vault navigation state lives strictly in active RAM lease (`volatile-store.ts`, zero Web Storage, wiped on lock), preserves loaded `VaultDayLedger` & `PrivateHistory` pages across passive focus refreshes, hides drag hints on coarse touch pointers, and renders reversed settlements & unchanged apex rank gaps accurately. Zero SQL, RPC, or public masking changes.
 
 ## Live Post-MVP Releases (Wave 3 — Deployed on `cult.medolingo.me`)
 - **Master Architecture Plan:** `docs/changes/wave3-ux-shop-3d-inner-demon-seals/master-plan.md`

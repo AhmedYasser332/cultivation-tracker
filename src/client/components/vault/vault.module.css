@@ -109,3 +109,8 @@
   .band .wrap { padding-block: 4px; }
   .band nav button { font-size: .78rem; }
 }
+
+@media (pointer: coarse) {
+  .root .dragHint { display: none; }
+  .root [draggable] { cursor: auto; -webkit-user-drag: none; }
+}

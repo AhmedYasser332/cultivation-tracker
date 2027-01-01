@@ -40,7 +40,7 @@ function ReorderHeader({ reorder, title }: { reorder: ReorderControls; title: st
       style={{ borderColor: 'var(--jade-border)', background: 'var(--surface)' }}
     >
       <div className="flex items-center gap-2 text-xs font-semibold">
-        <span aria-hidden="true" style={{ cursor: 'grab', color: 'var(--jade)' }}>⋮⋮</span>
+        <span className={s.dragHint} aria-hidden="true" style={{ cursor: 'grab', color: 'var(--jade)' }}>⋮⋮</span>
         <span>
           الترتيب <bdi dir="ltr">#{reorder.index + 1}</bdi>
         </span>

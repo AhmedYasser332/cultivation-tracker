@@ -1,15 +1,16 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationUi } from '@/client/store/cultivation-provider';
 import { RealmAtlasPanel } from './RealmAtlasPanel';
 import { RankBadge } from './RankBadge';
 
 export function AtlasDrawer() {
   const ref = useRef<HTMLDialogElement>(null);
-  const { setAtlasOpen } = useCultivation();
+  const { setAtlasOpen } = useCultivationUi();
   useLayoutEffect(() => {
     const dialog = ref.current!;
+    const previous = document.activeElement;
     const trigger = document.querySelector<HTMLElement>('[data-rank-badge]:not([data-mirror])');
     const mirror = dialog.firstElementChild as HTMLElement;
     if (trigger) {
@@ -26,7 +27,7 @@ export function AtlasDrawer() {
     }
     return () => {
       if (dialog.open) dialog.close();
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   return (

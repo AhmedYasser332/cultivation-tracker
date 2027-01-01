@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationUi, useCultivationData } from '@/client/store/cultivation-provider';
 import type { QuarantineRow } from '@/client/types/bootstrap';
 import { formatDurationAr } from '@/domain/i18n/ar';
 
 export function QuarantineDrawer() {
-  const { overlay, setOverlay, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+  const { overlay, setOverlay } = useCultivationUi();
+  const { refreshBootstrap, pushToast, playFeedbackSound } = useCultivationData();
   const [items, setItems] = useState<QuarantineRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [capInputs, setCapInputs] = useState<Record<number, string>>({});

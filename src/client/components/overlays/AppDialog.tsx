@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useId, useRef, type ReactNode } from 'react';
 import { IconX } from '@/client/components/icons';
 
 interface AppDialogProps {
@@ -25,46 +25,38 @@ export function AppDialog({
   children,
 }: AppDialogProps) {
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
+  const ref = useRef<HTMLDialogElement>(null);
+  const backdropDown = useRef(false);
 
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    if (!open) return;
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || !open) return;
     const trigger = document.activeElement;
-    panelRef.current?.focus({ preventScroll: true });
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey);
+    if (cinematic) dialog.show();
+    else dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus({ preventScroll: true });
     return () => {
-      window.removeEventListener('keydown', onKey);
-      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+      if (dialog.open) dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, cinematic]);
 
   if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal={!cinematic}
+    <dialog ref={ref}
       aria-labelledby={titleId}
-      className={`ct-dialog-backdrop fixed inset-0 z-[55] ${cinematic ? 'pointer-events-none items-end' : ''}`}
-      style={cinematic ? { background: 'transparent', alignItems: 'flex-end' } : undefined}
-      onMouseDown={(e) => {
-        if (!cinematic && e.target === e.currentTarget) onClose();
+      aria-modal={!cinematic}
+      className={cinematic ? 'ct-modal ct-cinematic' : 'ct-modal'}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onPointerDown={event => { backdropDown.current = !cinematic && event.target === event.currentTarget; }}
+      onClick={event => {
+        const shouldClose = backdropDown.current && !cinematic && event.target === event.currentTarget;
+        backdropDown.current = false;
+        if (shouldClose) onClose();
       }}
     >
       <div
-        ref={panelRef}
-        tabIndex={-1}
         className="ct-dialog-panel pointer-events-auto outline-none"
         style={{ maxWidth, maxHeight: cinematic ? '40dvh' : undefined }}
       >
@@ -96,6 +88,6 @@ export function AppDialog({
 
         {footer ? <div className="ct-dialog-foot">{footer}</div> : null}
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -9,6 +9,7 @@ import type { EditResult, GameEffect, ItemQuote, ShopVersion } from '@/domain/sh
 import { splitChange } from '@/domain/shop/policy';
 import { CovenantDiff } from './CovenantDiff';
 import { EffectRowEditor } from './EffectRowEditor';
+import { ItemDescriptionFields } from './ItemDescriptionFields';
 import { ItemLimitsForm } from './ItemLimitsForm';
 import { createDefaultEffect, formatShortDueAt, NON_STONE_ALLOWED_KINDS } from './shop-labels';
 
@@ -288,9 +289,110 @@ function EffectComposerDialogBody({
       onClose={requestClose}
       title={isCreate ? 'إضافة مكافأة مخصصة بتأثيرات حقيقية' : `محرر العنصر — ${quote.version.title}`}
       maxWidth={680}
+      footer={
+        <div
+          className="flex flex-wrap items-center w-full justify-between gap-2"
+          style={{ borderColor: 'var(--hairline)' }}
+        >
+          <div className="flex flex-wrap gap-2">
+            {quote && !isCustom ? (
+              <button
+                type="button"
+                disabled={busy !== null || isOffline}
+                onClick={() => void submitSimpleOp('reset')}
+                className="ct-surface-btn tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-45"
+              >
+                <IconRefresh size={14} />
+                <span>استعادة الافتراضي</span>
+              </button>
+            ) : null}
+            {quote && !isPack ? (
+              confirmArchive ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busy !== null || isOffline}
+                    onClick={() => void submitSimpleOp('archive')}
+                    className="tap-target rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-45"
+                    style={{ background: 'var(--crimson-text)', color: '#fff' }}
+                  >
+                    {busy === 'archive' ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => setConfirmArchive(false)}
+                    className="ct-surface-btn tap-target rounded-xl border px-2.5 py-2 text-xs font-semibold"
+                  >
+                    تراجع
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy !== null || isOffline}
+                  onClick={() => setConfirmArchive(true)}
+                  className="tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-45"
+                  style={{
+                    background: 'var(--crimson-wash)',
+                    borderColor: 'var(--crimson-border)',
+                    color: 'var(--crimson-text)',
+                  }}
+                >
+                  <IconTrash size={14} />
+                  <span>حذف من المتجر</span>
+                </button>
+              )
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={requestClose}
+              className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-semibold"
+            >
+              إغلاق
+            </button>
+
+            {needsSplit || coupledError ? (
+              <>
+                <button
+                  type="button"
+                  disabled={busy !== null || isOffline}
+                  onClick={() => void submitEdit('gate_only')}
+                  className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-45"
+                >
+                  {busy === 'gate_only' ? 'جارٍ الحفظ...' : 'حفظ سعر البوابة وحده'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null || isOffline}
+                  onClick={() => void submitEdit('item_only')}
+                  className="tap-target rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-45"
+                  style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
+                >
+                  {busy === 'item_only' ? 'جارٍ الحفظ...' : 'حفظ تعديل العنصر وحده'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={busy !== null || isOffline}
+                onClick={() => void submitEdit('full')}
+                className="tap-target rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-45"
+                style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
+              >
+                {busy ? 'جارٍ الحفظ...' : isCreate ? 'إنشاء المكافأة' : 'حفظ التعديلات'}
+              </button>
+            )}
+          </div>
+        </div>
+      }
     >
-      <div className="flex max-h-[75vh] flex-col gap-4 text-sm">
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
+      <div className="flex flex-col gap-4 text-sm">
+        <div className="space-y-4">
           {confirmDiscard ? (
             <div
               role="alert"
@@ -359,47 +461,7 @@ function EffectComposerDialogBody({
             </div>
           ) : null}
 
-          {/* Title & Description */}
-          <div className="grid grid-cols-1 gap-3">
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
-                اسم العنصر (1–120 حرفاً)
-              </span>
-              <input
-                ref={titleRef}
-                type="text"
-                maxLength={120}
-                value={draft.title}
-                onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
-                placeholder="مثال: جلسة قهوة مختصة + دفعة تشي"
-                className="tap-target w-full rounded-xl border px-3 py-2 text-sm"
-                style={{
-                  background: 'var(--surface)',
-                  borderColor: 'var(--hairline-strong)',
-                  color: 'var(--ink)',
-                }}
-              />
-            </label>
-
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold" style={{ color: 'var(--ink)' }}>
-                وصف مختصر (اختياري)
-              </span>
-              <textarea
-                rows={2}
-                maxLength={400}
-                value={draft.description}
-                onChange={(e) => setDraft((p) => ({ ...p, description: e.target.value }))}
-                placeholder="اشرح متى تستخدم هذا العنصر أو الغرض منه..."
-                className="w-full rounded-xl border px-3 py-2 text-sm"
-                style={{
-                  background: 'var(--surface)',
-                  borderColor: 'var(--hairline-strong)',
-                  color: 'var(--ink)',
-                }}
-              />
-            </label>
-          </div>
+          <ItemDescriptionFields draft={draft} setDraft={setDraft} titleRef={titleRef} />
 
           {/* Currency, Price, Limits */}
           <ItemLimitsForm
@@ -506,106 +568,7 @@ function EffectComposerDialogBody({
           />
         </div>
 
-        {/* Sticky Footer */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-          style={{ borderColor: 'var(--hairline)' }}
-        >
-          <div className="flex flex-wrap gap-2">
-            {quote && !isCustom ? (
-              <button
-                type="button"
-                disabled={busy !== null || isOffline}
-                onClick={() => void submitSimpleOp('reset')}
-                className="ct-surface-btn tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-45"
-              >
-                <IconRefresh size={14} />
-                <span>استعادة الافتراضي</span>
-              </button>
-            ) : null}
-            {quote && !isPack ? (
-              confirmArchive ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={busy !== null || isOffline}
-                    onClick={() => void submitSimpleOp('archive')}
-                    className="tap-target rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-45"
-                    style={{ background: 'var(--crimson-text)', color: '#fff' }}
-                  >
-                    {busy === 'archive' ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => setConfirmArchive(false)}
-                    className="ct-surface-btn tap-target rounded-xl border px-2.5 py-2 text-xs font-semibold"
-                  >
-                    تراجع
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy !== null || isOffline}
-                  onClick={() => setConfirmArchive(true)}
-                  className="tap-target inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-45"
-                  style={{
-                    background: 'var(--crimson-wash)',
-                    borderColor: 'var(--crimson-border)',
-                    color: 'var(--crimson-text)',
-                  }}
-                >
-                  <IconTrash size={14} />
-                  <span>حذف من المتجر</span>
-                </button>
-              )
-            ) : null}
-          </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={requestClose}
-              className="ct-surface-btn tap-target rounded-xl border px-4 py-2 text-xs font-semibold"
-            >
-              إغلاق
-            </button>
-
-            {needsSplit || coupledError ? (
-              <>
-                <button
-                  type="button"
-                  disabled={busy !== null || isOffline}
-                  onClick={() => void submitEdit('gate_only')}
-                  className="ct-surface-btn tap-target rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-45"
-                >
-                  {busy === 'gate_only' ? 'جارٍ الحفظ...' : 'حفظ سعر البوابة وحده'}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null || isOffline}
-                  onClick={() => void submitEdit('item_only')}
-                  className="tap-target rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-45"
-                  style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
-                >
-                  {busy === 'item_only' ? 'جارٍ الحفظ...' : 'حفظ تعديل العنصر وحده'}
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                disabled={busy !== null || isOffline}
-                onClick={() => void submitEdit('full')}
-                className="tap-target rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-45"
-                style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
-              >
-                {busy ? 'جارٍ الحفظ...' : isCreate ? 'إنشاء المكافأة' : 'حفظ التعديلات'}
-              </button>
-            )}
-          </div>
-        </div>
       </div>
     </AppDialog>
   );

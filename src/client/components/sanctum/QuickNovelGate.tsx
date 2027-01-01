@@ -2,10 +2,11 @@
 
 import { useChapterUnlock } from '../shop/ChapterUnlockDialog';
 import { IconBook, IconExternalLink, IconLock, IconShield, IconUnlock } from '../icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
 
 export function QuickNovelGate() {
-  const { data, isOffline, setActiveTab } = useCultivation();
+  const { data, isOffline } = useCultivationData();
+  const { navigateTo } = useCultivationNavigation();
   const { unlocking, requestUnlock, dialog } = useChapterUnlock();
   if (!data) return null;
 
@@ -102,7 +103,7 @@ export function QuickNovelGate() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('shop')}
+          onClick={() => navigateTo({ tab: 'shop', shopSubTab: 'catalog', shopCategory: 'chapter_packs' })}
           className="ct-surface-btn tap-target flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold"
         >
           <IconShield size={15} />

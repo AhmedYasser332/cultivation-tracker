@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { IconAlert, IconClock, IconShield, IconX } from '@/client/components/icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import type { SettingsConfig } from '@/domain/types';
 
 interface Props {
@@ -19,7 +19,7 @@ export function SettingsGateEconomySection({
   onFinalizeGate,
   saving,
 }: Props) {
-  const { data, refreshBootstrap, pushToast, isOffline } = useCultivation();
+  const { data, refreshBootstrap, pushToast, isOffline } = useCultivationData();
   const [cancellingKey, setCancellingKey] = useState<string | null>(null);
 
   if (!data) return null;

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { IconAlert, IconBook, IconShield } from '@/client/components/icons';
 import { FoundationGuideDialog } from '@/client/components/inner-world/FoundationGuideDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { DEFAULT_INNER_WORLD_CONFIG } from '@/domain/defaults';
 import { formatNumber } from '@/domain/i18n/ar';
 import type { InnerWorldConfig, SettingsConfig } from '@/domain/types';
@@ -76,7 +76,7 @@ function BoundedNumberInput({ spec }: { spec: NumberFieldSpec }) {
 }
 
 export function SettingsInnerWorldSection({ draft, updateDraft }: Props) {
-  const { data } = useCultivation();
+  const { data } = useCultivationData();
   const [guideOpen, setGuideOpen] = useState(false);
 
   const iw = draft.inner_world ?? DEFAULT_INNER_WORLD_CONFIG;

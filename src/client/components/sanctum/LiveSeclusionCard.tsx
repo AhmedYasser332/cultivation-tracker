@@ -205,37 +205,23 @@ export function LiveSeclusionCard({
         </div>
       </div>
 
-      {/* 8 Half-Hour Checkpoints Ruler */}
-      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
-        {SECLUSION_CHECKPOINTS_MIN.map((cpMin, idx) => {
-          const done = elapsedSeconds >= cpMin * 60;
-          const isNext = progress.nextMilestoneMin === cpMin;
-          return (
-            <div
-              key={cpMin}
-              className="rounded-lg border px-1.5 py-1 text-center text-[11px] font-semibold tabular"
-              style={{
-                background: done
-                  ? 'var(--jade)'
-                  : isNext
-                    ? 'var(--surface-lift)'
-                    : 'var(--surface)',
-                borderColor: done
-                  ? 'var(--jade)'
-                  : isNext
-                    ? 'var(--gold)'
-                    : 'var(--hairline)',
-                color: done
-                  ? 'var(--jade-contrast)'
-                  : isNext
-                    ? 'var(--ink)'
-                    : 'var(--ink-muted)',
-              }}
-            >
-              {CHECKPOINT_LABELS[idx]}
-            </div>
-          );
-        })}
+      <div dir="rtl" className="px-4 py-2">
+        <div role="progressbar" aria-label="محطات الخلوة" aria-valuemin={0} aria-valuemax={240}
+          aria-valuenow={Math.min(240, Math.floor(elapsedSeconds / 60))}
+          className="relative mb-7 h-1.5 rounded-full bg-(--hairline-strong)">
+          <div className="h-full rounded-full bg-(--jade) transition-[width] duration-1000 motion-reduce:transition-none"
+            style={{ width: Math.min(100, elapsedSeconds / 144) + '%' }} />
+          {SECLUSION_CHECKPOINTS_MIN.map((minutes, i) => (
+            <span key={minutes} className="absolute top-1/2 flex w-8 -translate-y-1.5 translate-x-1/2 flex-col items-center gap-1 text-[10px]"
+              style={{ insetInlineStart: minutes / 2.4 + '%' }}>
+              <span className="size-3 rounded-full border-2" style={{
+                borderColor: progress.nextMilestoneMin === minutes ? 'var(--gold)' : 'var(--jade)',
+                background: elapsedSeconds >= minutes * 60 ? 'var(--jade)' : 'var(--surface-lift)',
+              }} />
+              {CHECKPOINT_LABELS[i]}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Next Jump Countdown / Urgency Push Prompt */}

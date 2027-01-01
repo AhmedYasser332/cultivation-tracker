@@ -40,7 +40,7 @@ function PurchaseSheetBody({
     quote.storable && (quote.storeEligible || !quote.eligible) ? 'store' : 'use'
   );
   const [submitting, setSubmitting] = useState(false);
-  const [staleNotice, setStaleNotice] = useState<string | null>(null);
+  const [staleNotice, setStaleNotice] = useState<{ price: number; currency: string; balance: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const effectiveMode: DeliveryMode = quote.storable ? mode : 'use';
@@ -81,7 +81,7 @@ function PurchaseSheetBody({
           setErrorMsg(err.message);
           await onAmbiguous();
         } else if (err.status === 409) {
-          setStaleNotice('تغيّر العرض أو الرصيد قبل التأكيد — تم تحديث الأرقام، راجع العرض ثم أكّد الشراء.');
+          setStaleNotice({ price: quote.price, currency: currency.shortAr, balance: beforeBalance });
           await onStaleRefresh(quote.itemId);
         } else {
           setErrorMsg(translateShopReason(err.payload.error ?? err.message));
@@ -118,7 +118,11 @@ function PurchaseSheetBody({
             }}
           >
             <IconAlert size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--gold)' }} />
-            <span>{staleNotice}</span>
+            <div role="alert">
+              تغيّر العرض أو حالة الحساب. راجع القيم قبل التأكيد مجدداً.
+              <div>السعر <bdi dir="ltr">{staleNotice.price}</bdi> {staleNotice.currency} ← <bdi dir="ltr">{quote.price}</bdi> {currency.shortAr}</div>
+              <div>الرصيد <bdi dir="ltr">{staleNotice.balance}</bdi> {staleNotice.currency} ← <bdi dir="ltr">{beforeBalance}</bdi> {currency.shortAr}</div>
+            </div>
           </div>
         ) : null}
 

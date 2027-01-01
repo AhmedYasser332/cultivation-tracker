@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { IconCheck } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import { THEME_CATALOG, type ThemeGroup } from '@/domain/themes';
 import type { ThemeId } from '@/domain/types';
 
@@ -15,16 +15,8 @@ const GROUPS: Array<{ id: ThemeGroup; label: string }> = [
 ];
 
 export function ThemePickerModal() {
-  const {
-    data,
-    overlay,
-    setOverlay,
-    applyThemePreview,
-    refreshBootstrap,
-    pushToast,
-    isOffline,
-    settingsDirty,
-  } = useCultivation();
+  const { data, applyThemePreview, refreshBootstrap, pushToast, isOffline } = useCultivationData();
+  const { overlay, setOverlay, settingsDirty } = useCultivationUi();
   const [savingTheme, setSavingTheme] = useState<ThemeId | null>(null);
 
   if (overlay !== 'themes' || !data) return null;

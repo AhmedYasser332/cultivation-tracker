@@ -1,9 +1,9 @@
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { breakthroughReadiness } from '@/client/store/breakthrough-readiness';
 import { formatNumber } from '@/domain/i18n/ar';
 
 export function BreakthroughRitual({ onOpen }: { onOpen: () => void }) {
-  const { data, isOffline } = useCultivation();
+  const { data, isOffline } = useCultivationData();
   if (!data) return null;
   const { progress, bonus, heart, required, blocked, surplus } = breakthroughReadiness(data);
   if (!progress.nextRealm) return <p className="text-center text-(--jade)">بلغت القمة العليا</p>;

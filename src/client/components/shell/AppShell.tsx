@@ -1,9 +1,10 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useState, useSyncExternalStore } from 'react';
 import { VaultBoundary } from '../vault/VaultBoundary';
 import { ActionFxOverlay } from './ActionFxOverlay';
+import { CommandPalette } from '../overlays/CommandPalette';
 import { IconX } from '@/client/components/icons';
 import { LedgerView } from '@/client/components/ledger/LedgerView';
 import { BreakthroughModal } from '@/client/components/overlays/BreakthroughModal';
@@ -20,9 +21,10 @@ import { PrimaryNav } from '@/client/components/shell/PrimaryNav';
 import { CompactHeader } from './CompactHeader';
 import { AtlasDrawer } from './AtlasDrawer';
 import { SkyHero } from '@/client/components/shell/SkyHero';
+import { ShopCatalogProvider } from '../shop/use-shop-catalog';
 import { ShopView } from '@/client/components/shop/ShopView';
 import { useKeyboardShortcuts } from '@/client/hooks/use-keyboard-shortcuts';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi, useCultivationToasts } from '@/client/store/cultivation-provider';
 import { APP_TABS, type ShortcutAction } from '@/domain/shortcuts';
 
 const InnerWorldView = dynamic(
@@ -42,21 +44,8 @@ export function AppShell() {
   const shellRef = useCallback((el: HTMLDivElement | null) => {
     if (el) el.inert = vaultOpen;
   }, [vaultOpen]);
-  const {
-    data,
-    loading,
-    loadError,
-    activeTab,
-    setActiveTab,
-    atlasOpen,
-    toggleAtlas,
-    overlay,
-    setOverlay,
-    triggerSync,
-    refreshBootstrap,
-    toasts,
-    dismissToast,
-  } = useCultivation();
+  const { data, loading, loadError, triggerSync, refreshBootstrap, isOffline } = useCultivationData();
+  const { activeTab, setActiveTab, atlasOpen, toggleAtlas, overlay, setOverlay, visitedTabs, discardVersion } = useCultivationUi();
 
   const inline = useSyncExternalStore(subscribeWidth, () => matchMedia(desktop).matches, () => false);
 
@@ -67,12 +56,16 @@ export function AppShell() {
         else if (atlasOpen) toggleAtlas();
         return;
       }
+      if (action === 'toggle:palette' && (!overlay || overlay === 'palette') && !atlasOpen) {
+        setOverlay(overlay ? null : 'palette');
+        return;
+      }
       if (overlay || atlasOpen) return;
       const tab = APP_TABS.find(item => action === 'nav:' + item.id);
       if (tab) return setActiveTab(tab.id);
       switch (action) {
         case 'open:manual':
-          setOverlay('manual');
+          if (!isOffline) setOverlay('manual');
           break;
         case 'action:sync':
           void triggerSync();
@@ -88,7 +81,7 @@ export function AppShell() {
           break;
       }
     },
-    [setActiveTab, setOverlay, triggerSync, toggleAtlas, overlay, atlasOpen]
+    [setActiveTab, setOverlay, triggerSync, toggleAtlas, overlay, atlasOpen, isOffline]
   );
 
   useKeyboardShortcuts(handleShortcut);
@@ -143,54 +136,18 @@ export function AppShell() {
         </div>
       )}
       <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6">
-        {activeTab === 'sanctum' && <SkyHero />}
-        <main className={inline ? 'pb-8' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
-          {activeTab === 'sanctum' && <SanctumView />}
-          {activeTab === 'world' && <InnerWorldView />}
-          {activeTab === 'sect' ? <SectHallView /> : null}
-          {activeTab === 'shop' ? <ShopView /> : null}
-          {activeTab === 'ledger' ? <LedgerView /> : null}
-          {activeTab === 'settings' ? <SettingsView /> : null}
-        </main>
-
-        {/* Toast Notifications anchored in compact end-aligned slot clear of header & bottom dock */}
-        {toasts.length > 0 ? (
-          <div
-            aria-live="polite"
-            className="pointer-events-none fixed end-4 top-16 z-[70] flex w-[min(320px,calc(100vw-2rem))] flex-col gap-2"
-          >
-            {toasts.map((t) => (
-              <div
-                key={t.id}
-                className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-semibold"
-                style={{
-                  background: 'var(--surface-lift)',
-                  borderColor:
-                    t.tone === 'danger'
-                      ? 'var(--crimson-border)'
-                      : t.tone === 'success'
-                        ? 'var(--jade-border)'
-                        : t.tone === 'warning'
-                          ? 'var(--gold-border)'
-                          : 'var(--hairline-strong)',
-                  color: 'var(--ink)',
-                  boxShadow: 'var(--shadow)',
-                }}
-              >
-                <span>{t.text}</span>
-                <button
-                  type="button"
-                  onClick={() => dismissToast(t.id)}
-                  aria-label="إغلاق التنبيه"
-                  className="ct-surface-btn tap-target inline-flex shrink-0 items-center justify-center rounded-lg border"
-                >
-                  <IconX size={14} />
-                </button>
+        <main className={inline ? 'pb-8' : 'pb-[calc(var(--dock-height,6rem)+1rem)]'}>
+          <ShopCatalogProvider>
+            {APP_TABS.map(({ id }) => visitedTabs.has(id) && (
+              <div key={id} hidden={id !== activeTab} inert={id !== activeTab}>
+                {id === 'world' ? <InnerWorldView isActive={activeTab === 'world' && !vaultOpen} />
+                  : <HotTab tab={id} key={id === 'settings' ? discardVersion : id} />}
               </div>
             ))}
-          </div>
-        ) : null}
+          </ShopCatalogProvider>
+        </main>
 
+        <ToastHost />
       </div>
       {!inline && <PrimaryNav variant="dock" />}
       {atlasOpen && !vaultOpen && <AtlasDrawer />}
@@ -203,9 +160,62 @@ export function AppShell() {
       <ThemePickerModal />
       <MohasbaReconnectModal />
       <ShortcutsHelpModal />
+      {overlay === 'palette' && <CommandPalette />}
       <ActionFxOverlay />
     </div>
     <VaultBoundary onOpenChange={setVaultOpen} />
     </>
+  );
+}
+
+const HotTab = memo(function HotTab({ tab }: { tab: Exclude<typeof APP_TABS[number]['id'], 'world'> }) {
+  switch (tab) {
+    case 'sanctum': return <><SkyHero /><SanctumView /></>;
+    case 'sect': return <SectHallView />;
+    case 'shop': return <ShopView />;
+    case 'ledger': return <LedgerView />;
+    case 'settings': return <SettingsView />;
+  }
+});
+
+function ToastHost() {
+  const { toasts, dismissToast } = useCultivationToasts();
+  if (!toasts.length) return null;
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed end-4 top-16 z-[70] flex w-[min(320px,calc(100vw-2rem))] flex-col gap-2"
+    >
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-semibold"
+          style={{
+            background: 'var(--surface-lift)',
+            borderColor:
+              t.tone === 'danger'
+                ? 'var(--crimson-border)'
+                : t.tone === 'success'
+                  ? 'var(--jade-border)'
+                  : t.tone === 'warning'
+                    ? 'var(--gold-border)'
+                    : 'var(--hairline-strong)',
+            color: 'var(--ink)',
+            boxShadow: 'var(--shadow)',
+          }}
+        >
+          <span>{t.text.split(/([+-]?\d[\d.,/]*(?:\s*(?:Qi|%))?|[×x]\d[\d.,]*|[A-Za-z][A-Za-z0-9._-]*)/g).map((part, index) =>
+            index % 2 ? <bdi dir="ltr" key={index}>{part}</bdi> : part)}</span>
+          <button
+            type="button"
+            onClick={() => dismissToast(t.id)}
+            aria-label="إغلاق التنبيه"
+            className="ct-surface-btn tap-target inline-flex shrink-0 items-center justify-center rounded-lg border"
+          >
+            <IconX size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
   );
 }

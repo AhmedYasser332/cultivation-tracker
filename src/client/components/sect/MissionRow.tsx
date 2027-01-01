@@ -3,7 +3,7 @@
 import type { SectMissionEvaluation } from '@/domain/sect';
 import { IconCheck } from '../icons';
 import { useSectClaims } from '@/client/hooks/use-sect-claims';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 
 const labels = {
   expired: 'انتهت مدة المهمة',
@@ -17,7 +17,7 @@ const labels = {
 
 export function MissionRow({ mission: m }: { mission: SectMissionEvaluation }) {
   const queue = useSectClaims(m.claimKey);
-  const { isOffline } = useCultivation();
+  const { isOffline } = useCultivationData();
   const phase = queue.get(m.claimKey)?.phase;
   const claimed = m.claimed || phase === 'acknowledged';
   const pct = Math.min(100, Math.round((m.currentValue / Math.max(1, m.targetValue)) * 100));

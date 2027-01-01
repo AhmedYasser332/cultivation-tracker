@@ -4,11 +4,16 @@ import { useState } from 'react';
 import type { JourneyHeatmapDay } from '@/domain/gamification';
 import { formatDurationAr } from '@/domain/i18n/ar';
 
+export function selectedDay(days: readonly JourneyHeatmapDay[], date: string | null) {
+  return days.find(day => day.date === date) ?? days.at(-1) ?? null;
+}
+
 export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
   const [week, changeWeek] = useState(0);
   const end = days.length - week * 7;
   const start = Math.max(0, end - 7);
-  const [selected, setSelected] = useState<JourneyHeatmapDay | null>(days[days.length - 1] ?? null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const selected = selectedDay(days, selectedDate);
 
   const levelBg = (level: JourneyHeatmapDay['level']) => {
     switch (level) {
@@ -62,10 +67,10 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
 
       <div className="flex items-center justify-between gap-1 text-xs lg:hidden">
         <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2" disabled={start === 0}
-          onClick={() => { changeWeek(week + 1); setSelected(days[start - 1] ?? null); }}>الأسبوع السابق</button>
+          onClick={() => { changeWeek(week + 1); setSelectedDate(days[start - 1]?.date ?? null); }}>الأسبوع السابق</button>
         <bdi dir="ltr">{days[start]?.date}</bdi>
         <button type="button" className="tap-target ct-surface-btn rounded-xl border px-2" disabled={!week}
-          onClick={() => { changeWeek(week - 1); setSelected(days[end] ?? null); }}>الأسبوع التالي</button>
+          onClick={() => { changeWeek(week - 1); setSelectedDate(days[end]?.date ?? null); }}>الأسبوع التالي</button>
       </div>
       <div className="grid grid-cols-7 gap-px lg:grid-cols-20 lg:gap-1">
         {days.map((d, i) => {
@@ -74,7 +79,7 @@ export function JourneyHeatmap({ days }: { days: JourneyHeatmapDay[] }) {
             <button
               key={d.date}
               type="button"
-              onClick={() => setSelected(d)}
+              onClick={() => setSelectedDate(d.date)}
               title={`${d.date}: ${formatDurationAr(d.activeSeconds)}`}
               aria-label={`يوم ${d.date}: ${formatDurationAr(d.activeSeconds)}`}
               aria-pressed={isSelected}

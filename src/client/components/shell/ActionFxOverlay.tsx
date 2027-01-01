@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationUi } from '@/client/store/cultivation-provider';
 import { subscribeStageEvents, type StageActionEvent } from '@/client/store/stage-events';
 import type { StageActionDeltas } from '../inner-world/stage/recipes';
 import styles from './ActionFxOverlay.module.css';
@@ -75,7 +75,7 @@ function Reaction({
 }
 
 export function ActionFxOverlay() {
-  const { motionMode, activeBreakthroughCelebration } = useCultivation();
+  const { motionMode, activeBreakthroughCelebration } = useCultivationUi();
   const [list, setList] = useState<Array<{ event: StageActionEvent; expiresAt: number }>>([]);
   const blockedRef = useRef(Boolean(activeBreakthroughCelebration));
   useEffect(() => {

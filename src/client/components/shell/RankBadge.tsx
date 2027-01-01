@@ -1,6 +1,6 @@
 'use client';
 
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import { useEffect, useRef } from 'react';
 import { createLongPressController, createTapCounter } from '@/client/vault/stealth-trigger';
 
@@ -12,9 +12,9 @@ function onStealthOpen(triggerEvent: MouseEvent | PointerEvent) {
 }
 
 export function RankBadge({ mirror = false }: { mirror?: boolean }) {
-  const { data, toggleAtlas, atlasOpen, activeTab, overlay, setAtlasOpen } = useCultivation();
+  const { data } = useCultivationData();
+  const { atlasOpen, activeTab, overlay, setAtlasOpen } = useCultivationUi();
   const pointer = useRef({ id: -1, x: 0, y: 0, cancelled: false });
-  const atlasTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const atlasOpenRef = useRef(atlasOpen);
   const setAtlasOpenRef = useRef(setAtlasOpen);
 
@@ -23,13 +23,6 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
     setAtlasOpenRef.current = setAtlasOpen;
   }, [atlasOpen, setAtlasOpen]);
 
-  const clearAtlasTimer = () => {
-    if (atlasTimer.current !== null) {
-      clearTimeout(atlasTimer.current);
-      atlasTimer.current = null;
-    }
-  };
-
   const longPressRef = useRef<ReturnType<typeof createLongPressController<PointerEvent>> | null>(null);
 
   useEffect(() => {
@@ -37,7 +30,6 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
       holdMs: 1600,
       maxDriftPx: 20,
       onTrigger(nativeEv) {
-        clearAtlasTimer();
         taps.reset();
         if (!nativeEv.isTrusted) return;
         if (atlasOpenRef.current) setAtlasOpenRef.current(false);
@@ -46,7 +38,6 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
     });
     longPressRef.current = controller;
     return () => {
-      clearAtlasTimer();
       controller.cancel();
       longPressRef.current = null;
     };
@@ -55,10 +46,8 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
   useEffect(() => {
     if (mirror) return;
     taps.reset();
-    clearAtlasTimer();
     longPressRef.current?.cancel();
     const resetAll = () => {
-      clearAtlasTimer();
       longPressRef.current?.cancel();
       taps.reset();
     };
@@ -92,11 +81,8 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
       type="button"
       data-rank-badge=""
       data-mirror={mirror ? 'true' : undefined}
-      aria-haspopup="dialog"
-      aria-expanded={atlasOpen}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
-        clearAtlasTimer();
         pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, cancelled: false };
         if (e.isTrusted && (e.pointerType !== 'mouse' || e.button === 0)) {
           longPressRef.current?.start(e.pointerId, e.clientX, e.clientY, e.nativeEvent);
@@ -117,7 +103,6 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
       }}
       onPointerCancel={(e) => {
         pointer.current.cancelled = true;
-        clearAtlasTimer();
         longPressRef.current?.end(e.pointerId);
         taps.reset();
       }}
@@ -127,24 +112,17 @@ export function RankBadge({ mirror = false }: { mirror?: boolean }) {
           return;
         }
         if (event.detail && pointer.current.cancelled) {
-          clearAtlasTimer();
           return taps.reset();
         }
-        clearAtlasTimer();
         if (event.isTrusted && taps.tap()) {
           if (atlasOpen) setAtlasOpen(false);
           onStealthOpen(event.nativeEvent);
           return;
         }
         event.currentTarget.focus({ preventScroll: true });
-        if (taps.size() === 1) {
-          atlasTimer.current = setTimeout(() => {
-            atlasTimer.current = null;
-            toggleAtlas();
-          }, 380);
-        }
       }}
-      aria-label={`المرتبة ${rank} من 39، عرض أطلس المراتب`}
+      aria-label={`المرتبة ${rank} من 39`}
+      title={`المرتبة الحالية #${rank}/39`}
       style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}
       className="tap-target relative shrink-0 select-none touch-manipulation rounded-full border border-(--sky-border) bg-(--sky-surface) px-2 text-xs font-bold text-(--sky-gold)"
     >

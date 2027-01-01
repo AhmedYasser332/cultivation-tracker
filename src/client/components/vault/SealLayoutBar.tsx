@@ -74,7 +74,7 @@ export function SealLayoutBar({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <small style={{ color: 'var(--ink)' }}>
-              اسحب أي ختم لمكانه الجديد أو استخدم أسهم التحريك (▲ / ▼)، ثم اضغط «حفظ الترتيب».
+              <span className={s.dragHint}>اسحب أي ختم لمكانه الجديد أو </span>استخدم أسهم التحريك (▲ / ▼)، ثم اضغط «حفظ الترتيب».
             </small>
             <div className="flex flex-wrap items-center gap-1.5">
               <button

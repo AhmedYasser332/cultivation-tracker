@@ -1,15 +1,14 @@
 'use client';
 
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { breakthroughReadiness } from '@/client/store/breakthrough-readiness';
 import { FLEDGLING_SPECTRUM } from '@/domain/realms';
 import { formatNumber } from '@/domain/i18n/ar';
-import { RankBadge } from './RankBadge';
 import { RealmProgressRing } from './RealmProgressRing';
 import { HeroBalances } from './HeroBalances';
 
 export function SkyHero() {
-  const { data, setActiveTab } = useCultivation();
+  const { data } = useCultivationData();
   if (!data) return null;
   const { realmProgress, accountState } = data;
   const { currentRealm, nextRealm, fledglingSpectrum, qiDeficit } = realmProgress;
@@ -32,19 +31,15 @@ export function SkyHero() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2">
             <h1 className="m-0 font-display text-xl font-bold sm:text-2xl">{currentRealm.name_ar}</h1>
-            <RankBadge />
             <span className="text-xs text-(--sky-gold)">
-              {currentRealm.tier}
+              <bdi dir="ltr">{currentRealm.tier}</bdi>
               {data.activeEffects?.equipped_dao_title ? ` · ${data.activeEffects.equipped_dao_title}` : ''}
             </span>
           </div>
           <p className="my-1 text-xs leading-relaxed text-(--sky-muted)">{currentRealm.lore_summary}</p>
           {qiDeficit > 0 && <strong className="text-xs text-(--sky-gold)">عجز التشي <bdi dir="ltr">-{formatNumber(qiDeficit)} Qi</bdi></strong>}
           {progress.isApex ? <strong>بلغت القمة العليا</strong> : progress.canBreakthrough ? (
-            <button type="button" onClick={() => setActiveTab('world')}
-              className="tap-target mt-1 rounded-xl bg-(--sky-accent) px-3 text-xs font-bold text-(--sky-bg)">
-              {blocked ?? 'اختراق المرتبة إلى ' + nextRealm?.name_ar} · طقس العالم
-            </button>
+            <span className="text-xs text-(--sky-accent)">{blocked ?? 'جاهز للانتقال إلى ' + nextRealm?.name_ar}</span>
           ) : <div className="text-xs">التالي {nextRealm?.name_ar} · متبقٍ <bdi dir="ltr" className="font-bold text-(--sky-accent)">{formatNumber(progress.qiRemainingToNext)} Qi</bdi></div>}
         </div>
       </div>

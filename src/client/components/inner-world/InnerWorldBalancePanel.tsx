@@ -130,7 +130,7 @@ export function InnerWorldBalancePanel({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid gap-4 lg:grid-cols-2">
       {/* 1. Three-Path Equilibrium Triangle — Cleanly Stacked Above Full-Width Stat Cards */}
       <section
         aria-label="توازن المسارات الثلاثة"

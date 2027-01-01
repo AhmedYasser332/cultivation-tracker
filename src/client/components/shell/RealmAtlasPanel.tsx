@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { IconCheck, IconX, IconSparkles } from '@/client/components/icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 import { scaleQiThreshold } from '@/domain/realms';
 import type { RealmDefinition } from '@/domain/types';
 
 export function RealmAtlasPanel() {
-  const { data, setAtlasOpen } = useCultivation();
+  const { data } = useCultivationData();
+  const { setAtlasOpen } = useCultivationUi();
   const [showAll, setShowAll] = useState(true);
   const [selectedRank, setSelectedRank] = useState<number | null>(null);
 

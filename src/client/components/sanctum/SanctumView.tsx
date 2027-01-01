@@ -4,25 +4,18 @@ import { IconAlert, IconWifiOff } from '../icons';
 import { ActiveBuffsBar } from './ActiveBuffsBar';
 import { TodayDisciplineStrip } from './TodayDisciplineStrip';
 import { TodaySessions } from './TodaySessions';
-import { QuickNovelGate } from './QuickNovelGate';
-import { WorldShortcut } from './WorldShortcut';
+import { NextAction } from './NextAction';
 import { LiveSeclusionCard } from '@/client/components/sanctum/LiveSeclusionCard';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
 import {
   formatDurationAr,
   formatGregorianDateAr,
   formatHijriDateAr,
-  formatNumber,
 } from '@/domain/i18n/ar';
 
 export function SanctumView() {
-  const {
-    data,
-    isOffline,
-    setActiveTab,
-    setOverlay,
-    refreshBootstrap,
-  } = useCultivation();
+  const { data, isOffline, refreshBootstrap } = useCultivationData();
+  const { navigateTo, setOverlay } = useCultivationNavigation();
 
   if (!data) return null;
 
@@ -126,7 +119,7 @@ export function SanctumView() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab('settings')}
+              onClick={() => navigateTo({ tab: 'settings', settingsSection: 'connectors' })}
               className="tap-target rounded-xl px-4 py-2 text-sm font-semibold"
               style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
             >
@@ -169,52 +162,61 @@ export function SanctumView() {
         </div>
       ) : null}
 
-      {/* Live Seclusion Card (1s HH:MM:SS + 8 Half-Hour Checkpoints) */}
-      {activeSeclusion ? (
-        <LiveSeclusionCard
-          activeSeclusion={activeSeclusion}
-          settings={settings}
-          togglProjects={togglProjects}
-          daoHeartBonusPct={effDhBonus}
-          meridianElixirCharges={activeEffects?.meridian_elixir_charges ?? 0}
-          sessionOffer={data.sessionOffer}
-          timedOffer={data.timedOffer}
-          graceMinutes={data.graceMinutes}
-          extendedSandglassToday={Boolean(todayPavilionFlags?.hasExtendedSandglassToday)}
-          innerWorldQiBonusPct={data.innerWorld?.passives.totalQiBonusPct ?? 0}
-          innerWorldStoneBonusPct={data.innerWorld?.passives.totalStonesBonusPct ?? 0}
-        />
-      ) : null}
-
-      <TodayDisciplineStrip />
-      <ActiveBuffsBar />
-
-      <section aria-label="ملخص اليوم" className="grid grid-cols-2 rounded-2xl border border-(--hairline) bg-(--surface-lift) sm:grid-cols-4">
-        {[
-          { label: 'الأحجار الروحية', value: formatNumber(accountState.stone_balance), ltr: true, negative: accountState.stone_balance < 0 },
-          { label: 'أرصدة الفصول', value: formatNumber(accountState.credit_balance), ltr: true },
-          { label: 'قلب الداو', value: effDhScore + '/100', ltr: true, bonus: effDhBonus },
-          { label: 'أطول خلوة موثّقة', value: formatDurationAr(personalBests.verifiedTogglSeconds), ltr: false },
-        ].map(({ label, value, ltr, negative, bonus }) => (
-          <div key={label} className="min-w-0 px-3 py-2.5 sm:border-s sm:border-(--hairline) sm:first:border-s-0">
-            <div className="text-xs text-(--ink-muted)">{label}</div>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-              {ltr ? (
-                <bdi dir="ltr" className={`tabular text-lg font-bold ${negative ? 'text-(--crimson-text)' : 'text-(--ink)'}`}>{value}</bdi>
-              ) : (
-                <span className="tabular text-lg font-bold text-(--ink)">{value}</span>
-              )}
-              {bonus !== undefined && <bdi dir="ltr" className="tabular text-xs font-semibold text-(--jade)">+{bonus}% Qi</bdi>}
+      <h2 className="text-base font-bold">افعل الآن</h2>
+      <div className="grid min-w-0 gap-3 lg:grid-cols-12">
+        <div className={isColdStartDay1 && !activeSeclusion ? 'hidden' : 'min-w-0 lg:col-span-7'}>
+          {activeSeclusion ? (
+            <LiveSeclusionCard
+              activeSeclusion={activeSeclusion}
+              settings={settings}
+              togglProjects={togglProjects}
+              daoHeartBonusPct={effDhBonus}
+              meridianElixirCharges={activeEffects?.meridian_elixir_charges ?? 0}
+              sessionOffer={data.sessionOffer}
+              timedOffer={data.timedOffer}
+              graceMinutes={data.graceMinutes}
+              extendedSandglassToday={Boolean(todayPavilionFlags?.hasExtendedSandglassToday)}
+              innerWorldQiBonusPct={data.innerWorld?.passives.totalQiBonusPct ?? 0}
+              innerWorldStoneBonusPct={data.innerWorld?.passives.totalStonesBonusPct ?? 0}
+            />
+          ) : !isColdStartDay1 ? (
+            <div className="flex h-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--jade-border) bg-(--jade-wash) p-5">
+              <div>
+                <strong className="text-lg text-(--jade)">لا توجد خلوة جارية</strong>
+                <p className="mt-1 text-sm">ابدأ مؤقّت <bdi dir="ltr">Toggl</bdi> لتتبّع خلوة جديدة، أو سجّل جلسة سابقة.</p>
+              </div>
+              <button className="tap-target rounded-xl bg-(--jade) px-4 text-sm text-(--jade-contrast)"
+                disabled={isOffline} onClick={() => setOverlay('manual')}>تسجيل جلسة يدوية</button>
             </div>
-          </div>
-        ))}
-      </section>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <TodaySessions />
-        <QuickNovelGate />
+          ) : null}
+        </div>
+        <div className={isColdStartDay1 && !activeSeclusion ? 'lg:col-span-12' : 'min-w-0 lg:col-span-5'}><NextAction /></div>
       </div>
-      <WorldShortcut />
+
+      <h2 className="pt-2 text-base font-bold">اليوم والمرجعية</h2>
+      <section aria-label="ملخص اليوم" className="divide-y divide-(--hairline) rounded-2xl border border-(--hairline) bg-(--surface-lift)">
+        <TodayDisciplineStrip />
+        <div className="grid grid-cols-2 items-center lg:grid-cols-[1fr_1fr_2fr]">
+          {[
+            { label: 'قلب الداو', value: effDhScore + '/100', ltr: true, bonus: effDhBonus },
+            { label: 'أطول خلوة موثّقة', value: formatDurationAr(personalBests.verifiedTogglSeconds), ltr: false },
+          ].map(({ label, value, ltr, bonus }) => (
+            <div key={label} className="min-w-0 px-3 py-2.5 sm:border-s sm:border-(--hairline) sm:first:border-s-0">
+              <div className="text-xs text-(--ink-muted)">{label}</div>
+              <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
+                {ltr ? (
+                  <bdi dir="ltr" className="tabular text-lg font-bold text-(--ink)">{value}</bdi>
+                ) : (
+                  <span className="tabular text-lg font-bold text-(--ink)">{value}</span>
+                )}
+                {bonus !== undefined && <bdi dir="ltr" className="tabular text-xs font-semibold text-(--jade)">+{bonus}% Qi</bdi>}
+              </div>
+            </div>
+          ))}
+          <div className="col-span-2 min-w-0 lg:col-span-1"><ActiveBuffsBar /></div>
+        </div>
+      </section>
+      <TodaySessions />
     </div>
   );
 }

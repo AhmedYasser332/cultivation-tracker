@@ -4,10 +4,10 @@ import { useState, type ChangeEvent } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { IconDownload, IconUpload } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 
 export function SettingsRealmsBackupSection({ settingsDirty, saving }: { settingsDirty: boolean; saving: boolean }) {
-  const { data, refreshBootstrap, pushToast, isOffline } = useCultivation();
+  const { data, refreshBootstrap, pushToast, isOffline } = useCultivationData();
   const [busy, setBusy] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<null | 'realms' | 'restore' | 'settingsOnly'>(null);
   const [parsedPayload, setParsedPayload] = useState<unknown>(null);

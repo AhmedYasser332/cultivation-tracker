@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconAlert } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import {
   DEFAULT_INNER_WORLD_LANDMARKS,
   FLEDGLING_SPECTRUM,
@@ -35,24 +35,15 @@ const InnerWorld3DStage = dynamic(
 );
 
 export function BreakthroughModal() {
-  const { data, overlay } = useCultivation();
+  const { data } = useCultivationData();
+  const { overlay } = useCultivationUi();
   if (overlay !== 'breakthrough' || !data) return null;
   return <BreakthroughModalContent />;
 }
 
 function BreakthroughModalContent() {
-  const {
-    data,
-    motionMode,
-    activeTab,
-    setActiveBreakthroughCelebration,
-    isOffline,
-    setOverlay,
-    setActiveTab,
-    refreshBootstrap,
-    pushToast, emitStageEvent,
-    playFeedbackSound,
-  } = useCultivation();
+  const { data, isOffline, refreshBootstrap, pushToast, emitStageEvent, playFeedbackSound } = useCultivationData();
+  const { motionMode, activeTab, setActiveBreakthroughCelebration, setOverlay, setActiveTab } = useCultivationUi();
 
   const [claiming, setClaiming] = useState(false);
   const [horizonLockedMsg, setHorizonLockedMsg] = useState<string | null>(null);

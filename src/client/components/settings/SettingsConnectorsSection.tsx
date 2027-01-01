@@ -5,7 +5,7 @@ import { apiFetchJson } from '@/client/api/client';
 import { TogglProjectSettings } from './TogglProjectSettings';
 import { IconAlert } from '@/client/components/icons';
 import { MohasbaDeedsAccordion } from '@/client/components/settings/MohasbaDeedsAccordion';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import type { SettingsConfig, TimestripeHorizon } from '@/domain/types';
 
 interface Props {
@@ -23,7 +23,7 @@ const HORIZONS: Array<{ id: TimestripeHorizon; label: string }> = [
 ];
 
 export function SettingsConnectorsSection({ draft, updateDraft }: Props) {
-  const { data, refreshBootstrap, pushToast, isOffline } = useCultivation();
+  const { data, refreshBootstrap, pushToast, isOffline } = useCultivationData();
 
   const [togglToken, setTogglToken] = useState('');
   const [togglBaseline, setTogglBaseline] = useState<'now' | 'start_of_today'>('now');

@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationUi, useCultivationData } from '@/client/store/cultivation-provider';
 import { listenForLock } from '@/client/vault/lease';
 import { isStealthShortcut } from '@/client/vault/stealth-trigger';
 import type { Transport } from '@/client/vault/transport';
@@ -17,7 +17,8 @@ const VaultOverlay = dynamic(() => import('./VaultOverlay'), {
 });
 
 export function VaultBoundary({ onOpenChange }: { onOpenChange: (value: boolean) => void }) {
-  const { setAtlasOpen, refreshBootstrap } = useCultivation();
+  const { setAtlasOpen } = useCultivationUi();
+  const { refreshBootstrap } = useCultivationData();
   const cover = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<Transport | null>(null);
 

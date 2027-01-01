@@ -108,7 +108,9 @@ export function SettingsDesktopRail({
                         borderTop: idx > 0 ? '1px solid var(--hairline)' : undefined,
                       }}
                     >
-                      <span className="truncate">{sec.navLabelAr}</span>
+                      <span className="min-w-0">{sec.navLabelAr}
+                        {searchQuery.trim() && <span className="mt-1 block text-(--ink-muted)">{sec.subtitleAr}</span>}
+                      </span>
                       {badge ? <span className="shrink-0">{badge}</span> : null}
                     </button>
                   );

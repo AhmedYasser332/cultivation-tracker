@@ -1,11 +1,11 @@
 'use client';
 
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationUi } from '@/client/store/cultivation-provider';
 import { DESKTOP_SHORTCUTS } from '@/domain/shortcuts';
 
 export function ShortcutsHelpModal() {
-  const { overlay, setOverlay } = useCultivation();
+  const { overlay, setOverlay } = useCultivationUi();
   if (overlay !== 'shortcuts') return null;
 
   return (
@@ -32,7 +32,7 @@ export function ShortcutsHelpModal() {
                 color: 'var(--jade)',
               }}
             >
-              {sc.displayKey}
+              <bdi dir="ltr">{sc.displayKey}</bdi>
             </kbd>
           </li>
         ))}

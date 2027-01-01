@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { IconChevronDown } from '../icons';
 import { DisciplineDetails } from './DisciplineDetails';
 
 export function TodayDisciplineStrip() {
-  const { data, isOffline } = useCultivation();
+  const { data, isOffline } = useCultivationData();
   const [open, expand] = useState(false);
   if (!data) return null;
   const { behavioralStatus: boosts, tribulationStatus: guard } = data;
@@ -24,7 +24,7 @@ export function TodayDisciplineStrip() {
   const passes = boosts?.gracePassesAvailable ?? guard?.gracePassesAvailable ?? 0;
 
   return (
-    <section className="rounded-2xl border border-(--hairline) bg-(--surface-lift) px-3 py-2 text-xs">
+    <section className="px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-64">
           <strong>تركيز اليوم <bdi dir="ltr">{minutes}/{target}</bdi> د</strong>

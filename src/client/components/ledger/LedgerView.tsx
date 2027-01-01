@@ -11,7 +11,7 @@ import {
 } from '@/client/components/ledger/LedgerFilterBar';
 import { LedgerSummaryStrip } from '@/client/components/ledger/LedgerSummaryStrip';
 import { LedgerDayGroup } from '@/client/components/ledger/LedgerDayGroup';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
 import type {
   LedgerFeedItem,
   LedgerFeedResponse,
@@ -69,11 +69,17 @@ function appendLedgerPage(previous: LedgerFeedResponse, next: LedgerFeedResponse
 }
 
 export function LedgerView() {
-  const { data, isOffline, refreshBootstrap, pushToast } = useCultivation();
+  const { data, isOffline, refreshBootstrap, pushToast } = useCultivationData();
   const todayIso = data?.todayIso ?? new Date().toISOString().slice(0, 10);
 
   const [reload, setReload] = useState(0);
   const [filters, setFilters] = useState<LedgerFilterState>(INITIAL_LEDGER_FILTERS);
+  const { destination } = useCultivationNavigation();
+  const [lastRequest, remember] = useState<typeof destination | null>(null);
+  if (destination.ledgerDatePreset && destination !== lastRequest) {
+    remember(destination);
+    setFilters({ ...INITIAL_LEDGER_FILTERS, datePreset: destination.ledgerDatePreset });
+  }
   const queryKey = buildLedgerParams(filters, todayIso).toString();
   const [state, setState] = useState<{
     key: string;
@@ -131,11 +137,15 @@ export function LedgerView() {
     }
   }, [queryKey, cancel]);
 
+  // A mounted ledger must pick up balance changes made on other tabs.
+  const account = data?.accountState;
+  const revision = [account?.cumulative_qi, account?.stone_balance, account?.world_essence,
+    account?.credit_balance, account?.sect_contribution, account?.current_realm_rank, todayIso].join(':');
   const searching = Boolean(filters.search.trim());
   useEffect(() => {
     const timer = setTimeout(() => void loadFeed(), searching ? 250 : 0);
     return () => { clearTimeout(timer); cancel(); };
-  }, [loadFeed, cancel, searching, reload]);
+  }, [loadFeed, cancel, searching, reload, revision]);
 
   async function confirmVoidManual() {
     if (!voidTarget || voiding) return;

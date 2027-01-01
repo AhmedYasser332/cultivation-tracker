@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { ApiRequestError } from '@/client/api/client';
 import { unlockChapter } from '@/client/api/unlock-chapter';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { AppDialog } from '../overlays/AppDialog';
 
 const quoteSchema = z.object({
@@ -27,7 +27,7 @@ const errors: Record<string, string> = {
 };
 
 export function useChapterUnlock(onComplete?: () => Promise<void>) {
-  const { data, isOffline, playFeedbackSound, refreshBootstrap, pushToast } = useCultivation();
+  const { data, isOffline, playFeedbackSound, refreshBootstrap, pushToast } = useCultivationData();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [unlocking, setUnlocking] = useState(false);
 

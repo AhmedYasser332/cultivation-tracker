@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { VaultKindOption, VaultDatePreset, VaultStatusFilter } from '../components/vault/VaultLedgerFilterBar';
 import type { VaultCommand, VaultQuery, VaultSnapshot } from '@/domain/vault/contracts';
 import { PreviewChanged, RequestFailed, type Result, type Transport } from './transport';
 
@@ -7,11 +8,63 @@ export type SessionProps = { client: Transport; onPublicBalanceMutated: () => vo
 export type Session = ReturnType<typeof useVaultSession>;
 export type Ready = Session & { snapshot: VaultSnapshot };
 
+interface Navigation {
+  selectedHabitId: string | null;
+  activeSubTab: Tab;
+  scopeAll: boolean | null;
+  month: string;
+  day: string;
+  selectedKinds: VaultKindOption[];
+  status: VaultStatusFilter;
+  datePreset: VaultDatePreset;
+  dateFrom: string;
+  dateTo: string;
+  searchInput: string;
+}
+
+function initialNavigation(): Navigation {
+  return {
+    selectedHabitId: null, activeSubTab: 'live', scopeAll: null, month: '', day: '',
+    selectedKinds: [], status: 'all', datePreset: 'all', dateFrom: '', dateTo: '', searchInput: '',
+  };
+}
+
+// Each overlay owns one instance. An expired lease cannot repopulate it.
+export function createVaultNavigation() {
+  let state = initialNavigation();
+  const listeners = new Set<() => void>();
+  let closed = false;
+  return {
+    get: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    patch(values: Partial<Navigation>) {
+      if (closed) return;
+      state = { ...state, ...values };
+      for (const listener of listeners) listener();
+    },
+    wipe() {
+      closed = true;
+      state = initialNavigation();
+      listeners.clear();
+    },
+  };
+}
+
 export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps) {
   const { lease } = client;
   const [snapshot, setSnapshot] = useState<VaultSnapshot | null>(null);
-  const [selectedHabitId, selectHabit] = useState<string | null>(null);
-  const [activeSubTab, setTab] = useState<Tab>('live');
+  const [navigation] = useState(createVaultNavigation);
+  const view = useSyncExternalStore(navigation.subscribe, navigation.get, navigation.get);
+  const { activeSubTab, selectedHabitId } = view;
+  const selectHabit = useCallback((id: string | null) => navigation.patch({ selectedHabitId: id, day: '' }), [navigation]);
+  const setTab = useCallback((tab: Tab) => navigation.patch({ activeSubTab: tab }), [navigation]);
+  useEffect(() => {
+    lease.signal.addEventListener('abort', navigation.wipe, { once: true });
+    return () => lease.signal.removeEventListener('abort', navigation.wipe);
+  }, [lease, navigation]);
   const [notice, notify] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -175,7 +228,7 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
   }
 
   return {
-    snapshot, selectedHabitId, selectHabit, activeSubTab, setTab, notice, notify, loading, busy,
+    view, patchView: navigation.patch, snapshot, selectedHabitId, selectHabit, activeSubTab, setTab, notice, notify, loading, busy,
     offline, allowances, mutationVersion, disabled: busy || offline || loading, panicHide, lease, refresh, read, write, restore, download,
   };
 }

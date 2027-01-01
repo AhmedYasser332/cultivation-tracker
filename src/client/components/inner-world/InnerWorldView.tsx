@@ -2,14 +2,14 @@
 
 import { BreakthroughRitual } from './BreakthroughRitual';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { IconSparkles } from '@/client/components/icons';
 import type { InnerWorldActionEvent } from '@/client/components/inner-world/InnerWorld3DStage';
 import { InnerWorldBalancePanel } from '@/client/components/inner-world/InnerWorldBalancePanel';
 import { InnerWorldCosmicLedger } from '@/client/components/inner-world/InnerWorldCosmicLedger';
 import { InnerWorldLandmarksGrid } from '@/client/components/inner-world/InnerWorldLandmarksGrid';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 import type { InnerWorldUnitMode } from '@/domain/types';
 
@@ -33,8 +33,16 @@ const InnerWorld3DStage = dynamic(
   }
 );
 
-export function InnerWorldView() {
-  const { data, overlay, setOverlay, atlasOpen, activeBreakthroughCelebration, latestStageEvent, emitStageEvent, motionMode, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+export function InnerWorldView({ isActive = true }: { isActive?: boolean }) {
+  const { data, emitStageEvent, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivationData();
+  const { destination, overlay, setOverlay, atlasOpen, activeBreakthroughCelebration, latestStageEvent, motionMode } = useCultivationUi();
+
+  const ritual = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!destination.ritual) return;
+    const frame = requestAnimationFrame(() => ritual.current?.scrollIntoView({ block: 'center' }));
+    return () => cancelAnimationFrame(frame);
+  }, [destination]);
 
   const [scope, setScope] = useState<'total' | 'primary' | 'cells'>('total');
   const [unitOverride, setUnitOverride] = useState<InnerWorldUnitMode | null>(null);
@@ -135,14 +143,14 @@ export function InnerWorldView() {
             : null
         }
         actionEvent={actionEvent && (actionEvent.atMs ?? 0) > (latestStageEvent?.atMs ?? 0) ? actionEvent : latestStageEvent}
-        paused={atlasOpen || (overlay !== null && !activeBreakthroughCelebration)}
+        paused={!isActive || atlasOpen || (overlay !== null && !activeBreakthroughCelebration)}
         motionMode={motionMode}
       />
 
-      <BreakthroughRitual onOpen={() => {
+      <div ref={ritual}><BreakthroughRitual onOpen={() => {
         returnToLive();
         setOverlay('breakthrough');
-      }} />
+      }} /></div>
 
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -215,14 +223,6 @@ export function InnerWorldView() {
         pushToast={pushToast}
       />
 
-      {/* Cosmic Scale Ledger & Cultivator Census Pyramid */}
-      <InnerWorldCosmicLedger
-        innerWorld={innerWorld}
-        rank={rank}
-        scope={scope}
-        unitMode={unitMode}
-      />
-
       {/* 6 Upgradeable Landmarks */}
       <InnerWorldLandmarksGrid
         landmarks={innerWorld.landmarks}
@@ -234,6 +234,15 @@ export function InnerWorldView() {
         onUpgraded={handleLandmarkUpgrade}
         pushToast={pushToast}
       />
+
+      {/* Cosmic Scale Ledger & Cultivator Census Pyramid */}
+      <InnerWorldCosmicLedger
+        innerWorld={innerWorld}
+        rank={rank}
+        scope={scope}
+        unitMode={unitMode}
+      />
+
     </div>
   );
 }

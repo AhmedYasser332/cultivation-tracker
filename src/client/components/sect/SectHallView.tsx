@@ -8,12 +8,12 @@ import { IconSparkles } from '@/client/components/icons';
 import { DaoChronicleSection } from '@/client/components/sect/DaoChronicleSection';
 import { JourneyHeatmap } from '@/client/components/sect/JourneyHeatmap';
 import { StaminaBadgesGrid } from '@/client/components/sect/StaminaBadgesGrid';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 const tabs = ['المهام والرتبة', 'رحلة الصقل والتحليلات'];
 
 export function SectHallView() {
-  const { data } = useCultivation();
+  const { data } = useCultivationData();
   const [tab, selectTab] = useState(0);
 
   if (!data || !data.sectSnapshot) return null;

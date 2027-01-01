@@ -16,7 +16,7 @@ import {
   IconPalette,
   IconVolume,
 } from '@/client/components/icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import {
   FONT_SCALE_OPTIONS,
   NATURAL_SOUNDS_CATALOG,
@@ -30,19 +30,8 @@ interface Props {
 }
 
 export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
-  const {
-    data,
-    fontScale,
-    setFontScale,
-    motionMode,
-    setMotionMode,
-    applyThemePreview,
-    setOverlay,
-    canInstallPwa,
-    promptInstallPwa,
-    pushToast,
-    isOffline,
-  } = useCultivation();
+  const { data, applyThemePreview, pushToast, isOffline } = useCultivationData();
+  const { fontScale, setFontScale, motionMode, setMotionMode, setOverlay, canInstallPwa, promptInstallPwa } = useCultivationUi();
 
   const [loggingOut, setLoggingOut] = useState(false);
   const [showPwdForm, setShowPwdForm] = useState(false);

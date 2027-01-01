@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./dialog.css";
 
 /* 12-THEME XIANXIA ENGINE — WCAG 2.1 AA Verified (scripts/verify-theme-contrast.mjs) */
 :root, [data-theme="starlight-paper"] {
@@ -488,58 +489,6 @@ select[dir="ltr"] {
 .tap-target {
   min-height: 44px;
   min-width: 44px;
-}
-
-.ct-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
-  background: var(--backdrop);
-}
-
-.ct-dialog-panel {
-  width: 100%;
-  max-width: 560px;
-  max-height: calc(100dvh - 24px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--surface-lift);
-  color: var(--ink);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-}
-
-.ct-dialog-body {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  padding: 16px 20px;
-}
-
-.ct-dialog-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  padding: 12px 20px;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--hairline);
-  background: var(--surface);
-}
-
-@media (max-width: 640px) {
-  .ct-dialog-foot {
-    flex-direction: column-reverse;
-  }
-  .ct-dialog-foot > button {
-    width: 100%;
-  }
 }
 
 /* Responsive Settings Tables -> Vertical Cards below 720px (Zero 360px overflow) */

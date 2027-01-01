@@ -5,7 +5,11 @@ import { SHOP_CATEGORIES } from '@/domain/shop/catalog';
 import type { ShopCategoryId } from '@/domain/shop/model';
 import { formatShortDueAt } from './shop-labels';
 
+const shortNames = ['الفصول', 'الإكسير', 'الحماية', 'العالم الداخلي', 'الطائفة', 'مكافآتي'];
+
 interface Props {
+  archivedCount: number;
+  onOpenArchived: () => void;
   activeCategory: ShopCategoryId;
   onCategoryChange: (cat: ShopCategoryId) => void;
   countsByCategory: Record<ShopCategoryId, number>;
@@ -25,7 +29,7 @@ interface Props {
 }
 
 export function CatalogFilters({
-  activeCategory,
+  activeCategory, archivedCount, onOpenArchived,
   onCategoryChange,
   countsByCategory,
   query,
@@ -45,7 +49,7 @@ export function CatalogFilters({
   return (
     <section aria-label="تصفية المتجر والأقسام" className="space-y-3">
       {/* 6 Wrapped Category Pills (never hidden behind horizontal overflow) */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="أقسام المتجر">
+      <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="أقسام المتجر">
         {SHOP_CATEGORIES.map((cat) => {
           const active = activeCategory === cat.id;
           const count = countsByCategory[cat.id] ?? 0;
@@ -54,12 +58,14 @@ export function CatalogFilters({
               key={cat.id}
               type="button"
               role="tab"
+              aria-label={cat.title}
               aria-selected={active}
               data-active={active ? 'true' : undefined}
               onClick={() => onCategoryChange(cat.id)}
-              className="ct-chip-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+              className="ct-chip-btn tap-target inline-flex items-center justify-between gap-1 rounded-xl border px-2 py-1 text-xs font-semibold"
             >
-              <span>{cat.title}</span>
+              <span className="sm:hidden">{shortNames[cat.id - 1]}</span>
+              <span className="hidden sm:inline">{cat.title}</span>
               <span
                 className="tabular rounded-full px-1.5 py-0.5 text-[10px] font-bold"
                 style={{
@@ -76,7 +82,7 @@ export function CatalogFilters({
 
       {/* Search + Eligibility + Covenant Lock + Create Custom */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative min-w-0 basis-full sm:flex-1">
           <IconSearch
             size={16}
             className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 opacity-60"
@@ -85,7 +91,7 @@ export function CatalogFilters({
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="ابحث في العناصر والتأثيرات..."
+            placeholder="البحث في جميع الأقسام"
             aria-label="البحث في المتجر"
             className="tap-target w-full rounded-xl border pe-3 ps-9 text-sm"
             style={{
@@ -121,6 +127,13 @@ export function CatalogFilters({
           </button>
         ) : null}
 
+        {query.trim() && <span className="text-xs text-(--ink-muted)">البحث في جميع الأقسام</span>}
+        <details className="max-w-full text-xs">
+          <summary className="ct-surface-btn tap-target cursor-pointer rounded-xl border px-2 py-3 font-bold">إدارة المتجر</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {!!archivedCount && <button className="ct-surface-btn tap-target rounded-xl border px-3" onClick={onOpenArchived}>
+              العناصر المحذوفة ({archivedCount})
+            </button>}
         <button
           type="button"
           disabled={isOffline}
@@ -148,6 +161,8 @@ export function CatalogFilters({
           {shopLocked ? <IconLock size={14} /> : <IconUnlock size={14} />}
           <span>{shopLocked ? 'قفل العهد مفعّل (24س)' : 'تفعيل قفل العهد (24س)'}</span>
         </button>
+          </div>
+        </details>
       </div>
 
       {pendingLockDueAt ? (

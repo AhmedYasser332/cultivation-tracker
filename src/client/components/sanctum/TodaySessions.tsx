@@ -1,47 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { IconClock } from '../icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
-import type { LedgerFeedItem } from '@/client/types/bootstrap';
+import { useCultivationData, useCultivationNavigation } from '@/client/store/cultivation-provider';
 import { formatDurationAr, formatNumber, formatSignedDelta } from '@/domain/i18n/ar';
 
-const projectNamesCache = new Map<string, Map<string, string>>();
 
 export function TodaySessions() {
-  const { data, isOffline, setActiveTab } = useCultivation();
-  const blockKeys = data?.todayBlocks.map(b => b.block_key).join('|') ?? '';
-  const needsLedgerFallback = Boolean(data?.todayBlocks.some((b) => b.projectName === undefined));
-  const [projects, setProjects] = useState<Map<string, string>>(
-    () => (blockKeys ? projectNamesCache.get(blockKeys) : undefined) ?? new Map()
-  );
-  const cachedProjects = blockKeys ? projectNamesCache.get(blockKeys) : undefined;
-  const effectiveProjects = cachedProjects ?? projects;
-  useEffect(() => {
-    if (!blockKeys || isOffline || !needsLedgerFallback) return;
-    if (projectNamesCache.has(blockKeys)) return;
-    const controller = new AbortController();
-    let active = true;
-    // Only the existing ledger response includes per-block project names; cached per block-key set.
-    fetch('/api/ledger?filter=toggl&limit=30', { credentials: 'same-origin', signal: controller.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<{ items: LedgerFeedItem[] }>) : Promise.reject()))
-      .then(({ items }) => {
-        if (!active) return;
-        const names = new Map<string, string>();
-        for (const item of items) {
-          const key = item.metadata_json?.block_key;
-          if (typeof key === 'string' && item.projects?.length) {
-            names.set(key, item.projects.map(p => p.name).join(' · '));
-          }
-        }
-        if (projectNamesCache.size > 16) projectNamesCache.clear();
-        projectNamesCache.set(blockKeys, names);
-        setProjects(names);
-      })
-      .catch(() => { /* Keep sessions available without optional project metadata. */ });
-    return () => { active = false; controller.abort(); };
-  }, [blockKeys, isOffline, needsLedgerFallback]);
-
+  const { data } = useCultivationData();
+  const { navigateTo } = useCultivationNavigation();
   if (!data) return null;
   const { todayBlocks, last7dBlocks } = data;
   const todayTotalSec = todayBlocks.reduce((s, b) => s + b.active_seconds, 0);
@@ -66,7 +32,7 @@ export function TodaySessions() {
         </div>
         <button
           type="button"
-          onClick={() => setActiveTab('ledger')}
+          onClick={() => navigateTo({ tab: 'ledger', ledgerDatePreset: 'today' })}
           className="ct-surface-btn tap-target rounded-xl border px-3 py-1.5 text-xs font-medium"
         >
           عرض السجل الكامل
@@ -94,7 +60,7 @@ export function TodaySessions() {
                   ) : null}
                 </div>
                 <div className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                  {b.projectName ?? effectiveProjects.get(b.block_key) ?? (b.constituent_entry_ids.length > 1
+                  {b.projectName ?? (b.constituent_entry_ids.length > 1
                     ? `مجمّعة من ${b.constituent_entry_ids.length} جلسات متتالية`
                     : b.source === 'quarantine_late'
                       ? 'معتمدة من الحجر الصحي'

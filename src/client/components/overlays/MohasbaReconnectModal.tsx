@@ -3,10 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import { apiFetchJson } from '@/client/api/client';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 
 export function MohasbaReconnectModal() {
-  const { data, overlay, setOverlay, refreshBootstrap, pushToast } = useCultivation();
+  const { data, refreshBootstrap, pushToast } = useCultivationData();
+  const { overlay, setOverlay } = useCultivationUi();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);

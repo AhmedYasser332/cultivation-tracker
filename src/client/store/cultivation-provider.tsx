@@ -7,8 +7,12 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
+  useLayoutEffect,
   type ReactNode,
 } from 'react';
+import { AppDialog } from '../components/overlays/AppDialog';
+import { isJump, requiresDiscard, visit, type Destination } from './navigation';
 import { emitStageEvent, subscribeStageEvents, type StageActionEvent } from './stage-events';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { playNaturalSound } from '@/client/audio/natural-audio';
@@ -20,6 +24,7 @@ import type { ThemeId } from '@/domain/types';
 
 export type ActiveOverlay =
   | null
+  | 'palette'
   | 'manual'
   | 'quarantine'
   | 'diagnostics'
@@ -50,6 +55,10 @@ interface CultivationContextValue extends ReturnType<typeof useShellPreferences>
   loadError: string | null;
   isOffline: boolean;
   activeTab: AppTab;
+  visitedTabs: Set<AppTab>;
+  destination: Destination;
+  navigateTo: (destination: Destination) => void;
+  discardVersion: number;
   setActiveTab: (tab: AppTab) => void;
   shopSubTab: 'catalog' | 'inventory';
   setShopSubTab: (sub: 'catalog' | 'inventory') => void;
@@ -72,11 +81,28 @@ interface CultivationContextValue extends ReturnType<typeof useShellPreferences>
   promptInstallPwa: () => Promise<void>;
 }
 
-const CultivationContext = createContext<CultivationContextValue | null>(null);
+type Data = Pick<CultivationContextValue,
+  'data' | 'loading' | 'loadError' | 'isOffline' | 'refreshBootstrap' | 'applyThemePreview' |
+  'claimQueue' | 'playFeedbackSound' | 'emitStageEvent' | 'pushToast' | 'syncing' | 'triggerSync'>;
+type Toasts = Pick<CultivationContextValue, 'toasts' | 'pushToast' | 'dismissToast'>;
+type Ui = Omit<CultivationContextValue, keyof Data | keyof Toasts>;
+
+type Navigation = Pick<Ui, 'activeTab' | 'visitedTabs' | 'destination' | 'navigateTo' | 'setActiveTab' |
+  'shopSubTab' | 'setShopSubTab' | 'openShopInventory' | 'setOverlay' | 'setSettingsDirty'>;
+
+const NavigationContext = createContext<Navigation | null>(null);
+const CultivationDataContext = createContext<Data | null>(null);
+const CultivationUiContext = createContext<Ui | null>(null);
+const CultivationToastContext = createContext<Toasts | null>(null);
 
 export function CultivationProvider({ children }: { children: ReactNode }) {
   const preferences = useShellPreferences();
-  const [activeTab, changeTab] = useState<AppTab>('sanctum');
+  const [destination, setDestination] = useState<Destination>({ tab: 'sanctum' });
+  const activeTab = destination.tab;
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set<AppTab>(['sanctum']));
+  const scroll = useRef(new Map<AppTab, number>());
+  const [pending, setPending] = useState<Destination | null>(null);
+  const [discardVersion, setDiscardVersion] = useState(0);
   const [shopSubTab, setShopSubTab] = useState<'catalog' | 'inventory'>('catalog');
   const [activeBreakthroughCelebration, setActiveBreakthroughCelebration] = useState<Celebration>(null);
   const [overlay, setOverlay] = useState<ActiveOverlay>(null);
@@ -113,18 +139,37 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
   const { data, loading, loadError, isOffline, live, lastFetchMsRef, refreshBootstrap } =
     useBootstrapRefresh(applyThemePreview, settingsDirty);
 
-  const setActiveTab = useCallback((tab: AppTab) => {
-    if (tab === activeTab) return;
-    if (settingsDirty && !window.confirm('تجاهل تغييرات الإعدادات غير المحفوظة؟')) return;
-    if (settingsDirty && data) applyThemePreview(data.settings.account.theme);
-    changeTab(tab);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [activeTab, settingsDirty, data, applyThemePreview]);
+  const go = useCallback((target: Destination) => {
+    if (target.tab === activeTab && !isJump(target)) return;
+    scroll.current.set(activeTab, window.scrollY);
+    setVisitedTabs(previous => visit(previous, target.tab));
+    if (target.shopSubTab || target.shopCategory) setShopSubTab(target.shopSubTab ?? 'catalog');
+    setDestination({ ...target });
+  }, [activeTab]);
 
+  const navigateTo = useCallback((target: Destination) => {
+    if (requiresDiscard(settingsDirty, target)) setPending(target);
+    else go(target);
+  }, [settingsDirty, go]);
+
+  const setActiveTab = useCallback((tab: AppTab) => navigateTo({ tab }), [navigateTo]);
   const openShopInventory = useCallback(() => {
-    setShopSubTab('inventory');
-    setActiveTab('shop');
-  }, [setActiveTab]);
+    navigateTo({ tab: 'shop', shopSubTab: 'inventory' });
+  }, [navigateTo]);
+
+  useLayoutEffect(() => {
+    const top = isJump(destination) ? 0 : scroll.current.get(destination.tab) ?? 0;
+    window.scrollTo({ top, behavior: 'instant' });
+  }, [destination]);
+
+  function discard() {
+    if (!pending) return;
+    if (data) applyThemePreview(data.settings.account.theme);
+    setSettingsDirty(false);
+    setDiscardVersion(version => version + 1);
+    setPending(null);
+    go(pending);
+  }
 
   const playFeedbackSound = useCallback(() => {
     const account = (live.current ?? data)?.settings.account;
@@ -285,71 +330,52 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
     [syncing, data, refreshBootstrap, pushToast, playFeedbackSound]
   );
 
-  const value = useMemo<CultivationContextValue>(
-    () => ({
-      data,
-      loading,
-      loadError,
-      isOffline,
-      activeTab,
-      setActiveTab,
-      shopSubTab,
-      setShopSubTab,
-      openShopInventory,
-      ...preferences,
-      claimQueue,
-      activeBreakthroughCelebration,
-      setActiveBreakthroughCelebration,
-      overlay,
-      setOverlay,
-      emitStageEvent,
-      latestStageEvent,
-      syncing,
-      triggerSync,
-      refreshBootstrap,
-      applyThemePreview,
-      playFeedbackSound,
-      toasts,
-      pushToast,
-      dismissToast,
-      settingsDirty,
-      setSettingsDirty,
-      canInstallPwa: deferredInstallPrompt !== null,
-      promptInstallPwa,
-    }),
-    [
-      data,
-      loading,
-      loadError,
-      isOffline,
-      activeTab,
-      setActiveTab,
-      shopSubTab,
-      openShopInventory,
-      preferences,
-      claimQueue,
-      activeBreakthroughCelebration,
-      overlay,
-      latestStageEvent,
-      syncing,
-      triggerSync,
-      refreshBootstrap,
-      applyThemePreview,
-      playFeedbackSound,
-      toasts,
-      pushToast,
-      dismissToast,
-      settingsDirty,
-      deferredInstallPrompt,
-      promptInstallPwa,
-    ]
-  );
+  const snapshot = useMemo<Data>(() => ({
+    data, loading, loadError, isOffline, refreshBootstrap, applyThemePreview, claimQueue,
+    playFeedbackSound, emitStageEvent, pushToast, syncing, triggerSync,
+  }), [data, loading, loadError, isOffline, refreshBootstrap, applyThemePreview, claimQueue,
+    playFeedbackSound, pushToast, syncing, triggerSync]);
 
-  return <CultivationContext.Provider value={value}>{children}</CultivationContext.Provider>;
+  const navigation = useMemo<Navigation>(() => ({
+    activeTab, visitedTabs, destination, navigateTo, setActiveTab, shopSubTab, setShopSubTab,
+    openShopInventory, setOverlay, setSettingsDirty,
+  }), [activeTab, visitedTabs, destination, navigateTo, setActiveTab, shopSubTab, openShopInventory]);
+
+  const ui = useMemo<Ui>(() => ({
+    ...preferences, ...navigation, discardVersion, activeBreakthroughCelebration,
+    setActiveBreakthroughCelebration, overlay, latestStageEvent,
+    settingsDirty, canInstallPwa: deferredInstallPrompt !== null, promptInstallPwa,
+  }), [preferences, navigation, discardVersion, activeBreakthroughCelebration, overlay, latestStageEvent,
+    settingsDirty, deferredInstallPrompt, promptInstallPwa]);
+  const messages = useMemo(() => ({ toasts, pushToast, dismissToast }), [toasts, pushToast, dismissToast]);
+
+  return (
+    <CultivationDataContext.Provider value={snapshot}>
+      <CultivationUiContext.Provider value={ui}>
+        <CultivationToastContext.Provider value={messages}>
+          <NavigationContext.Provider value={navigation}>{children}</NavigationContext.Provider>
+          <AppDialog open={!!pending} title="تجاهل تغييرات الإعدادات غير المحفوظة؟"
+            onClose={() => setPending(null)} footer={<>
+              <button className="ct-surface-btn tap-target rounded-xl border px-3" onClick={() => setPending(null)}>البقاء في الإعدادات</button>
+              <button className="tap-target rounded-xl bg-(--jade) px-3 text-(--jade-contrast)" onClick={discard}>تجاهل التغييرات والمتابعة</button>
+            </>}>
+            ستعود القيم إلى آخر إعدادات محفوظة.
+          </AppDialog>
+        </CultivationToastContext.Provider>
+      </CultivationUiContext.Provider>
+    </CultivationDataContext.Provider>
+  );
 }
 
-export function useCultivation() {
-  const ctx = useContext(CultivationContext);
-  if (!ctx) throw new Error('useCultivation must be used inside CultivationProvider');
-  return ctx;
+function required<T>(value: T | null): T {
+  if (!value) throw new Error('useCultivation must be used inside CultivationProvider');
+  return value;
+}
+export function useCultivationData() { return required(useContext(CultivationDataContext)); }
+export function useCultivationNavigation() { return required(useContext(NavigationContext)); }
+export function useCultivationUi() { return required(useContext(CultivationUiContext)); }
+export function useCultivationToasts() { return required(useContext(CultivationToastContext)); }
+
+export function useCultivation(): CultivationContextValue {
+  return { ...useCultivationData(), ...useCultivationUi(), ...useCultivationToasts() };
 }

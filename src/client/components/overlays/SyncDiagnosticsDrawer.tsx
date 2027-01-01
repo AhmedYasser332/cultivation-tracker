@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { IconAlert, IconRefresh } from '@/client/components/icons';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import { formatRelativeSinceAr, formatSignedDelta } from '@/domain/i18n/ar';
 import type { ConnectorSource } from '@/domain/types';
 
@@ -14,7 +14,8 @@ const SOURCE_META: Array<{ id: ConnectorSource; label: string }> = [
 ];
 
 export function SyncDiagnosticsDrawer() {
-  const { data, overlay, setOverlay, syncing, triggerSync, isOffline } = useCultivation();
+  const { data, syncing, triggerSync, isOffline } = useCultivationData();
+  const { overlay, setOverlay } = useCultivationUi();
   const [nowMs, setNowMs] = useState<number>(0);
 
   useEffect(() => {

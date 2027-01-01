@@ -1,14 +1,12 @@
 'use client';
 
-import { IconSparkles, IconTrash } from '@/client/components/icons';
+import { IconSparkles } from '@/client/components/icons';
 
 interface Props {
   shopSubTab: 'catalog' | 'inventory';
   onChangeSubTab: (tab: 'catalog' | 'inventory') => void;
   inventoryCount: number;
   activeEffectsCount: number;
-  archivedCount: number;
-  onOpenArchived: () => void;
 }
 
 export function ShopSubTabsBar({
@@ -16,8 +14,6 @@ export function ShopSubTabsBar({
   onChangeSubTab,
   inventoryCount,
   activeEffectsCount,
-  archivedCount,
-  onOpenArchived,
 }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -32,7 +28,7 @@ export function ShopSubTabsBar({
           role="tab"
           aria-selected={shopSubTab === 'catalog'}
           onClick={() => onChangeSubTab('catalog')}
-          className="tap-target inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors"
+          className="tap-target inline-flex items-center gap-1.5 rounded-xl flex-wrap px-2 py-2 text-xs font-bold transition-colors"
           style={{
             background: shopSubTab === 'catalog' ? 'var(--jade)' : 'transparent',
             color: shopSubTab === 'catalog' ? 'var(--jade-contrast)' : 'var(--ink-soft)',
@@ -45,7 +41,7 @@ export function ShopSubTabsBar({
           role="tab"
           aria-selected={shopSubTab === 'inventory'}
           onClick={() => onChangeSubTab('inventory')}
-          className="tap-target inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors"
+          className="tap-target inline-flex items-center gap-1.5 rounded-xl flex-wrap px-2 py-2 text-xs font-bold transition-colors"
           style={{
             background: shopSubTab === 'inventory' ? 'var(--jade)' : 'transparent',
             color: shopSubTab === 'inventory' ? 'var(--jade-contrast)' : 'var(--ink-soft)',
@@ -76,16 +72,7 @@ export function ShopSubTabsBar({
         </button>
       </div>
 
-      {archivedCount > 0 ? (
-        <button
-          type="button"
-          onClick={onOpenArchived}
-          className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
-        >
-          <IconTrash size={14} />
-          <span>العناصر المحذوفة (<bdi dir="ltr" className="tabular">{archivedCount}</bdi>)</span>
-        </button>
-      ) : null}
+
     </div>
   );
 }

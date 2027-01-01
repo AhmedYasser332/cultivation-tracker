@@ -55,16 +55,24 @@ const DATE_PRESETS: Array<{ id: DatePresetKey; label: string }> = [
   { id: 'custom', label: 'نطاق مخصص' },
 ];
 
-export function countActiveLedgerFilters(f: LedgerFilterState): number {
-  let n = 0;
-  if (f.sources.length > 0) n += f.sources.length;
-  if (f.direction !== 'all') n += 1;
-  if (f.resource !== 'all') n += 1;
-  if (f.projectId !== null) n += 1;
-  if (f.datePreset !== 'all') n += 1;
-  if (f.search.trim()) n += 1;
-  if (f.breakthroughOnly) n += 1;
-  return n;
+export function ledgerChips(f: LedgerFilterState, projects: LedgerProjectRef[] = []) {
+  const chips: { label: string; next: LedgerFilterState }[] = [];
+  const add = (label: string, reset: Partial<LedgerFilterState>) => chips.push({ label, next: { ...f, ...reset } });
+  for (const source of f.sources) {
+    add(SOURCE_CHIPS.find(c => c.id === source)?.label ?? source, { sources: f.sources.filter(s => s !== source) });
+  }
+  if (f.direction !== 'all') add(f.direction === 'earn' ? 'مكاسب' : 'إنفاق', { direction: 'all' });
+  if (f.resource !== 'all') add({ qi: 'تشي', stones: 'أحجار', essence: 'جوهر', contribution: 'مساهمة' }[f.resource], { resource: 'all' });
+  if (f.projectId !== null) add(projects.find(p => p.project_id === f.projectId)?.name ?? 'المشروع', { projectId: null });
+  if (f.datePreset !== 'all') add(DATE_PRESETS.find(d => d.id === f.datePreset)!.label,
+    { datePreset: 'all', dateFrom: '', dateTo: '' });
+  if (f.search.trim()) add(f.search.trim(), { search: '' });
+  if (f.breakthroughOnly) add('أيام الاختراق', { breakthroughOnly: false });
+  return chips;
+}
+
+export function countActiveLedgerFilters(f: LedgerFilterState) {
+  return ledgerChips(f).length;
 }
 
 export function LedgerFilterBar({
@@ -87,13 +95,8 @@ export function LedgerFilterBar({
   showExpandToggle: boolean;
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const activeCount = countActiveLedgerFilters(filters);
-  const advancedCount =
-    (filters.direction !== 'all' ? 1 : 0) +
-    (filters.resource !== 'all' ? 1 : 0) +
-    (filters.projectId !== null ? 1 : 0) +
-    (filters.breakthroughOnly ? 1 : 0);
-
+  const chips = ledgerChips(filters, availableProjects);
+  const activeCount = chips.length;
   const isAuditMode = filters.sources.length === 1 && filters.sources[0] === 'audit';
 
   const toggleSource = (id: string) => {
@@ -136,20 +139,19 @@ export function LedgerFilterBar({
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          {!isAuditMode && (
             <button
               type="button"
               onClick={() => setAdvancedOpen((v) => !v)}
               aria-expanded={advancedOpen}
               className="ct-surface-btn tap-target inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
             >
-              <span>فلاتر متقدمة</span>
-              {advancedCount > 0 && (
+              <span>تصفية</span>
+              {activeCount > 0 && (
                 <span
                   className="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
                   style={{ background: 'var(--jade-wash)', color: 'var(--jade)' }}
                 >
-                  <bdi dir="ltr">{advancedCount}</bdi>
+                  <bdi dir="ltr">{activeCount}</bdi>
                 </span>
               )}
               <IconChevronDown
@@ -160,7 +162,6 @@ export function LedgerFilterBar({
                 }}
               />
             </button>
-          )}
 
           {showExpandToggle && (
             <>
@@ -183,48 +184,7 @@ export function LedgerFilterBar({
             </>
           )}
 
-          {activeCount > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange(INITIAL_LEDGER_FILTERS)}
-              className="tap-target rounded-xl border px-3 py-2 text-xs font-semibold"
-              style={{
-                borderColor: 'var(--crimson-border)',
-                background: 'var(--crimson-wash)',
-                color: 'var(--crimson-text)',
-              }}
-            >
-              مسح الفلاتر (<bdi dir="ltr">{activeCount}</bdi>)
-            </button>
-          )}
         </div>
-      </div>
-
-      {/* Multi-select Source Chips */}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="تصفية حسب المصدر">
-        <button
-          type="button"
-          data-active={filters.sources.length === 0 ? 'true' : undefined}
-          onClick={() => onChange({ ...filters, sources: [] })}
-          className="ct-chip-btn tap-target rounded-xl border px-3 py-1.5 text-xs font-semibold"
-        >
-          الكل
-        </button>
-        {SOURCE_CHIPS.map((chip) => {
-          const active = filters.sources.includes(chip.id);
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              aria-pressed={active}
-              data-active={active ? 'true' : undefined}
-              onClick={() => toggleSource(chip.id)}
-              className="ct-chip-btn tap-target rounded-xl border px-3 py-1.5 text-xs font-semibold"
-            >
-              {chip.label}
-            </button>
-          );
-        })}
       </div>
 
       {/* Quick Date Presets */}
@@ -284,7 +244,46 @@ export function LedgerFilterBar({
         </div>
       )}
 
-      {/* Collapsible Advanced Filters */}
+      {!!chips.length && <div className="flex flex-wrap gap-1 text-xs">
+        {chips.map((chip, i) => (
+          <button key={i} className="tap-target max-w-full rounded-full bg-(--jade-wash) px-3 text-(--jade)"
+            aria-label={'إزالة ' + chip.label} onClick={() => onChange(chip.next)}>
+            <bdi>{chip.label}</bdi> ×
+          </button>
+        ))}
+        <button className="tap-target px-3 text-(--crimson-text)" onClick={() => onChange(INITIAL_LEDGER_FILTERS)}>مسح الكل</button>
+      </div>}
+
+      {advancedOpen && <>
+      {/* Multi-select Source Chips */}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="تصفية حسب المصدر">
+        <button
+          type="button"
+          data-active={filters.sources.length === 0 ? 'true' : undefined}
+          onClick={() => onChange({ ...filters, sources: [] })}
+          className="ct-chip-btn tap-target rounded-xl border px-3 py-1.5 text-xs font-semibold"
+        >
+          الكل
+        </button>
+        {SOURCE_CHIPS.map((chip) => {
+          const active = filters.sources.includes(chip.id);
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              aria-pressed={active}
+              data-active={active ? 'true' : undefined}
+              onClick={() => toggleSource(chip.id)}
+              className="ct-chip-btn tap-target rounded-xl border px-3 py-1.5 text-xs font-semibold"
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
+
+      </>}
+
       {advancedOpen && !isAuditMode && (
         <div
           className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -295,7 +294,7 @@ export function LedgerFilterBar({
             <select
               value={filters.direction}
               onChange={(e) => onChange({ ...filters, direction: e.target.value as DirectionKey })}
-              className="tap-target rounded-lg border px-2.5 py-2 text-xs"
+              className="tap-target min-w-0 rounded-lg border px-2.5 py-2 text-xs"
               style={{
                 background: 'var(--surface-lift)',
                 borderColor: 'var(--hairline-strong)',
@@ -313,7 +312,7 @@ export function LedgerFilterBar({
             <select
               value={filters.resource}
               onChange={(e) => onChange({ ...filters, resource: e.target.value as ResourceKey })}
-              className="tap-target rounded-lg border px-2.5 py-2 text-xs"
+              className="tap-target min-w-0 rounded-lg border px-2.5 py-2 text-xs"
               style={{
                 background: 'var(--surface-lift)',
                 borderColor: 'var(--hairline-strong)',
@@ -335,7 +334,7 @@ export function LedgerFilterBar({
               onChange={(e) =>
                 onChange({ ...filters, projectId: e.target.value ? Number(e.target.value) : null })
               }
-              className="tap-target rounded-lg border px-2.5 py-2 text-xs"
+              className="tap-target min-w-0 rounded-lg border px-2.5 py-2 text-xs"
               style={{
                 background: 'var(--surface-lift)',
                 borderColor: 'var(--hairline-strong)',

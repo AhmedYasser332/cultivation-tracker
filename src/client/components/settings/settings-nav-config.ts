@@ -48,7 +48,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
     navLabelAr: 'المصادر والربط',
     subtitleAr: 'Toggl Track وTimestripe وموقع محاسبة وأوزان الأعمال',
     keywords: 'المصادر الربط Toggl Timestripe محاسبة قلب الداو المشاريع الاوزان الاعمال مفاتيح API',
-    coolingOffPrefixes: ['toggl.project_weights.', 'timestripe.', 'mohasba.'],
+    coolingOffPrefixes: ['toggl.stone_project_weight_cap', 'toggl.project_weights.', 'timestripe.', 'mohasba.'],
     zodRootKeys: ['timestripe', 'mohasba'],
   },
   {
@@ -59,7 +59,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
     keywords: 'منحنى التركيز الخلوة الاستراحة سماح الراحة الحجر الصحي الشرائح المضاعف سقف الوزن',
     coolingOffPrefixes: [
       'toggl.quarantine_threshold_minutes',
-      'toggl.stone_project_weight_cap',
       'toggl.micro_break_grace_minutes',
       'toggl.context_rule',
       'toggl.stone_brackets',
@@ -81,7 +80,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
     navLabelAr: 'الطائفة والمحنة والخزانة',
     subtitleAr: 'مهام الطائفة، حد المحنة اليومي وأيام الراحة، وأسعار الخزانة',
     keywords: 'الطائفة المهام المحنة العقوبة الكسل الراحة الجمعة الخزانة الحبوب الكنوز البخور الدرع الاكسير تاليسمان',
-    coolingOffPrefixes: ['sect.', 'tribulation.', 'pavilion.'],
+    coolingOffPrefixes: ['toggl.ice_breaker_', 'sect.', 'tribulation.', 'pavilion.'],
     zodRootKeys: ['sect', 'tribulation', 'pavilion'],
   },
   {
@@ -138,7 +137,8 @@ export function searchSettingsSections(query: string): readonly SettingsSectionD
 export function mapZodPathToSection(path: readonly (string | number)[]): SettingsSectionKey {
   const root = String(path[0] ?? '');
   const child = String(path[1] ?? '');
-  if (root === 'toggl' && child === 'project_weights') return 'connectors';
+  if (root === 'toggl' && child.startsWith('ice_breaker_')) return 'sect_tribulation';
+  if (root === 'toggl' && ['enabled', 'poll_interval_minutes', 'project_weights', 'stone_project_weight_cap'].includes(child)) return 'connectors';
   const match = SETTINGS_SECTIONS.find((sec) => sec.zodRootKeys.includes(root));
   return match?.key ?? 'appearance';
 }

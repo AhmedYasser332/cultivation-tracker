@@ -1,0 +1,67 @@
+html:has(dialog:modal), body:has(dialog:modal) { overflow: hidden; }
+.ct-modal {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.ct-modal[open] { display: flex; align-items: center; justify-content: center; }
+.ct-modal::backdrop { background: var(--backdrop); }
+.ct-cinematic[open] { pointer-events: none; align-items: flex-end; z-index: 55; }
+@media (width < 640px) {
+  .ct-modal:modal { padding: 0; align-items: flex-end; }
+  .ct-modal:modal .ct-dialog-panel {
+    max-height: 88dvh;
+    max-width: 100% !important;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+.ct-dialog-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-lift);
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.ct-dialog-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.ct-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+@media (max-width: 640px) {
+  .ct-dialog-foot {
+    flex-direction: column-reverse;
+  }
+  .ct-dialog-foot > button {
+    width: 100%;
+  }
+}

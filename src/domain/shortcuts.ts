@@ -11,6 +11,7 @@ type AppTab = (typeof APP_TABS)[number]['id'];
 
 export type ShortcutAction =
   | `nav:${AppTab}`
+  | 'toggle:palette'
   | 'open:manual'
   | 'action:sync'
   | 'open:themes'
@@ -28,6 +29,7 @@ export interface ShortcutDefinition {
 }
 
 export const DESKTOP_SHORTCUTS: readonly ShortcutDefinition[] = [
+  { action: 'toggle:palette', displayKey: 'Ctrl+K / ⌘K', label_ar: 'فتح وإغلاق لوحة الأوامر' },
   ...APP_TABS.map<ShortcutDefinition>(({ id, label }, index) => ({
     action: `nav:${id}`,
     code: `Digit${index + 1}`,
@@ -56,11 +58,12 @@ export interface ShortcutKeyEventLike {
 }
 
 /**
- * Resolves a desktop keyboard shortcut strictly ignoring held modifiers (Ctrl/Meta/Alt)
+ * Resolves a desktop keyboard shortcut except for the palette chord, ignoring modifiers (Ctrl/Meta/Alt)
  * and matching physical e.code so Arabic & English keyboard layouts work identically.
  */
 export function resolveKeyboardShortcut(ev: ShortcutKeyEventLike): ShortcutAction | null {
   if (ev.defaultPrevented || ev.repeat || ev.isComposing) return null;
+  if (ev.code === 'KeyK' && !ev.shiftKey && !ev.altKey && (ev.ctrlKey || ev.metaKey)) return 'toggle:palette';
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return null;
 
   if (ev.code === 'Escape') return 'close:overlay';

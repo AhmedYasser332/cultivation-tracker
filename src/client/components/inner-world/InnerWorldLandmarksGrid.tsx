@@ -1,6 +1,6 @@
 'use client';
 
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconLock, IconSparkles } from '@/client/components/icons';
@@ -36,7 +36,7 @@ export function InnerWorldLandmarksGrid({
   onUpgraded,
   pushToast,
 }: Props) {
-  const { refreshBootstrap } = useCultivation();
+  const { refreshBootstrap } = useCultivationData();
   const [busyId, setBusyId] = useState<InnerWorldLandmarkId | null>(null);
 
   async function handleUpgrade(landmarkId: InnerWorldLandmarkId, expectedLevel: number, expectedCost: number, nameAr: string) {

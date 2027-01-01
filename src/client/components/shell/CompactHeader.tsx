@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useCultivation } from '@/client/store/cultivation-provider';
-import { IconPalette, IconPanelRight, IconPlus, IconRefresh } from '../icons';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
+import { IconSearch, IconPalette, IconPanelRight, IconPlus, IconRefresh } from '../icons';
 import { AppDialog } from '../overlays/AppDialog';
 import { HeroBalances } from './HeroBalances';
 import { PrimaryNav } from './PrimaryNav';
@@ -12,7 +12,8 @@ const tool = 'tap-target inline-flex shrink-0 items-center justify-center rounde
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 export function CompactHeader({ inline }: { inline: boolean }) {
-  const { data, atlasOpen, toggleAtlas, activeTab, setOverlay, syncing, triggerSync, isOffline } = useCultivation();
+  const { data, syncing, triggerSync, isOffline } = useCultivationData();
+  const { atlasOpen, toggleAtlas, activeTab, setOverlay } = useCultivationUi();
   const [balancesOpen, showBalances] = useState(false);
   if (!data) return null;
   const { accountState, syncStatus } = data;
@@ -22,7 +23,7 @@ export function CompactHeader({ inline }: { inline: boolean }) {
         <div className="flex min-w-0 items-center gap-1 lg:shrink-0">
           <button type="button" className={tool + ' gap-1 font-display text-sm font-bold sm:text-base max-sm:shrink'}
             aria-expanded={atlasOpen} aria-haspopup="dialog" onClick={toggleAtlas} title="أطلس المراتب [">
-            <IconPanelRight size={16} className="hidden text-(--sky-accent) sm:block" />
+            <IconPanelRight size={16} className="shrink-0 text-(--sky-accent)" />
             محراب الصقل
           </button>
           <RankBadge />
@@ -38,6 +39,8 @@ export function CompactHeader({ inline }: { inline: boolean }) {
           </button>
         </>}
         <div className="flex shrink-0 items-center gap-0.5">
+          <button type="button" className={tool} aria-label="لوحة الأوامر" title="لوحة الأوامر (Ctrl+K)"
+            onClick={() => setOverlay('palette')}><IconSearch size={18} /></button>
           <button type="button" className={tool} aria-label="مزامنة الآن" title="مزامنة الآن (S)"
             disabled={syncing} onClick={() => void triggerSync()}>
             <IconRefresh size={18} className={syncing ? 'animate-spin' : ''} />
@@ -48,7 +51,7 @@ export function CompactHeader({ inline }: { inline: boolean }) {
           </button>
           <button type="button" className={tool} aria-label="تسجيل يدوي" title="تسجيل يدوي (M)"
             onClick={() => setOverlay('manual')} disabled={isOffline}><IconPlus size={20} /></button>
-          <button type="button" className={tool} aria-label="اختيار الثيم" title="اختيار الثيم (T)"
+          <button type="button" className={tool + ' max-sm:hidden'} aria-label="اختيار الثيم" title="اختيار الثيم (T)"
             onClick={() => setOverlay('themes')}><IconPalette size={18} /></button>
         </div>
       </div>

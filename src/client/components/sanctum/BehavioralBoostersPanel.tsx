@@ -4,11 +4,11 @@ import { getProjectWeight } from '@/domain/seclusion';
 import { useEffect, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconCheck, IconClock, IconShield } from '@/client/components/icons';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 
 export function BehavioralBoostersPanel() {
-  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivation();
+  const { data, isOffline, refreshBootstrap, pushToast, playFeedbackSound } = useCultivationData();
   const [activatingGrace, setActivatingGrace] = useState(false);
 
   const timer = data?.activeSeclusion ?? null;

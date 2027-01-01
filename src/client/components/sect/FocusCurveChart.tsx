@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData } from '@/client/store/cultivation-provider';
 import { scoreManualFocusSession } from '@/domain/seclusion';
 import { formatNumber } from '@/domain/i18n/ar';
 
 export function FocusCurveChart() {
-  const { data } = useCultivation();
+  const { data } = useCultivationData();
   const [mode, setMode] = useState<'qi' | 'stones'>('qi');
   const [selected, select] = useState(0);
   if (!data) return null;

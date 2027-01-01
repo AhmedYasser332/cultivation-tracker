@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { apiFetchJson, ApiRequestError, manualEntryIntent } from '@/client/api/client';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
-import { useCultivation } from '@/client/store/cultivation-provider';
+import { useCultivationData, useCultivationUi } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 import { scoreManualFocusSession } from '@/domain/seclusion';
 import { evaluateManualDatePolicy, MANUAL_ENTRY_BOUNDS } from '@/domain/validation';
@@ -11,14 +11,8 @@ import { evaluateManualDatePolicy, MANUAL_ENTRY_BOUNDS } from '@/domain/validati
 const { duration_minutes, project_weight, qi, stones } = MANUAL_ENTRY_BOUNDS;
 
 export function ManualEntryModal() {
-  const {
-    data,
-    overlay,
-    setOverlay,
-    refreshBootstrap,
-    pushToast, emitStageEvent,
-    playFeedbackSound,
-  } = useCultivation();
+  const { data, refreshBootstrap, pushToast, emitStageEvent, playFeedbackSound } = useCultivationData();
+  const { overlay, setOverlay } = useCultivationUi();
 
   const [mode, setMode] = useState<'focus' | 'milestone'>('focus');
   const [title, setTitle] = useState('');
