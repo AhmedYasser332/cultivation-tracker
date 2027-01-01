@@ -19,6 +19,7 @@ export async function POST(
   const { slug, id } = await context.params;
   const chapterId = Number(id);
   const res = await gateUnlockChapter({
+    rawBody: req.body ? await req.json().catch(() => null) : undefined,
     novelSlug: slug,
     chapterId,
     idemKey: idem.key,

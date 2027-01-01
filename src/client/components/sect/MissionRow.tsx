@@ -6,6 +6,7 @@ import { useSectClaims } from '@/client/hooks/use-sect-claims';
 import { useCultivation } from '@/client/store/cultivation-provider';
 
 const labels = {
+  expired: 'انتهت مدة المهمة',
   queued: 'في الانتظار',
   sending: 'جارٍ الاستلام...',
   retrying: 'إعادة المحاولة...',

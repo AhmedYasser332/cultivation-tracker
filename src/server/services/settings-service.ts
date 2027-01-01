@@ -28,12 +28,13 @@ import {
 
 export async function promoteDuePendingIfNeeded(): Promise<void> {
   const db = getSupabaseAdmin();
-  const { data } = await db
+  const { data, error } = await db
     .from('pending_settings_changes')
     .select('setting_key')
     .lte('effective_at', new Date().toISOString())
     .limit(1);
 
+  if (error) throw new Error(`Pending settings query failed: ${error.message}`);
   if (data && data.length > 0) {
     await dbRpc.promoteDueSettings();
   }
@@ -70,7 +71,7 @@ export async function saveSettingsWithCoolingOff(
     };
   }
 
-  const { expectedSettingsVersion, finalizeGate, config } = parsed.data;
+  const { expectedVersion, finalizeGate, config } = parsed.data;
 
   try {
     await validateSafeExternalUrl(config.mohasba.base_url);
@@ -102,6 +103,9 @@ export async function saveSettingsWithCoolingOff(
   }
 
   const latest = await getLatestSettingsVersion();
+  if (latest.version_num !== expectedVersion) {
+    return { status: 409, body: { error: 'SETTINGS_VERSION_CONFLICT', currentSettingsVersion: latest.version_num } };
+  }
   if (!isDeepStrictEqual(config.pavilion.items,latest.config_json.pavilion.items)) {
     return {status:400,body:{error:'USE_SHOP_CATALOG'}}
   }
@@ -112,7 +116,7 @@ export async function saveSettingsWithCoolingOff(
   );
 
   const rpcRes = await dbRpc.saveSettings({
-    expectedVersion: expectedSettingsVersion,
+    expectedVersion,
     immediateConfig: classification.immediateConfig,
     queuedChanges: classification.queuedCoolingOff,
     cancelledKeys: classification.cancelledPendingKeys,
@@ -265,6 +269,8 @@ export async function buildBootstrapSnapshot(): Promise<Record<string, unknown>>
     ['tribulation_evaluations', tribulationsRes],
     ['pavilion_purchases', pavilionPurchasesRes],
     ['pending_quarantine_rows', pendingQuarantineRowsRes],
+    ['behavioralLedger', todayBehavioralLedgerRes],
+    ['graceActivation', todayGraceActivationRes],
   ] as const) {
     if (res.error) throw new Error(`Bootstrap query ${name} failed: ${res.error.message}`);
   }

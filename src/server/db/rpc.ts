@@ -83,12 +83,16 @@ export const dbRpc = {
 
   upgradeInnerWorldLandmark: (params: {
     landmarkId: string;
+    expectedLevel: number;
+    expectedCost: number;
     todayIso: string;
     idemKey: string;
     route: string;
     paramsHash: string;
   }) =>
     callRpc<RpcStatusBody>('rpc_upgrade_inner_world_landmark', {
+      p_expected_level: params.expectedLevel,
+      p_expected_cost: params.expectedCost,
       p_landmark_id: params.landmarkId,
       p_today_iso: params.todayIso,
       p_idem_key: params.idemKey,

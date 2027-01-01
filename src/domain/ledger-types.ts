@@ -53,6 +53,7 @@ export interface LedgerDaySummary {
   stones_in: number;
   stones_out: number;
   stones_net: number;
+  credits_net: number;
   essence_net: number;
   contribution_net: number;
   focus_seconds: number;
@@ -70,6 +71,7 @@ export interface LedgerPeriodTotals {
   stones_in: number;
   stones_out: number;
   stones_net: number;
+  credits_net: number;
   essence_net: number;
   contribution_net: number;
   focus_seconds: number;

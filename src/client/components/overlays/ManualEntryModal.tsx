@@ -1,12 +1,14 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { apiFetchJson, ApiRequestError } from '@/client/api/client';
+import { apiFetchJson, ApiRequestError, manualEntryIntent } from '@/client/api/client';
 import { AppDialog } from '@/client/components/overlays/AppDialog';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { formatNumber } from '@/domain/i18n/ar';
 import { scoreManualFocusSession } from '@/domain/seclusion';
-import { evaluateManualDatePolicy } from '@/domain/validation';
+import { evaluateManualDatePolicy, MANUAL_ENTRY_BOUNDS } from '@/domain/validation';
+
+const { duration_minutes, project_weight, qi, stones } = MANUAL_ENTRY_BOUNDS;
 
 export function ManualEntryModal() {
   const {
@@ -31,14 +33,18 @@ export function ManualEntryModal() {
   const todayIso = data?.todayIso ?? '';
   const chosenDate = effectiveDate || todayIso;
 
+  const maxMinutes = Math.min(duration_minutes.max, data?.settings.toggl.quarantine_threshold_minutes ?? duration_minutes.max);
+  const validDuration = mode !== 'focus' || (Number.isInteger(Number(durationMin)) &&
+    Number(durationMin) >= duration_minutes.min && Number(durationMin) <= maxMinutes);
+
   const preview = useMemo(() => {
     if (!data) return null;
     const tz = data.settings.account.iana_timezone || 'Africa/Cairo';
     const refNowMs = Date.parse(data.serverNow) || 0;
     const datePolicy = evaluateManualDatePolicy(chosenDate, refNowMs, tz);
     if (mode === 'focus') {
-      const mins = Math.max(1, Math.min(data.settings.toggl.quarantine_threshold_minutes, Number(durationMin) || 0));
-      const wt = Math.max(0.1, Math.min(3, Number(projectWeight) || 1));
+      const mins = Math.max(duration_minutes.min, Math.min(maxMinutes, Number(durationMin) || 0));
+      const wt = Math.max(project_weight.min, Math.min(project_weight.max, Number(projectWeight) || 1));
       const scored = scoreManualFocusSession(
         mins,
         wt,
@@ -58,7 +64,7 @@ export function ManualEntryModal() {
       stoneEligible: datePolicy.stoneEligible,
       validDate: datePolicy.valid,
     };
-  }, [data, chosenDate, mode, durationMin, projectWeight, milestoneQi, milestoneStones]);
+  }, [data, chosenDate, mode, maxMinutes, durationMin, projectWeight, milestoneQi, milestoneStones]);
 
   if (overlay !== 'manual' || !data) return null;
 
@@ -69,7 +75,7 @@ export function ManualEntryModal() {
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
-    if (submitting || !title.trim() || !preview?.validDate) return;
+    if (submitting || !validDuration || !title.trim() || !preview?.validDate) return;
     setSubmitting(true);
 
     const payload =
@@ -78,8 +84,8 @@ export function ManualEntryModal() {
             mode: 'focus',
             title: title.trim(),
             effective_date: chosenDate,
-            duration_minutes: Math.max(1, Math.round(Number(durationMin) || 1)),
-            project_weight: Math.max(0.1, Math.min(3, Number(projectWeight) || 1)),
+            duration_minutes: Number(durationMin),
+            project_weight: Math.max(project_weight.min, Math.min(project_weight.max, Number(projectWeight) || 1)),
             note: note.trim(),
           }
         : {
@@ -99,7 +105,7 @@ export function ManualEntryModal() {
       }>('/api/manual', {
         method: 'POST',
         body: payload,
-        idempotencyIntent: `manual:${chosenDate}:${mode}:${title.trim().slice(0, 20)}`,
+        idempotencyIntent: await manualEntryIntent(payload),
       });
       playFeedbackSound();
       emitStageEvent('deed', {
@@ -144,7 +150,7 @@ export function ManualEntryModal() {
           <button
             type="submit"
             form="manual-entry-form"
-            disabled={submitting || !title.trim() || !preview?.validDate}
+            disabled={submitting || !validDuration || !title.trim() || !preview?.validDate}
             className="tap-target rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
             style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
           >
@@ -224,13 +230,14 @@ export function ManualEntryModal() {
           {mode === 'focus' ? (
             <div>
               <label htmlFor="manual-duration" className="mb-1 block text-xs font-semibold">
-                المدة بالدقائق (حتى {data.settings.toggl.quarantine_threshold_minutes})
+                المدة بالدقائق (<bdi dir="ltr">{duration_minutes.min}–{maxMinutes}</bdi>)
               </label>
               <input
                 id="manual-duration"
                 type="number"
-                min={1}
-                max={data.settings.toggl.quarantine_threshold_minutes}
+                required
+                min={duration_minutes.min}
+                max={maxMinutes}
                 value={durationMin}
                 onChange={(e) => setDurationMin(e.target.value)}
                 className="tap-target tabular w-full rounded-xl border px-3 text-sm"
@@ -249,8 +256,7 @@ export function ManualEntryModal() {
               <input
                 id="manual-qi"
                 type="number"
-                min={0}
-                max={2000}
+                {...qi}
                 value={milestoneQi}
                 onChange={(e) => setMilestoneQi(e.target.value)}
                 className="tap-target tabular w-full rounded-xl border px-3 text-sm"
@@ -267,14 +273,13 @@ export function ManualEntryModal() {
         {mode === 'focus' ? (
           <div>
             <label htmlFor="manual-weight" className="mb-1 block text-xs font-semibold">
-              معامل وزن المشروع (<bdi dir="ltr">0.5 – 2.0</bdi>)
+              معامل وزن المشروع (<bdi dir="ltr">{project_weight.min} – {project_weight.max}</bdi>)
             </label>
             <input
               id="manual-weight"
               type="number"
               step="0.1"
-              min={0.1}
-              max={3}
+              {...project_weight}
               value={projectWeight}
               onChange={(e) => setProjectWeight(e.target.value)}
               className="tap-target tabular w-full rounded-xl border px-3 text-sm"
@@ -293,8 +298,7 @@ export function ManualEntryModal() {
             <input
               id="manual-stones"
               type="number"
-              min={0}
-              max={100}
+              {...stones}
               value={milestoneStones}
               onChange={(e) => setMilestoneStones(e.target.value)}
               className="tap-target tabular w-full rounded-xl border px-3 text-sm"

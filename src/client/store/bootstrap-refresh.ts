@@ -5,7 +5,16 @@ import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import type { BootstrapSnapshot } from '@/client/types/bootstrap';
 import type { ThemeId } from '@/domain/types';
 
-import {clearOfflineSnapshot, offlineHints, readOfflineSnapshot, writeOfflineSnapshot} from './offline-snapshot';
+import {clearOfflineSnapshot, readOfflineSnapshot, writeOfflineSnapshot} from './offline-snapshot';
+
+export function validateBootstrap(snap: BootstrapSnapshot) {
+  if (!snap?.settings?.account?.theme || !Number.isInteger(snap.settingsVersion) ||
+      !Number.isFinite(snap.accountState?.stone_balance) || !snap.realmProgress || !snap.todayIso ||
+      !Array.isArray(snap.realms) || !Array.isArray(snap.todayBlocks)) {
+    throw new Error('استجابة الخادم غير مكتملة. تعذّر تحديث البيانات.');
+  }
+  return snap;
+}
 
 export function useBootstrapRefresh(applyThemePreview: (theme: ThemeId) => void, settingsDirty: boolean) {
   const [data, setData] = useState<BootstrapSnapshot | null>(null);
@@ -25,7 +34,7 @@ export function useBootstrapRefresh(applyThemePreview: (theme: ThemeId) => void,
       lastFetchMsRef.current = Date.now();
       if (!silent) setLoading(true);
       try {
-        const snap = await apiFetchJson<BootstrapSnapshot>('/api/bootstrap');
+        const snap = validateBootstrap(await apiFetchJson<BootstrapSnapshot>('/api/bootstrap'));
         if (generation !== refreshGenerationRef.current) return null;
         live.current = snap;
         lastFetchMsRef.current = Date.now();
@@ -37,17 +46,20 @@ export function useBootstrapRefresh(applyThemePreview: (theme: ThemeId) => void,
         return snap;
       } catch (err) {
         if (generation !== refreshGenerationRef.current) return null;
-        live.current = null;
         setIsOffline(true);
         if (err instanceof ApiRequestError && err.status === 401) {
+          live.current = null;
           clearOfflineSnapshot();
           setData(null);
           return null;
         }
-        // Fallback to cached offline snapshot for read-only continuity
+        if (live.current) {
+          setLoadError('تعذّر التحديث. تظهر آخر بيانات مؤكدة.');
+          return null;
+        }
         const cached = readOfflineSnapshot();
-        setData(prev => cached ?? (prev && {...prev,...offlineHints,activeSeclusion:null}));
         if (cached) {
+          setData(cached);
           setLoadError(null);
           return null;
         }

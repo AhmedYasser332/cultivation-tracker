@@ -157,6 +157,7 @@ function emptyDaySummary(date: string): LedgerDaySummary {
     stones_net: 0,
     essence_net: 0,
     contribution_net: 0,
+    credits_net: 0,
     focus_seconds: 0,
     entry_count: 0,
     prev_day_date: null,
@@ -219,7 +220,8 @@ export function groupLedgerByDay(
           acc.stones_net += st;
           acc.essence_net += it.essence_delta ?? 0;
           acc.contribution_net += (it.contribution_delta ?? 0) - (it.committed_delta ?? 0);
-          acc.focus_seconds += it.duration_seconds ?? 0;
+          acc.credits_net += it.credit_delta ?? 0;
+          if (it.kind === 'earn' && !it.is_voided) acc.focus_seconds += it.duration_seconds ?? 0;
           acc.entry_count += 1;
           acc.has_breakthrough = dayBts.length > 0;
           return acc;

@@ -8,6 +8,21 @@ import {
 } from './defaults';
 import type { SeclusionBracket } from './types';
 
+export const SETTINGS_BOUNDS = {
+  poll_interval_minutes: { min: 10, max: 60 },
+  stone_project_weight_cap: { min: 0.1, max: 5 },
+  project_weights: { min: 0, max: 5 },
+  micro_break_grace_minutes: { min: 0, max: 15 },
+  quarantine_threshold_minutes: { min: 60, max: 1440 },
+} as const;
+
+export const MANUAL_ENTRY_BOUNDS = {
+  duration_minutes: { min: 5, max: 1440 },
+  project_weight: { min: 0.1, max: 5 },
+  qi: { min: 0, max: 50_000 },
+  stones: { min: 0, max: 500 },
+} as const;
+
 export const INNER_WORLD_LANDMARK_IDS = [
   'sanctuary_gardens',
   'spirit_vein_nexus',
@@ -276,13 +291,14 @@ export const SettingsConfigSchema = z.object({
   toggl: z.object({
     enabled: z.boolean(),
     workspace_id: z.number().int().positive().nullable(),
-    poll_interval_minutes: z.number().int().min(10).max(60),
-    micro_break_grace_minutes: z.number().int().min(0).max(15),
+    poll_interval_minutes: z.number().int().min(SETTINGS_BOUNDS.poll_interval_minutes.min).max(SETTINGS_BOUNDS.poll_interval_minutes.max),
+    micro_break_grace_minutes: z.number().int().min(SETTINGS_BOUNDS.micro_break_grace_minutes.min).max(SETTINGS_BOUNDS.micro_break_grace_minutes.max),
     context_rule: z.enum(['same_project', 'any_eligible_project']),
-    quarantine_threshold_minutes: z.number().int().min(60).max(1440),
-    stone_project_weight_cap: z.number().min(0.1).max(5),
+    quarantine_threshold_minutes: z.number().int().min(SETTINGS_BOUNDS.quarantine_threshold_minutes.min).max(SETTINGS_BOUNDS.quarantine_threshold_minutes.max),
+    stone_project_weight_cap: z.number().min(SETTINGS_BOUNDS.stone_project_weight_cap.min).max(SETTINGS_BOUNDS.stone_project_weight_cap.max),
     project_weights: z
-      .record(z.string().regex(/^\d+$/, 'Toggl project_id must be numeric'), z.number().min(0).max(5)),
+      .record(z.string().regex(/^\d+$/, 'Toggl project_id must be numeric'),
+        z.number().min(SETTINGS_BOUNDS.project_weights.min).max(SETTINGS_BOUNDS.project_weights.max)),
     qi_brackets: z
       .array(SeclusionBracketSchema)
       .min(1)
@@ -352,17 +368,23 @@ export const SettingsConfigSchema = z.object({
   inner_world: InnerWorldConfigSchema,
 });
 
+const versionNumber = z.number().int().min(1);
 export const SaveSettingsRequestSchema = z.object({
-  expectedSettingsVersion: z.number().int().min(1),
+  expectedVersion: versionNumber.optional(),
+  // Existing theme picker and backup imports use the longer field name.
+  expectedSettingsVersion: versionNumber.optional(),
   finalizeGate: z.boolean().optional(),
   config: SettingsConfigSchema,
-});
+}).refine(v => (v.expectedVersion === undefined) !== (v.expectedSettingsVersion === undefined))
+  .transform(({ expectedVersion, expectedSettingsVersion, ...rest }) => ({
+    ...rest, expectedVersion: expectedVersion ?? expectedSettingsVersion!,
+  }));
 
 export const ManualFocusEntrySchema = z.object({
   mode: z.literal('focus'),
   effective_date: z.string().refine(isValidCalendarIsoDate, 'Expected valid calendar YYYY-MM-DD'),
-  duration_minutes: z.number().int().min(5).max(1440),
-  project_weight: z.number().min(0.1).max(5).default(1.0),
+  duration_minutes: z.number().int().min(MANUAL_ENTRY_BOUNDS.duration_minutes.min).max(MANUAL_ENTRY_BOUNDS.duration_minutes.max),
+  project_weight: z.number().min(MANUAL_ENTRY_BOUNDS.project_weight.min).max(MANUAL_ENTRY_BOUNDS.project_weight.max).default(1.0),
   title: z.string().trim().min(1).max(160),
   note: z.string().trim().max(500).optional().default(''),
 });
@@ -371,8 +393,8 @@ export const ManualMilestoneEntrySchema = z.object({
   mode: z.literal('milestone'),
   effective_date: z.string().refine(isValidCalendarIsoDate, 'Expected valid calendar YYYY-MM-DD'),
   title: z.string().trim().min(1).max(160),
-  qi: z.number().int().min(0).max(50_000),
-  stones: z.number().int().min(0).max(500),
+  qi: z.number().int().min(MANUAL_ENTRY_BOUNDS.qi.min).max(MANUAL_ENTRY_BOUNDS.qi.max),
+  stones: z.number().int().min(MANUAL_ENTRY_BOUNDS.stones.min).max(MANUAL_ENTRY_BOUNDS.stones.max),
   note: z.string().trim().max(500).optional().default(''),
 });
 
@@ -427,8 +449,15 @@ export const PurchaseBundleRequestSchema = z.strictObject({
   bundleId: z.enum(['pack_1', 'pack_5', 'pack_10']),
 });
 
+export const ChapterAgreementSchema = z.strictObject({
+  expectedPaymentMethod: z.enum(['credit', 'stones', 'debt']),
+  maxStoneCharge: z.number().int().nonnegative(),
+  allowDebt: z.boolean(),
+});
+export type ChapterAgreement = z.infer<typeof ChapterAgreementSchema>;
+
 export const SectClaimMissionRequestSchema = z.strictObject({
-  expectedClaimKey: z.string().regex(/^(daily:\d{4}-\d{2}-\d{2}|weekly:\d{4}-W\d{2}):[a-z_]{1,64}$/).optional(),
+  expectedClaimKey: z.string().regex(/^(daily:\d{4}-\d{2}-\d{2}|weekly:\d{4}-W\d{2}):[a-z_]{1,64}$/),
   missionId: z.string().trim().min(1).max(64),
   periodType: z.enum(['daily', 'weekly']),
 });
@@ -443,6 +472,8 @@ export const DaoTitleUpdateSchema = z.object({
 
 export const InnerWorldUpgradeRequestSchema = z.object({
   landmarkId: z.enum(INNER_WORLD_LANDMARK_IDS),
+  expectedLevel: z.number().int().min(0).max(5),
+  expectedCost: z.number().int().positive().max(2147483647),
 });
 
 export const InnerWorldRefineFoundationRequestSchema = z.object({

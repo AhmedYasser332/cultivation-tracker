@@ -218,6 +218,7 @@ export async function buildInnerWorldSnapshot(params: {
       .limit(20),
   ]);
 
+  if (upgradesRes.error) throw new Error(`Bootstrap upgrades query failed: ${upgradesRes.error.message}`);
   const domains = computeInnerWorldDomains({
     densityBonusBp: params.densityBonusBp,
     rank: params.accountState.current_realm_rank,
@@ -262,17 +263,15 @@ export async function buildInnerWorldSnapshot(params: {
     census,
     totalCultivators: census.reduce((sum, r) => sum + r.totalCount, 0),
     eligibility,
-    recentUpgrades: upgradesRes.error
-      ? []
-      : (upgradesRes.data ?? []).map((u) => ({
-          id: Number(u.id),
-          action_kind: String(u.action_kind),
-          target_key: String(u.target_key),
-          from_level: Number(u.from_level),
-          to_level: Number(u.to_level),
-          essence_cost: Number(u.essence_cost),
-          created_at: String(u.created_at),
-        })),
+    recentUpgrades: (upgradesRes.data ?? []).map((u) => ({
+      id: Number(u.id),
+      action_kind: String(u.action_kind),
+      target_key: String(u.target_key),
+      from_level: Number(u.from_level),
+      to_level: Number(u.to_level),
+      essence_cost: Number(u.essence_cost),
+      created_at: String(u.created_at),
+    })),
   };
 }
 
@@ -293,7 +292,7 @@ export async function upgradeInnerWorldLandmark(params: {
   const paramsHash = sha256Hex(JSON.stringify(parsed.data));
 
   return dbRpc.upgradeInnerWorldLandmark({
-    landmarkId: parsed.data.landmarkId,
+    ...parsed.data,
     todayIso,
     idemKey: params.idemKey,
     route: params.route,

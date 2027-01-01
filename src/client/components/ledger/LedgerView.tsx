@@ -13,12 +13,8 @@ import { LedgerSummaryStrip } from '@/client/components/ledger/LedgerSummaryStri
 import { LedgerDayGroup } from '@/client/components/ledger/LedgerDayGroup';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import type {
-  LedgerBreakthroughBanner,
-  LedgerDaySummary,
   LedgerFeedItem,
   LedgerFeedResponse,
-  LedgerPeriodTotals,
-  LedgerProjectRef,
 } from '@/client/types/bootstrap';
 import { groupLedgerByDay } from '@/domain/ledger-breakdown';
 import { formatNumber } from '@/domain/i18n/ar';
@@ -46,9 +42,7 @@ function resolveDateRange(filters: LedgerFilterState, todayIso: string): { from?
 
 function buildLedgerParams(
   filters: LedgerFilterState,
-  debouncedSearch: string,
-  todayIso: string,
-  cursor?: string | null
+  todayIso: string
 ): URLSearchParams {
   const params = new URLSearchParams({ dayLimit: '15' });
   if (filters.sources.length > 0) params.set('sources', filters.sources.join(','));
@@ -59,111 +53,89 @@ function buildLedgerParams(
   const dates = resolveDateRange(filters, todayIso);
   if (dates.from) params.set('dateFrom', dates.from);
   if (dates.to) params.set('dateTo', dates.to);
-  if (debouncedSearch) params.set('search', debouncedSearch);
-  if (cursor) params.set('cursor', cursor);
+  if (filters.search.trim()) params.set('search', filters.search.trim());
   return params;
+}
+
+function appendLedgerPage(previous: LedgerFeedResponse, next: LedgerFeedResponse): LedgerFeedResponse {
+  const seen = new Set(previous.items.map(x => x.entry_type + ':' + x.id));
+  return {
+    ...next,
+    periodTotals: previous.periodTotals,
+    items: [...previous.items, ...next.items.filter(x => !seen.has(x.entry_type + ':' + x.id))],
+    breakthroughs: Array.from(new Map([...previous.breakthroughs, ...next.breakthroughs].map(b => [b.id, b])).values()),
+    daySummaries: Array.from(new Map([...previous.daySummaries, ...next.daySummaries].map(s => [s.effective_date, s])).values()),
+  };
 }
 
 export function LedgerView() {
   const { data, isOffline, refreshBootstrap, pushToast } = useCultivation();
   const todayIso = data?.todayIso ?? new Date().toISOString().slice(0, 10);
 
+  const [reload, setReload] = useState(0);
   const [filters, setFilters] = useState<LedgerFilterState>(INITIAL_LEDGER_FILTERS);
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  const [items, setItems] = useState<LedgerFeedItem[]>([]);
-  const [breakthroughs, setBreakthroughs] = useState<LedgerBreakthroughBanner[]>([]);
-  const [daySummaries, setDaySummaries] = useState<LedgerDaySummary[]>([]);
-  const [periodTotals, setPeriodTotals] = useState<LedgerPeriodTotals | null>(null);
-  const [availableProjects, setAvailableProjects] = useState<LedgerProjectRef[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-
-  const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const queryKey = buildLedgerParams(filters, todayIso).toString();
+  const [state, setState] = useState<{
+    key: string;
+    feed: LedgerFeedResponse | null;
+    loadingMore: boolean;
+    error?: string;
+  } | null>(null);
+  const current = state?.key === queryKey ? state : null;
+  const { items = [], breakthroughs = [], daySummaries = [], periodTotals, nextCursor } = current?.feed ?? {};
+  const availableProjects = state?.feed?.availableProjects ?? [];
+  const loading = !current;
+  const loadingMore = current?.loadingMore ?? false;
   const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null);
   const [dayOpenOverrides, setDayOpenOverrides] = useState<Record<string, boolean>>({});
   const [expandAllState, setExpandAllState] = useState<boolean | null>(null);
   const [voidTarget, setVoidTarget] = useState<LedgerFeedItem | null>(null);
   const [voiding, setVoiding] = useState(false);
   const reqIdRef = useRef(0);
+  const controller = useRef<AbortController | null>(null);
 
+  const cancel = useCallback(() => {
+    reqIdRef.current++;
+    controller.current?.abort();
+  }, []);
+
+  const loadFeed = useCallback(async (cursor?: string | null) => {
+    cancel();
+    const seq = reqIdRef.current;
+    const request = new AbortController();
+    controller.current = request;
+    const params = new URLSearchParams(queryKey);
+    if (cursor) {
+      params.set('cursor', cursor);
+      setState(prev => prev?.key === queryKey ? { ...prev, loadingMore: true, error: undefined } : prev);
+    } else {
+      setState(null);
+      setDayOpenOverrides({});
+      setExpandAllState(null);
+      setExpandedItemKey(null);
+    }
+    try {
+      const feed = await apiFetchJson<LedgerFeedResponse>('/api/ledger?' + params, { signal: request.signal });
+      if (seq !== reqIdRef.current) return;
+      setState(prev => ({
+        key: queryKey, loadingMore: false,
+        feed: cursor && prev?.key === queryKey && prev.feed ? appendLedgerPage(prev.feed, feed) : feed,
+      }));
+    } catch (err) {
+      if (seq !== reqIdRef.current) return;
+      setState(prev => ({
+        key: queryKey, loadingMore: false,
+        feed: cursor && prev?.key === queryKey ? prev.feed : null,
+        error: err instanceof Error ? err.message : 'تعذر تحميل السجل',
+      }));
+    }
+  }, [queryKey, cancel]);
+
+  const searching = Boolean(filters.search.trim());
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(filters.search.trim()), 250);
-    return () => clearTimeout(t);
-  }, [filters.search]);
-
-  const queryKey = useMemo(
-    () => buildLedgerParams(filters, debouncedSearch, todayIso, null).toString(),
-    [filters, debouncedSearch, todayIso]
-  );
-
-  const loading = loadedQueryKey !== queryKey;
-
-  const loadFeed = useCallback(
-    async (cursor?: string | null) => {
-      const reqId = ++reqIdRef.current;
-      if (cursor) setLoadingMore(true);
-      try {
-        const params = buildLedgerParams(filters, debouncedSearch, todayIso, cursor);
-        const res = await apiFetchJson<LedgerFeedResponse>(`/api/ledger?${params.toString()}`);
-        if (reqId !== reqIdRef.current) return;
-        if (cursor) {
-          setItems((prev) => {
-            const seen = new Set(prev.map((x) => `${x.entry_type}:${x.id}`));
-            return [...prev, ...res.items.filter((x) => !seen.has(`${x.entry_type}:${x.id}`))];
-          });
-          setBreakthroughs((prev) =>
-            Array.from(new Map([...prev, ...res.breakthroughs].map((b) => [b.id, b])).values())
-          );
-          setDaySummaries((prev) =>
-            Array.from(
-              new Map([...prev, ...res.daySummaries].map((s) => [s.effective_date, s])).values()
-            )
-          );
-        } else {
-          setItems(res.items);
-          setBreakthroughs(res.breakthroughs);
-          setDaySummaries(res.daySummaries);
-          setDayOpenOverrides({});
-          setExpandAllState(null);
-          setLoadedQueryKey(queryKey);
-        }
-        setPeriodTotals(res.periodTotals);
-        setAvailableProjects(res.availableProjects);
-        setNextCursor(res.nextCursor);
-      } catch (err) {
-        if (reqId === reqIdRef.current) {
-          pushToast(err instanceof Error ? err.message : 'تعذر تحميل السجل', 'danger');
-        }
-      } finally {
-        if (reqId === reqIdRef.current) setLoadingMore(false);
-      }
-    },
-    [filters, debouncedSearch, todayIso, pushToast, queryKey]
-  );
-
-  useEffect(() => {
-    const reqId = ++reqIdRef.current;
-    apiFetchJson<LedgerFeedResponse>(`/api/ledger?${queryKey}`)
-      .then((res) => {
-        if (reqId !== reqIdRef.current) return;
-        setItems(res.items);
-        setBreakthroughs(res.breakthroughs);
-        setDaySummaries(res.daySummaries);
-        setPeriodTotals(res.periodTotals);
-        setAvailableProjects(res.availableProjects);
-        setNextCursor(res.nextCursor);
-        setDayOpenOverrides({});
-        setExpandAllState(null);
-      })
-      .catch((err) => {
-        if (reqId !== reqIdRef.current) return;
-        pushToast(err instanceof Error ? err.message : 'تعذر تحميل السجل', 'danger');
-      })
-      .finally(() => {
-        if (reqId === reqIdRef.current) setLoadedQueryKey(queryKey);
-      });
-  }, [queryKey, pushToast]);
+    const timer = setTimeout(() => void loadFeed(), searching ? 250 : 0);
+    return () => { clearTimeout(timer); cancel(); };
+  }, [loadFeed, cancel, searching, reload]);
 
   async function confirmVoidManual() {
     if (!voidTarget || voiding) return;
@@ -175,7 +147,8 @@ export function LedgerView() {
       });
       pushToast('تم إلغاء القيد اليدوي وتسجيل قيد عكسي في السجل', 'success');
       setVoidTarget(null);
-      await Promise.all([refreshBootstrap(true), loadFeed(null)]);
+      setReload(value => value + 1);
+      await refreshBootstrap(true);
     } catch (err) {
       if (err instanceof ApiRequestError && err.payload.error === 'ALREADY_VOIDED') {
         pushToast('تم إلغاء هذا القيد مسبقاً', 'warning');
@@ -232,7 +205,13 @@ export function LedgerView() {
     <div className="space-y-4">
       <LedgerFilterBar
         filters={filters}
-        onChange={setFilters}
+        onChange={next => {
+          if (buildLedgerParams(next, todayIso).toString() !== queryKey) {
+            cancel();
+            setState(null);
+          }
+          setFilters(next);
+        }}
         availableProjects={availableProjects}
         allExpanded={allExpanded}
         allCollapsed={allCollapsed}
@@ -245,6 +224,14 @@ export function LedgerView() {
         <LedgerSummaryStrip totals={periodTotals} />
       )}
 
+      {current?.error && (
+        <section role="alert" className="flex flex-wrap items-center justify-center gap-2 text-sm">
+          {current.error}
+          <button className="ct-surface-btn tap-target rounded-xl border px-4" onClick={() => void loadFeed(nextCursor)}>
+            إعادة المحاولة
+          </button>
+        </section>
+      )}
       {loading ? (
         <section
           className="rounded-2xl border p-8 text-center text-sm"
@@ -252,7 +239,7 @@ export function LedgerView() {
         >
           جارٍ تحميل السجل اليومي...
         </section>
-      ) : dayBuckets.length === 0 ? (
+      ) : current?.error && !current.feed ? null : dayBuckets.length === 0 ? (
         <section
           className="rounded-2xl border p-8 text-center text-sm"
           style={{ background: 'var(--surface-lift)', borderColor: 'var(--hairline)', color: 'var(--ink-muted)' }}
@@ -284,7 +271,7 @@ export function LedgerView() {
         </div>
       )}
 
-      {nextCursor ? (
+      {nextCursor && !current?.error ? (
         <div className="pt-1 text-center">
           <button
             type="button"

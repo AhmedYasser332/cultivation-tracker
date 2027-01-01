@@ -1,5 +1,6 @@
 'use client';
 
+import { useCultivation } from '@/client/store/cultivation-provider';
 import { useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import { IconLock, IconSparkles } from '@/client/components/icons';
@@ -35,22 +36,26 @@ export function InnerWorldLandmarksGrid({
   onUpgraded,
   pushToast,
 }: Props) {
+  const { refreshBootstrap } = useCultivation();
   const [busyId, setBusyId] = useState<InnerWorldLandmarkId | null>(null);
 
-  async function handleUpgrade(landmarkId: InnerWorldLandmarkId, nextLevel: number, nameAr: string) {
+  async function handleUpgrade(landmarkId: InnerWorldLandmarkId, expectedLevel: number, expectedCost: number, nameAr: string) {
     if (busyId || isOffline) return;
     onBeforeAction();
     setBusyId(landmarkId);
     try {
       const res = await apiFetchJson<{ essenceCost?: number }>('/api/inner-world/upgrade', {
         method: 'POST',
-        idempotencyIntent: `iw-upgrade:${landmarkId}:lv${nextLevel}`,
-        body: { landmarkId },
+        idempotencyIntent: `iw-upgrade:${landmarkId}:lv${expectedLevel}:${expectedCost}`,
+        body: { landmarkId, expectedLevel, expectedCost },
       });
       await onUpgraded(nameAr, res.essenceCost);
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        if (err.payload.error === 'INSUFFICIENT_ESSENCE') {
+        if (err.payload.error === 'LANDMARK_QUOTE_CHANGED' || err.payload.ambiguous) {
+          pushToast(err.payload.ambiguous ? err.message : 'تغيّر مستوى المعلم أو تكلفته. راجع العرض المحدّث قبل الترقية.', 'warning');
+          await refreshBootstrap(true);
+        } else if (err.payload.error === 'INSUFFICIENT_ESSENCE') {
           pushToast('جوهر العالم غير كافٍ لهذه الترقية', 'warning');
         } else if (err.payload.error === 'RANK_LOCKED') {
           pushToast('لم تبلغ المرتبة المطلوبة لفتح هذا المعلم بعد', 'warning');
@@ -173,7 +178,7 @@ export function InnerWorldLandmarksGrid({
                     }}
                   >
                     <IconLock size={14} />
-                    <span>يُفتح عند الرتبة {lm.unlockRank}</span>
+                    <span>يُفتح عند الرتبة <bdi dir="ltr">{lm.unlockRank}</bdi></span>
                   </div>
                 ) : isMaxed ? (
                   <div
@@ -184,13 +189,13 @@ export function InnerWorldLandmarksGrid({
                       color: 'var(--gold)',
                     }}
                   >
-                    بلغ الحد الأقصى (المستوى 5)
+                    بلغ الحد الأقصى (المستوى <bdi dir="ltr">5</bdi>)
                   </div>
                 ) : (
                   <button
                     type="button"
                     disabled={busyId !== null || isOffline || !canAfford}
-                    onClick={() => handleUpgrade(lm.id, curLv + 1, lm.nameAr)}
+                    onClick={() => handleUpgrade(lm.id, curLv, nextCost, lm.nameAr)}
                     className="tap-target flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50"
                     style={{
                       background: canAfford ? 'var(--jade)' : 'var(--surface-lift)',
@@ -200,11 +205,10 @@ export function InnerWorldLandmarksGrid({
                   >
                     <IconSparkles size={14} />
                     <span>
-                      {isBusy
-                        ? 'جارٍ الترقية...'
-                        : landmarkDiscountBp > 0 && nextCost < baseNextCost
-                          ? `ترقية للمستوى ${curLv + 1} (${formatNumber(nextCost)} جوهر بعد خصم ${(landmarkDiscountBp / 100).toFixed(0)}%)`
-                          : `ترقية للمستوى ${curLv + 1} (${formatNumber(nextCost)} جوهر)`}
+                      {isBusy ? 'جارٍ الترقية...' : <>
+                        ترقية للمستوى <bdi dir="ltr">{curLv + 1}</bdi> (<bdi dir="ltr">{formatNumber(nextCost)}</bdi> جوهر
+                        {nextCost < baseNextCost && <> بعد خصم <bdi dir="ltr">{landmarkDiscountBp / 100}%</bdi></>})
+                      </>}
                     </span>
                   </button>
                 )}

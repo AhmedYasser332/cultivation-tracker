@@ -95,11 +95,15 @@ export async function claimSectMission(
     return { status: 400, body: { error: 'VALIDATION_ERROR', issues: parsed.error.issues } };
   }
 
-  const {missionId,periodType,expectedClaimKey}=parsed.data
-  const settings=await getLatestSettingsVersion()
-  const effectiveDate=formatIsoDateInTimezone(Date.now(),settings.config_json.account.iana_timezone)
-  const periodKey=expectedClaimKey?.split(':')[1]??(periodType==='daily'?effectiveDate:getIsoWeekBounds(effectiveDate).weekKey)
-  return dbRpc.claimSectMission({missionId,periodType,periodKey,effectiveDate,idemKey,
-   claimKey:expectedClaimKey??[periodType,periodKey,missionId].join(':'),title:'',
-   qiAwarded:0,stonesAwarded:0,essenceAwarded:0,contributionAwarded:0})
+  const { missionId, periodType, expectedClaimKey } = parsed.data;
+  const settings = await getLatestSettingsVersion();
+  const effectiveDate = formatIsoDateInTimezone(Date.now(), settings.config_json.account.iana_timezone);
+  const periodKey = periodType === 'daily' ? effectiveDate : getIsoWeekBounds(effectiveDate).weekKey;
+  if (expectedClaimKey !== [periodType, periodKey, missionId].join(':')) {
+    return { status: 409, body: { error: 'CLAIM_EXPIRED', outcome: 'expired', claimKey: expectedClaimKey } };
+  }
+  return dbRpc.claimSectMission({
+    missionId, periodType, periodKey, effectiveDate, idemKey, claimKey: expectedClaimKey,
+    title: '', qiAwarded: 0, stonesAwarded: 0, essenceAwarded: 0, contributionAwarded: 0,
+  });
 }

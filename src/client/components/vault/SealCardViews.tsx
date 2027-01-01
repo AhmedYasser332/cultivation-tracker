@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { completedDays, dailyRewardAtDay, dayMultiplier, type VaultScalingContext } from '@/domain/vault/curve';
 import type { HabitCard, VaultViewMode } from '@/domain/vault/contracts';
 import type { Lease } from '@/client/vault/lease';
-import { duration, useClock } from '@/client/vault/time';
+import { SealDuration } from './SealDuration';
+import { useClock } from '@/client/vault/time';
 import { resources } from '@/domain/vault/rules';
 import { formatNumber } from '@/domain/i18n/ar';
 import { HabitTimer } from './HabitTimer';
@@ -201,18 +202,16 @@ export function SealItemView({
         </div>
 
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <bdi className="text-2xl font-bold tabular" style={{ color: 'var(--jade)' }} dir="ltr">
-            {duration(elapsed)}
-          </bdi>
+          <SealDuration seconds={elapsed} mode="grid" />
           <small className="text-xs">
-            اليوم {day}: <bdi dir="ltr">+{formatNumber(nextDaily.qi)} Qi</bdi>
+            اليوم <bdi dir="ltr">{day}</bdi> · <bdi dir="ltr">+{formatNumber(nextDaily.qi)} Qi</bdi>
           </small>
         </div>
 
         {next && (
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs opacity-80">
-              <span>الهدف التالي: يوم {next.day}</span>
+              <span>الهدف التالي: يوم <bdi dir="ltr">{next.day}</bdi></span>
               <bdi dir="ltr">{days}/{next.day}</bdi>
             </div>
             <progress value={Math.max(0, elapsed / 86400)} max={next.day} />
@@ -281,9 +280,7 @@ export function SealItemView({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
             <strong className="text-base">{habit.title}</strong>
-            <bdi className="text-base font-bold tabular" style={{ color: 'var(--jade)' }} dir="ltr">
-              {duration(elapsed)}
-            </bdi>
+            <SealDuration seconds={elapsed} mode="compact" />
             {next && (
               <span
                 className="rounded-md border px-1.5 py-0.5 text-xs tabular opacity-80"
@@ -321,7 +318,6 @@ export function SealItemView({
   }
 
   // 'minimal' — calm low-distraction tiles
-  const hm = duration(elapsed).split(':').slice(1).join(':');
   return (
     <article className={s.panel + ' gap-2 p-3'} {...dragProps}>
       <ReorderHeader reorder={reorder} title={habit.title} />
@@ -337,14 +333,7 @@ export function SealItemView({
         )}
       </div>
 
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xl font-bold tabular" style={{ color: 'var(--jade)' }}>
-          <bdi dir="ltr">{days}</bdi> {days === 1 ? 'يوم' : 'أيام'}
-        </span>
-        <small className="tabular text-xs opacity-75">
-          <bdi dir="ltr">{hm}</bdi>
-        </small>
-      </div>
+      <SealDuration seconds={elapsed} mode="minimal" />
 
       {next && <progress value={Math.max(0, elapsed / 86400)} max={next.day} />}
 

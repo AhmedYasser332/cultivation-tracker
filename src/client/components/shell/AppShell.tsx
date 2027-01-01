@@ -137,6 +137,11 @@ export function AppShell() {
     <div ref={shellRef} aria-hidden={vaultOpen || undefined}
       className="min-h-dvh w-full tabular-nums [overflow-wrap:anywhere]">
       <CompactHeader inline={inline} />
+      {loadError && data && (
+        <div role="status" className="px-4 text-center text-xs" style={{ color: 'var(--ink-muted)' }}>
+          {loadError} <button className="tap-target px-3 underline" onClick={() => void refreshBootstrap(true)}>إعادة التحديث</button>
+        </div>
+      )}
       <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6">
         {activeTab === 'sanctum' && <SkyHero />}
         <main className={inline ? 'pb-8' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}>

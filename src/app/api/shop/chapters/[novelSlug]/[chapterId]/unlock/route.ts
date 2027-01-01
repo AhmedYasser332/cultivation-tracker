@@ -24,6 +24,7 @@ export async function POST(
   const { novelSlug, chapterId } = await context.params;
   const parsedId = Number(chapterId);
   const res = await unlockNovelChapter({
+    rawBody: await req.json().catch(() => null),
     novelSlug,
     chapterId: parsedId,
     idemKey: idem.key,

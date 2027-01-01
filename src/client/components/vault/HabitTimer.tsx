@@ -1,7 +1,8 @@
 import { completedDays, dailyRewardAtDay, dayMultiplier, type VaultScalingContext } from '@/domain/vault/curve';
 import type { HabitCard } from '@/domain/vault/contracts';
 import type { Lease } from '@/client/vault/lease';
-import { duration, useClock } from '@/client/vault/time';
+import { SealDuration } from './SealDuration';
+import { useClock } from '@/client/vault/time';
 import { Vector } from './Fields';
 import s from './vault.module.css';
 
@@ -25,8 +26,7 @@ export function HabitTimer({
   return (
     <>
       <div className={s.row}>
-        <bdi className={s.timer} dir="ltr">{duration(elapsed)}</bdi>
-        <small>أيام : ساعات : دقائق</small>
+        <SealDuration seconds={elapsed} mode="cards" />
         {isScaled && scaling && (
           <small className="ms-auto rounded-md border px-2 py-0.5 text-xs">
             متدرّج · المرتبة <bdi dir="ltr">#{scaling.rank}</bdi> (<bdi dir="ltr">{(rules.daily.qi / 100).toFixed(2)}%</bdi>)
@@ -35,7 +35,7 @@ export function HabitTimer({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          عائد اليوم {day} عند اكتماله{' '}
+          عائد اليوم <bdi dir="ltr">{day}</bdi> عند اكتماله{' '}
           <bdi dir="ltr">×{dayMultiplier(day, rules.growth_rate, rules.cap_mult).toFixed(2)}</bdi>
           <Vector value={dailyRewardAtDay(day, rules, scaling)} />
         </div>
@@ -52,7 +52,7 @@ export function HabitTimer({
       )}
       {next && (
         <label>
-          الهدف التالي في اليوم {next.day} · <bdi dir="ltr">{days}/{next.day}</bdi>
+          الهدف التالي في اليوم <bdi dir="ltr">{next.day}</bdi> · <bdi dir="ltr">{days}/{next.day}</bdi>
           <progress value={Math.max(0, elapsed / 86400)} max={next.day} />
         </label>
       )}

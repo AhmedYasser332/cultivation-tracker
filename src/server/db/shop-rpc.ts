@@ -56,6 +56,7 @@ export const shopRpc={
     }),
 
   unlockChapter: (params: {
+    agreement: import('@/domain/validation').ChapterAgreement | null;
     novelSlug: string;
     chapterId: number;
     effectiveDate: string;
@@ -64,6 +65,9 @@ export const shopRpc={
     paramsHash: string;
   }) =>
     callRpc<RpcStatusBody>('rpc_unlock_chapter', {
+      p_expected_payment_method: params.agreement?.expectedPaymentMethod ?? null,
+      p_max_stone_charge: params.agreement?.maxStoneCharge ?? null,
+      p_allow_debt: params.agreement?.allowDebt ?? false,
       p_novel_slug: params.novelSlug,
       p_chapter_id: params.chapterId,
       p_effective_date: params.effectiveDate,

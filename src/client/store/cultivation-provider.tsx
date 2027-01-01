@@ -16,8 +16,6 @@ import type { AppTab, BootstrapSnapshot } from '@/client/types/bootstrap';
 import { useShellPreferences } from './shell-preferences';
 import { useBootstrapRefresh } from './bootstrap-refresh';
 import { createClaimQueue, type ClaimQueue } from './claim-queue';
-import { formatIsoDateInTimezone } from '@/domain/dao-heart';
-import { getIsoWeekBounds } from '@/domain/sect';
 import type { ThemeId } from '@/domain/types';
 
 export type ActiveOverlay =
@@ -139,9 +137,8 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
       const snap = live.current;
       if (!snap || navigator.onLine === false) return false;
       const mission = snap.sectSnapshot?.missions.find(m => m.claimKey === key);
-      if (!mission?.completed || mission.claimed) return false;
-      const today = formatIsoDateInTimezone(Date.now(), snap.settings.account.iana_timezone);
-      return mission.periodKey === (mission.periodType === 'daily' ? today : getIsoWeekBounds(today).weekKey);
+      // SQL checks the rendered period under lock, even across midnight.
+      return Boolean(mission?.completed && !mission.claimed);
     },
   }));
 
@@ -177,7 +174,7 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const maybeRefresh = () => {
       if (document.visibilityState === 'hidden') return;
-      if (settingsDirty || overlay || preferences.atlasOpen || claimQueue.hasActive()) return;
+      if (overlay || preferences.atlasOpen || claimQueue.hasActive()) return;
       if (Date.now() - lastFetchMsRef.current < 15_000) return;
       void refreshBootstrap(true);
     };
@@ -192,7 +189,7 @@ export function CultivationProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('focus', maybeRefresh);
       document.removeEventListener('visibilitychange', maybeRefresh);
     };
-  }, [refreshBootstrap, settingsDirty, overlay, preferences.atlasOpen, claimQueue, lastFetchMsRef]);
+  }, [refreshBootstrap, overlay, preferences.atlasOpen, claimQueue, lastFetchMsRef]);
 
   const triggerSync = useCallback(
     async (sources?: Array<'toggl' | 'timestripe' | 'mohasba'>) => {

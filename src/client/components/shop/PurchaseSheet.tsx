@@ -18,6 +18,7 @@ interface Props {
   isOffline: boolean;
   onClose: () => void;
   onSuccess: (receipt: Receipt, quote: ItemQuote) => Promise<void>;
+  onAmbiguous: () => Promise<void>;
   onStaleRefresh: (itemId: string) => Promise<void>;
 }
 
@@ -32,6 +33,7 @@ function PurchaseSheetBody({
   isOffline,
   onClose,
   onSuccess,
+  onAmbiguous,
   onStaleRefresh,
 }: Omit<Props, 'quote'> & { quote: ItemQuote }) {
   const [mode, setMode] = useState<DeliveryMode>(() =>
@@ -74,7 +76,11 @@ function PurchaseSheetBody({
       onClose();
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        if (err.status === 409) {
+        if (err.payload.ambiguous) {
+          // Keep this exact fingerprint and intent available for a safe replay.
+          setErrorMsg(err.message);
+          await onAmbiguous();
+        } else if (err.status === 409) {
           setStaleNotice('تغيّر العرض أو الرصيد قبل التأكيد — تم تحديث الأرقام، راجع العرض ثم أكّد الشراء.');
           await onStaleRefresh(quote.itemId);
         } else {

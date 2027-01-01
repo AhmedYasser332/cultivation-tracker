@@ -22,9 +22,21 @@ export function parseLeadingEntryId(blockKey: string): number | null {
   return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
+function blockKeyFor(meta: Record<string, unknown>) {
+  if (typeof meta.block_key === 'string') return meta.block_key.trim();
+  return meta.late === true && meta.entry_id ? 'quarantine:' + meta.entry_id : '';
+}
+
+interface FocusBlock {
+  constituentEntryIds: number[];
+  activeSeconds: number | null;
+  active: boolean;
+  date: string;
+}
+
 export interface LedgerEnrichmentMaps {
   voidedSet: Set<number>;
-  blockByKey: Map<string, { constituentEntryIds: number[]; activeSeconds: number | null }>;
+  blockByKey: Map<string, FocusBlock>;
   entryProjectById: Map<number, number>;
   entryDurationById: Map<number, number>;
 }
@@ -45,9 +57,8 @@ export async function fetchLedgerEnrichmentMaps(
     if (r.kind === 'inner_balance') continue;
     if (r.source === 'manual' && r.kind === 'earn') manualIds.push(Number(r.id));
     const meta = asRecord(r.metadata_json);
-    if (typeof meta.block_key === 'string' && meta.block_key.trim().length > 0) {
-      blockKeySet.add(meta.block_key.trim());
-    }
+    const blockKey = blockKeyFor(meta);
+    if (blockKey) blockKeySet.add(blockKey);
     const rawEntryId = meta.toggl_entry_id;
     const entryIdNum = typeof rawEntryId === 'number' ? rawEntryId : Number(rawEntryId);
     if (Number.isSafeInteger(entryIdNum) && entryIdNum > 0) {
@@ -66,13 +77,13 @@ export async function fetchLedgerEnrichmentMaps(
   }
 
   const blockKeys = Array.from(blockKeySet);
-  const blockByKey = new Map<string, { constituentEntryIds: number[]; activeSeconds: number | null }>();
+  const blockByKey = new Map<string, FocusBlock>();
   const allEntryIds = new Set<number>(directEntryIdSet);
 
   for (const chunk of chunkArray(blockKeys)) {
     const { data, error } = await db
       .from('seclusion_blocks')
-      .select('block_key, constituent_entry_ids, active_seconds')
+      .select('block_key, constituent_entry_ids, active_seconds, is_active, effective_date')
       .in('block_key', chunk);
     if (error) throw new Error(`Failed to fetch seclusion_blocks: ${error.message}`);
     for (const b of data ?? []) {
@@ -80,6 +91,7 @@ export async function fetchLedgerEnrichmentMaps(
       const ids = rawIds.map((id) => Number(id)).filter((id) => Number.isSafeInteger(id) && id > 0);
       for (const id of ids) allEntryIds.add(id);
       blockByKey.set(String(b.block_key), {
+        active: b.is_active === true, date: String(b.effective_date),
         constituentEntryIds: ids,
         activeSeconds: typeof b.active_seconds === 'number' ? b.active_seconds : null,
       });
@@ -133,7 +145,7 @@ export function resolveRowProjectsAndDuration(
   maps: LedgerEnrichmentMaps,
   projectById: Map<number, LedgerProjectRef>
 ): { projects: LedgerProjectRef[]; durationSeconds: number | null } {
-  const blockKey = typeof meta.block_key === 'string' ? meta.block_key.trim() : '';
+  const blockKey = blockKeyFor(meta);
   const block = blockKey ? maps.blockByKey.get(blockKey) : undefined;
 
   const rowEntryIds: number[] = [];
@@ -172,4 +184,22 @@ export function resolveRowProjectsAndDuration(
   }
 
   return { projects, durationSeconds };
+}
+
+/** Only the original earn can represent a block. Adjustment metadata is historical. */
+export function focusSeconds(
+  item: import('@/domain/ledger-types').LedgerFeedItem,
+  maps: LedgerEnrichmentMaps,
+  counted: Set<string>
+): number {
+  if (item.kind !== 'earn' || item.is_voided) return 0;
+  const meta = item.metadata_json ?? {};
+  if (item.source === 'manual' && meta.mode === 'focus') {
+    return typeof meta.duration_minutes === 'number' ? Math.max(0, Math.round(meta.duration_minutes * 60)) : 0;
+  }
+  const key = blockKeyFor(meta);
+  const block = maps.blockByKey.get(key);
+  if (!block?.active || block.date !== item.effective_date || counted.has(key)) return 0;
+  counted.add(key);
+  return Math.max(0, block.activeSeconds ?? 0);
 }

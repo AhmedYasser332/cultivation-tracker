@@ -1,14 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { ApiRequestError } from '@/client/api/client';
-import { unlockChapter } from '@/client/api/unlock-chapter';
+import { useChapterUnlock } from '../shop/ChapterUnlockDialog';
 import { IconBook, IconExternalLink, IconLock, IconShield, IconUnlock } from '../icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 
 export function QuickNovelGate() {
-  const { data, isOffline, setActiveTab, refreshBootstrap, playFeedbackSound, pushToast } = useCultivation();
-  const [unlocking, setUnlocking] = useState(false);
+  const { data, isOffline, setActiveTab } = useCultivation();
+  const { unlocking, requestUnlock, dialog } = useChapterUnlock();
   if (!data) return null;
 
   const { accountState, novelGateQuickState } = data;
@@ -23,36 +21,6 @@ export function QuickNovelGate() {
       accountState.stone_balance >= novelGateQuickState.singleChapterCost ||
       willBorrowQuickUnlock);
 
-  async function handleQuickUnlock() {
-    if (unlocking || !canQuickUnlock) return;
-    if (willBorrowQuickUnlock && !window.confirm('تأكيد الاستدانة الطارئة بتكلفة ' + debtStatus?.debtCost + ' حجر؟')) return;
-    setUnlocking(true);
-    try {
-      const chId = novelGateQuickState.nextLockedChapter;
-      const slug = novelGateQuickState.novelSlug;
-      const res = await unlockChapter(slug, chId);
-      if (res.alreadyUnlocked) pushToast('هذا الفصل مفتوح بالفعل', 'info');
-      else playFeedbackSound();
-      await refreshBootstrap(true);
-    } catch (err) {
-      if (err instanceof ApiRequestError) {
-        if (err.payload.error === 'DEBT_LIMIT_REACHED') {
-          pushToast('بلغت سقف الاستدانة الكلي — ذاكر 30د لتسديد جزء واستلام تذكرة إحماء', 'danger');
-        } else if (err.payload.error === 'DEBT_DAILY_LIMIT_REACHED') {
-          pushToast('بلغت الحد اليومي للاستدانة — ارجع بعد جلسة مذاكرة أو غداً', 'warning');
-        } else if (err.payload.error === 'RECONCILIATION_DEBT') {
-          pushToast('يوجد دين تسوية سالب في الأحجار — سدد الرصيد أولاً', 'danger');
-        } else if (err.payload.error === 'INSUFFICIENT_FUNDS') {
-          pushToast('الأحجار الروحية غير كافية لفتح هذا الفصل', 'warning');
-        } else {
-          pushToast(err.message, 'danger');
-        }
-      }
-    } finally {
-      setUnlocking(false);
-    }
-  }
-
   return (
     <section
       className="flex flex-col justify-between rounded-2xl border p-5"
@@ -61,6 +29,7 @@ export function QuickNovelGate() {
         borderColor: 'var(--hairline)',
       }}
     >
+      {dialog}
       <div>
         <div className="flex items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--hairline)' }}>
           <div className="flex items-center gap-2">
@@ -109,7 +78,7 @@ export function QuickNovelGate() {
       <div className="mt-5 space-y-2">
         <button
           type="button"
-          onClick={handleQuickUnlock}
+          onClick={() => requestUnlock(novelGateQuickState.nextLockedChapter)}
           disabled={!canQuickUnlock || unlocking}
           className="tap-target flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
           style={{
@@ -121,11 +90,13 @@ export function QuickNovelGate() {
           <span>
             {unlocking
               ? 'جارٍ فتح الفصل...'
-              : accountState.credit_balance >= 1
-                ? `فتح الفصل ${novelGateQuickState.nextLockedChapter} (1 رصيد فصل)`
-                : willBorrowQuickUnlock
-                  ? <>استدانة طارئة للفصل {novelGateQuickState.nextLockedChapter} ({debtStatus?.debtCost} حجر، <bdi dir="ltr">+{debtStatus?.debtSurchargePct}%</bdi>)</>
-                  : `فتح الفصل ${novelGateQuickState.nextLockedChapter} (${novelGateQuickState.singleChapterCost} حجر)`}
+              : <>
+                  {willBorrowQuickUnlock ? 'استدانة طارئة للفصل' : 'فتح الفصل'}{' '}
+                  <bdi dir="ltr">{novelGateQuickState.nextLockedChapter}</bdi>{' '}
+                  {accountState.credit_balance >= 1 ? '(رصيد فصل واحد)' : willBorrowQuickUnlock
+                    ? <>(<bdi dir="ltr">{debtStatus?.debtCost}</bdi> حجر، <bdi dir="ltr">+{debtStatus?.debtSurchargePct}%</bdi>)</>
+                    : <>(<bdi dir="ltr">{novelGateQuickState.singleChapterCost}</bdi> حجر)</>}
+                </>}
           </span>
         </button>
 

@@ -14,9 +14,15 @@ function mission(id: string): Mission {
 }
 
 const response = (status = 200, body = {}) => Response.json(body, { status });
+function award(id: string) {
+  return response(200, {
+    outcome: 'awarded', claimKey: mission(id).claimKey,
+    qiAwarded: 0, stonesAwarded: 7, essenceAwarded: 4, contributionAwarded: 6,
+  });
+}
 const request = vi.fn<typeof fetch>();
 function setup() {
-  const refreshBootstrap = vi.fn(async (_silent: boolean) => {});
+  const refreshBootstrap = vi.fn<() => Promise<void>>(async () => {});
   const playFeedbackSound = vi.fn();
   const pushToast = vi.fn();
   const queue = createClaimQueue({ refreshBootstrap, playFeedbackSound, pushToast, isCurrent: () => true });
@@ -36,7 +42,7 @@ beforeEach(() => {
       setItem: (k: string, v: string) => storage.set(k, v),
       removeItem: (k: string) => storage.delete(k),
     },
-    location: { pathname: '/', search: '', assign: vi.fn() },
+    location: { pathname: '/', search: '', replace: vi.fn() },
   });
   vi.stubGlobal('fetch', request);
 });
@@ -52,11 +58,11 @@ describe('sect mission claim queue', () => {
     const { queue, refreshBootstrap, playFeedbackSound } = setup();
     let active = 0;
     let peak = 0;
-    request.mockImplementation(async () => {
+    request.mockImplementation(async (_, options) => {
       peak = Math.max(peak, ++active);
       await new Promise(resolve => setTimeout(resolve, 20));
       active--;
-      return response(200, { qiAwarded: 0, stonesAwarded: 7 });
+      return award(JSON.parse(String(options?.body)).missionId);
     });
     const missions = ['a', 'b', 'c', 'd', 'e'].map(mission);
     missions.forEach(queue.enqueueClaim);
@@ -70,11 +76,11 @@ describe('sect mission claim queue', () => {
     expect(peak).toBe(1);
     expect(sentIds()).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(request.mock.calls[0]?.[0]).toBe('/api/sect/missions/claim');
-    expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body))).toEqual({ missionId: 'a', periodType: 'daily' });
+    expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body))).toEqual({ missionId: 'a', periodType: 'daily', expectedClaimKey: mission('a').claimKey });
     expect(playFeedbackSound).toHaveBeenCalledTimes(5);
     expect(emitStageEvent).toHaveBeenCalledTimes(5);
     expect(emitStageEvent).toHaveBeenCalledWith('claim', expect.objectContaining({
-      deltas: { qi: 0, stones: 7, essence: 1, contribution: 3 },
+      deltas: { qi: 0, stones: 7, essence: 4, contribution: 6 },
     }));
     expect(refreshBootstrap).toHaveBeenCalledExactlyOnceWith(true);
     expect(queue.hasActive()).toBe(false);
@@ -87,7 +93,7 @@ describe('sect mission claim queue', () => {
   it('keeps the UUID across 503 and network retries, rolls back just the 400 row and continues', async () => {
     const { queue, pushToast, refreshBootstrap } = setup();
     request.mockResolvedValueOnce(response(503)).mockRejectedValueOnce(new TypeError('offline'))
-      .mockResolvedValueOnce(response()).mockResolvedValueOnce(response(400))
+      .mockResolvedValueOnce(award('a')).mockResolvedValueOnce(response(400))
       .mockResolvedValueOnce(response(409, { error: 'ALREADY_CLAIMED' }));
     queue.enqueueClaimAll(['a', 'b', 'c'].map(mission));
     await vi.advanceTimersByTimeAsync(499);
@@ -107,6 +113,23 @@ describe('sect mission claim queue', () => {
     expect(queue.get(mission('c').claimKey)?.phase).toBe('acknowledged');
     expect(pushToast).toHaveBeenCalledWith(expect.any(String), 'warning');
     expect(refreshBootstrap).toHaveBeenCalledTimes(1);
+  });
+
+  it('summarizes all outcomes once and celebrates only confirmed server amounts', async () => {
+    const { queue, pushToast, playFeedbackSound } = setup();
+    request.mockResolvedValueOnce(award('a'))
+      .mockResolvedValueOnce(response(409, { error: 'ALREADY_CLAIMED' }))
+      .mockResolvedValueOnce(response(409, { error: 'CLAIM_EXPIRED' }))
+      .mockResolvedValueOnce(response(200, {}));
+    const missions = ['a', 'b', 'c', 'd'].map(mission);
+    queue.enqueueClaimAll(missions);
+    await vi.runAllTimersAsync();
+    expect(missions.map(m => queue.get(m.claimKey)?.outcome)).toEqual(['awarded','already_claimed','expired','failed']);
+    expect(playFeedbackSound).toHaveBeenCalledTimes(1);
+    expect(emitStageEvent).toHaveBeenCalledExactlyOnceWith('claim', expect.objectContaining({
+      deltas: { qi: 0, stones: 7, essence: 4, contribution: 6 },
+    }));
+    expect(pushToast).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/سبق.*انتهت.*تعذّر/), 'warning');
   });
 
   it('freezes display order, skipping pending, duplicate, incomplete and claimed keys', async () => {

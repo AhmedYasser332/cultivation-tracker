@@ -1,5 +1,7 @@
 'use client';
 
+import { SETTINGS_BOUNDS } from '@/domain/validation';
+
 import { useMemo, useState } from 'react';
 import { BASE_QI_PER_MIN, BASE_STONES_PER_MIN } from '@/domain/defaults';
 import { formatDurationAr, formatNumber } from '@/domain/i18n/ar';
@@ -122,20 +124,20 @@ export function SettingsSeclusionSection({ draft, updateDraft, daoHeartBonusPct 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="space-y-1">
           <label htmlFor="grace-min" className="block text-xs font-semibold">
-            سماح الاستراحة القصيرة (0–30 دقيقة)
+            سماح الاستراحة القصيرة (<bdi dir="ltr">{SETTINGS_BOUNDS.micro_break_grace_minutes.min}–{SETTINGS_BOUNDS.micro_break_grace_minutes.max}</bdi> دقيقة)
           </label>
           <input
             id="grace-min"
             type="number"
-            min={0}
-            max={30}
+            {...SETTINGS_BOUNDS.micro_break_grace_minutes}
             value={draft.toggl.micro_break_grace_minutes}
             onChange={(e) =>
               updateDraft((p) => ({
                 ...p,
                 toggl: {
                   ...p.toggl,
-                  micro_break_grace_minutes: Math.max(0, Math.min(30, Number(e.target.value) || 0)),
+                  micro_break_grace_minutes: Math.max(SETTINGS_BOUNDS.micro_break_grace_minutes.min,
+                    Math.min(SETTINGS_BOUNDS.micro_break_grace_minutes.max, Math.round(Number(e.target.value)))),
                 },
               }))
             }
@@ -186,26 +188,23 @@ export function SettingsSeclusionSection({ draft, updateDraft, daoHeartBonusPct 
 
         <div className="space-y-1">
           <label htmlFor="quar-thresh" className="block text-xs font-semibold">
-            حد الجلسة الطويلة / الحجر الصحي (دقيقة)
+            حد الجلسة الطويلة / الحجر الصحي (<bdi dir="ltr">{SETTINGS_BOUNDS.quarantine_threshold_minutes.min}–{SETTINGS_BOUNDS.quarantine_threshold_minutes.max}</bdi> دقيقة)
           </label>
           <input
             id="quar-thresh"
             type="number"
-            min={60}
-            max={720}
+            {...SETTINGS_BOUNDS.quarantine_threshold_minutes}
             value={draft.toggl.quarantine_threshold_minutes}
-            onChange={(e) =>
-              updateDraft((p) => ({
-                ...p,
-                toggl: {
-                  ...p.toggl,
-                  quarantine_threshold_minutes: Math.max(
-                    60,
-                    Math.min(720, Number(e.target.value) || 240)
-                  ),
-                },
-              }))
-            }
+            onChange={e => {
+              const minutes = Number(e.target.value);
+              updateDraft(p => ({ ...p, toggl: { ...p.toggl, quarantine_threshold_minutes: minutes } }));
+            }}
+            onBlur={() => updateDraft(p => ({
+              ...p, toggl: { ...p.toggl, quarantine_threshold_minutes: Math.max(
+                SETTINGS_BOUNDS.quarantine_threshold_minutes.min,
+                Math.min(SETTINGS_BOUNDS.quarantine_threshold_minutes.max, Math.round(p.toggl.quarantine_threshold_minutes))
+              ) },
+            }))}
             className="tap-target tabular w-full rounded-xl border px-3 text-sm"
             style={{
               background: 'var(--surface)',

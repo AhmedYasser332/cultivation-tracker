@@ -27,6 +27,7 @@ import { DEFAULT_SETTINGS_CONFIG } from '@/domain/defaults';
 import { THEME_CATALOG } from '@/domain/themes';
 import type { SettingsConfig } from '@/domain/types';
 import { SettingsConfigSchema } from '@/domain/validation';
+import { rebaseDraft, type SettingsDraft } from '@/client/store/settings-draft';
 import { normalizeWard } from '@/domain/shop/effects';
 
 function countCustomizedLeaves(current: unknown, canonical: unknown): number {
@@ -61,7 +62,8 @@ export function SettingsView() {
     applyThemePreview,
   } = useCultivation();
 
-  const [draft, setDraft] = useState<SettingsConfig | null>(null);
+  const [draft, setDraft] = useState<SettingsDraft | null>(null);
+  const draftRevision = useRef(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSection, setActiveSection] = useState<SettingsSectionKey>(() =>
     readStoredSettingsSection()
@@ -69,25 +71,20 @@ export function SettingsView() {
   // Mobile (< lg) always lands on SettingsMobileHome first (never bypassed by desktop localStorage)
   const [mobileDrilldownOpen, setMobileDrilldownOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [versionConflict, setVersionConflict] = useState(false);
+  const [saveConflict, setVersionConflict] = useState(false);
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<SettingsSectionKey, string[]>>>({});
 
-  const serverJson = useMemo(() => (data ? JSON.stringify(data.settings) : ''), [data]);
-  const activeDraft = draft ?? data?.settings ?? null;
-  const latestDraftRef = useRef<SettingsConfig | null>(activeDraft);
-  useEffect(() => {
-    latestDraftRef.current = activeDraft;
-  }, [activeDraft]);
-
-  const isDirty = useMemo(() => {
-    if (!draft || !serverJson) return false;
-    return JSON.stringify(draft) !== serverJson;
-  }, [draft, serverJson]);
+  const activeDraft = draft?.value ?? data?.settings ?? null;
+  const isDirty = Boolean(draft && JSON.stringify(draft.value) !== JSON.stringify(draft.base));
+  const versionConflict = saveConflict || Boolean(draft && !saving && draft.baseSettingsVersion !== data?.settingsVersion);
 
   useEffect(() => {
-    setSettingsDirty(isDirty);
-    return () => setSettingsDirty(false);
-  }, [isDirty, setSettingsDirty]);
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) setSettingsDirty(isDirty || saving); });
+    return () => { cancelled = true; };
+  }, [isDirty, saving, setSettingsDirty]);
+
+  useEffect(() => () => setSettingsDirty(false), [setSettingsDirty]);
 
   const customizedCount = useMemo(() => {
     if (!activeDraft) return 0;
@@ -114,21 +111,26 @@ export function SettingsView() {
 
   const updateDraft = useCallback(
     (updater: (prev: SettingsConfig) => SettingsConfig) => {
+      if (!data) return;
       setSectionErrors({});
-      setDraft((prev) => {
-        const base = prev ?? latestDraftRef.current ?? (data ? structuredClone(data.settings) : null);
-        const next = base ? updater(base) : null;
-        if (next) latestDraftRef.current = next;
-        return next;
+      const revision = ++draftRevision.current;
+      setDraft(prev => {
+        const base = prev?.base ?? data.settings;
+        const value = updater(prev?.value ?? base);
+        if (!saving && JSON.stringify(value) === JSON.stringify(base)) return null;
+        return { value, base, baseSettingsVersion: prev?.baseSettingsVersion ?? data.settingsVersion, draftRevision: revision };
       });
     },
-    [data]
+    [data, saving]
   );
 
   const saveSettings = useCallback(
     async (finalizeGate = false) => {
-      const draftToSave = latestDraftRef.current ?? activeDraft;
-      if (!data || !draftToSave || saving || isOffline) return;
+      if (!data || !activeDraft || saving || isOffline || versionConflict) return;
+      const submitted = draft ?? {
+        base: data.settings, value: activeDraft, baseSettingsVersion: data.settingsVersion, draftRevision: draftRevision.current,
+      };
+      const draftToSave = submitted.value;
 
       // Cross-section Zod validation so errors in unmounted sections never silently fail
       const normalizedDraft = normalizeWard(draftToSave, 'in');
@@ -157,32 +159,43 @@ export function SettingsView() {
       setSectionErrors({});
       try {
         const res = await apiFetchJson<{
-          queuedCount?: number;
+          newSettingsVersion: number;
+          queuedCoolingOff?: unknown[];
           appliedImmediately?: string[];
         }>('/api/settings', {
           method: 'PUT',
           body: {
-            expectedSettingsVersion: data.settingsVersion,
+            expectedVersion: submitted.baseSettingsVersion,
             finalizeGate: finalizeGate ? true : undefined,
             config: validation.data,
           },
         });
-        await refreshBootstrap(true);
-        setDraft(null);
+        const snap = await refreshBootstrap(true);
+        if (!snap || snap.settingsVersion !== res.newSettingsVersion) {
+          // A concurrent save or failed refresh must never become an implicit overwrite.
+          setVersionConflict(true);
+          pushToast('تم الحفظ وتعذّر مطابقة الإصدار الجديد. راجع أحدث نسخة قبل متابعة التعديل.', 'warning');
+          return;
+        }
+        setDraft(current => current ? rebaseDraft(current, snap.settings, snap.settingsVersion, submitted) : null);
 
         if (finalizeGate) {
           pushToast('تم اعتماد وإغلاق التهيئة الأولى لبوابة الرواية بنجاح', 'success');
-        } else if ((res.queuedCount ?? 0) > 0) {
+        } else if ((res.queuedCoolingOff?.length ?? 0) > 0) {
           pushToast(
-            `تم الحفظ — ${res.queuedCount} تعديلات اقتصادية دخلت فترة التهدئة (24 ساعة)`,
+            `تم الحفظ — ${res.queuedCoolingOff?.length} تعديلات اقتصادية دخلت فترة التهدئة (24 ساعة)`,
             'info'
           );
         } else {
           pushToast('تم حفظ الإعدادات وتطبيقها فوراً', 'success');
         }
       } catch (err) {
-        if (err instanceof ApiRequestError && err.status === 409) {
+        if (err instanceof ApiRequestError && err.payload.ambiguous) {
+          pushToast(err.message, 'warning');
+          await refreshBootstrap(true);
+        } else if (err instanceof ApiRequestError && err.status === 409) {
           setVersionConflict(true);
+          await refreshBootstrap(true);
           pushToast('تم تعديل الإعدادات في نافذة أخرى — يرجى التحديث أولاً', 'warning');
         } else {
           pushToast(err instanceof Error ? err.message : 'تعذر حفظ الإعدادات', 'danger');
@@ -191,7 +204,7 @@ export function SettingsView() {
         setSaving(false);
       }
     },
-    [data, activeDraft, saving, isOffline, filteredSections, refreshBootstrap, pushToast, handleSelectSection]
+    [data, draft, activeDraft, versionConflict, saving, isOffline, filteredSections, refreshBootstrap, pushToast, handleSelectSection]
   );
 
   if (!data || !activeDraft) return null;
@@ -277,7 +290,7 @@ export function SettingsView() {
             draft={activeDraft}
             updateDraft={updateDraft}
             onFinalizeGate={() => saveSettings(true)}
-            saving={saving}
+            saving={saving || versionConflict}
           />
         );
       case 'sect_tribulation':
@@ -285,7 +298,7 @@ export function SettingsView() {
       case 'inner_world':
         return <SettingsInnerWorldSection draft={activeDraft} updateDraft={updateDraft} />;
       case 'realms_backup':
-        return <SettingsRealmsBackupSection />;
+        return <SettingsRealmsBackupSection settingsDirty={isDirty} saving={saving} />;
     }
   };
 
@@ -307,22 +320,29 @@ export function SettingsView() {
           <div className="flex items-center gap-2">
             <IconAlert size={16} style={{ color: 'var(--crimson-text)' }} />
             <span>
-              تعارض إصدارات الإعدادات (409): تم حفظ نسخة أحدث في نافذة أخرى. أعد تحميل أحدث الإعدادات قبل الحفظ.
+              تحتاج الإعدادات إلى مراجعة أحدث نسخة. يمكنك دمج تعديلاتك المحلية ومراجعتها قبل الحفظ. عند التعارض تبقى قيمة المسودة للحقل المعدّل.
             </span>
           </div>
-          <button
-            type="button"
+          <button type="button" disabled={saving} className="ct-surface-btn tap-target rounded-xl border px-4"
             onClick={async () => {
               const snap = await refreshBootstrap(true);
-              if (snap) {
-                setDraft(structuredClone(snap.settings));
-                setVersionConflict(false);
-              }
-            }}
-            className="tap-target rounded-xl px-3.5 py-1.5 text-xs font-semibold"
-            style={{ background: 'var(--crimson)', color: '#FFFFFF' }}
-          >
-            تحميل النسخة الأحدث
+              if (!snap) return;
+              setDraft(current => current ? rebaseDraft(current, snap.settings, snap.settingsVersion) : null);
+              setVersionConflict(false);
+            }}>
+            دمج التعديلات للمراجعة
+          </button>
+          <button type="button" disabled={saving} className="ct-surface-btn tap-target rounded-xl border px-4"
+            onClick={async () => {
+              const revision = draftRevision.current;
+              const snap = await refreshBootstrap(true);
+              if (!snap || revision !== draftRevision.current) return;
+              setDraft(null);
+              setSectionErrors({});
+              applyThemePreview(snap.settings.account.theme);
+              setVersionConflict(false);
+            }}>
+            تجاهل المسودة وتحميل الأحدث
           </button>
         </div>
       ) : null}
@@ -423,7 +443,9 @@ export function SettingsView() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={saving}
               onClick={() => {
+                setVersionConflict(false);
                 setDraft(null);
                 setSectionErrors({});
                 applyThemePreview(data.settings.account.theme);
@@ -434,7 +456,7 @@ export function SettingsView() {
             </button>
             <button
               type="button"
-              disabled={saving || isOffline}
+              disabled={saving || isOffline || versionConflict}
               onClick={() => saveSettings(false)}
               className="tap-target rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-50"
               style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}

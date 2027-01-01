@@ -1,5 +1,7 @@
 export interface ApiErrorPayload {
   error?: string;
+  code?: string;
+  ambiguous?: boolean;
   detail?: string;
   retryAfterSeconds?: number;
   requiredStones?: number;
@@ -95,6 +97,7 @@ export async function apiFetchJson<T>(
     body?: unknown;
     idempotencyIntent?: string;
     skipAuthRedirect?: boolean;
+    signal?: AbortSignal;
   } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {};
@@ -114,6 +117,7 @@ export async function apiFetchJson<T>(
       method: options.method ?? 'GET',
       headers,
       credentials: 'same-origin',
+      signal: options.signal,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
@@ -126,9 +130,17 @@ export async function apiFetchJson<T>(
 
   let payload: ApiErrorPayload = {};
   try {
-    payload = (await res.json()) as ApiErrorPayload;
+    if (res.status !== 204) {
+      const text = await res.text();
+      if (text !== '' || res.headers.get('content-length') !== '0') payload = JSON.parse(text);
+    }
   } catch {
-    payload = {};
+    if (res.ok) {
+      throw new ApiRequestError(res.status, {
+        error: 'AMBIGUOUS_RESPONSE', code: 'AMBIGUOUS_RESPONSE', ambiguous: true,
+        detail: 'تعذّر تأكيد استجابة الخادم — جارٍ التحقق من نتيجة العملية قبل إعادة المحاولة.',
+      });
+    }
   }
 
   if (options.idempotencyIntent && shouldDiscardIdempotencyKey(res.status)) {
@@ -138,7 +150,7 @@ export async function apiFetchJson<T>(
   if (res.status === 401 && !options.skipAuthRedirect && typeof window !== 'undefined') {
     const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
     if (!window.location.pathname.startsWith('/login')) {
-      window.location.assign(`/login?returnTo=${returnTo}`);
+      window.location.replace(`/login?returnTo=${returnTo}`);
     }
   }
 
@@ -147,4 +159,24 @@ export async function apiFetchJson<T>(
   }
 
   return payload as T;
+}
+
+// Keep free-text titles and notes out of persisted intent names.
+export async function manualEntryIntent(payload: unknown) {
+  const raw = JSON.stringify(payload);
+  const subtle = typeof globalThis !== 'undefined' ? globalThis.crypto?.subtle : undefined;
+  if (subtle) {
+    const bytes = new TextEncoder().encode(raw);
+    const digest = await subtle.digest('SHA-256', bytes);
+    return 'manual:' + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  // Deterministic fallback for non-HTTPS LAN dev contexts without SubtleCrypto.
+  let h1 = 0x811c9dc5;
+  let h2 = 0x811c9dc5;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ (c + i), 0x01000193);
+  }
+  return 'manual:' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
 }

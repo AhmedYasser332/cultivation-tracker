@@ -4,6 +4,7 @@ import type {ShopVersion} from '@/domain/shop/model'
 import { z } from 'zod';
 import { formatIsoDateInTimezone } from '@/domain/dao-heart';
 import {
+  ChapterAgreementSchema,
   CustomRewardCreateSchema,
   CustomRewardPatchSchema,
   PurchaseBundleRequestSchema,
@@ -44,19 +45,26 @@ export async function purchaseBundle(params: {
 }
 
 export async function unlockNovelChapter(params: {
+  rawBody: unknown;
   novelSlug: string;
   chapterId: number;
   idemKey: string;
   route: string;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
+  // A legacy Novel gateway request may omit the agreement, but can never authorize debt.
+  const legacy = params.rawBody === undefined && params.route.startsWith('/api/v1/gate/');
+  const parsed = ChapterAgreementSchema.safeParse(params.rawBody);
+  if (!parsed.success && !legacy) return { status: 400, body: { error: 'VALIDATION_ERROR' } };
+  const agreement = parsed.data ?? null;
   if (!params.novelSlug || !Number.isInteger(params.chapterId) || params.chapterId < 1) {
     return { status: 400, body: { error: 'VALIDATION_ERROR' } };
   }
 
   const effectiveDate = await getTodayIsoInOwnerTimezone();
-  const paramsHash = sha256Hex(JSON.stringify({ novelSlug: params.novelSlug, chapterId: params.chapterId }));
+  const paramsHash = sha256Hex(JSON.stringify({ novelSlug: params.novelSlug, chapterId: params.chapterId, ...agreement }));
 
   return dbRpc.unlockChapter({
+    agreement,
     novelSlug: params.novelSlug,
     chapterId: params.chapterId,
     effectiveDate,

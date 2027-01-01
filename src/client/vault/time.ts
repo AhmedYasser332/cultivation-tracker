@@ -12,11 +12,15 @@ export function useClock(lease: Lease) {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+export function durationParts(seconds: number) {
+  const t = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return { days: Math.floor(t / 86400), hours: Math.floor(t / 3600) % 24, minutes: Math.floor(t / 60) % 60 };
+}
+
 /** Seal abstinence duration without seconds: DD:HH:MM. */
 export function duration(seconds: number) {
-  const t = Math.floor(Math.max(0, seconds));
-  return [Math.floor(t / 86400), Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60]
-    .map(pad)
+  const { days, hours, minutes } = durationParts(seconds);
+  return [days, hours, minutes].map(pad)
     .join(':');
 }
 

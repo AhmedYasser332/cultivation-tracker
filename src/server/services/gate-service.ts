@@ -156,11 +156,13 @@ export async function authorizeNovelChapter(
 }
 
 export async function gateUnlockChapter(params: {
+  rawBody?: unknown;
   novelSlug: string;
   chapterId: number;
   idemKey: string;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   return unlockNovelChapter({
+    rawBody: params.rawBody,
     novelSlug: params.novelSlug,
     chapterId: params.chapterId,
     idemKey: params.idemKey,

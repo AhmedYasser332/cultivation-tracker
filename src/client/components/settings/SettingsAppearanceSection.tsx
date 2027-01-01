@@ -109,7 +109,7 @@ export function SettingsAppearanceSection({ draft, updateDraft }: Props) {
       });
       clearOfflineSnapshot();
       broadcastLock();
-      window.location.assign('/login');
+      window.location.replace('/login');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'تعذر تسجيل الخروج', 'danger');
       setLoggingOut(false);

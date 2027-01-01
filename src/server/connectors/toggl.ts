@@ -273,6 +273,11 @@ export async function refreshTogglProjects(
   return { ok: true, count: rows.length };
 }
 
+function retryAfterSeconds(header: string | null): number | undefined {
+  const seconds = header && /^\d+$/.test(header) ? Number(header) : Math.ceil((Date.parse(header ?? '') - Date.now()) / 1000);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
 export interface TogglSyncResult {
   status: 'ok' | 'skipped_budget' | 'error';
   fetchedCount: number;
@@ -370,6 +375,7 @@ export async function executeTogglSync(
       fetchedCount: 0,
       qiDelta: 0,
       stoneDelta: 0,
+      retryAfterSeconds: res.status === 429 ? retryAfterSeconds(res.headers.get('Retry-After')) : undefined,
       errorCode: `TOGGL_HTTP_${res.status}`,
       errorMessage: `Toggl returned HTTP ${res.status}`,
     };

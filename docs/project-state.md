@@ -20,6 +20,14 @@
 - `lane3-gamification-wave2-inner-world` (archived) — Gamification Wave 2: Interactive Inner World, Native Toggl HUD, Timestripe Fix & Economy Calibration -> `docs/changes/archive/2026-12-22-gamification-wave2-inner-world`
 - `lane3-inner-world-ux-settings-3d-sync` (archived) — Inner World 3D Living Animations, Breakthrough Cinematic, Mohasba-Style Settings UX, Foundation Guide & Quick Sync -> `docs/changes/archive/2026-12-29-inner-world-ux-settings-3d-sync`
 
+## Wave 2 transaction integrity and Vault timers — pending review
+
+- Migration [0019_wave2_transaction_integrity.sql](../supabase/migrations/0019_wave2_transaction_integrity.sql) follows live migration 0018. Deploy the server and migration together. Chapter unlock and landmark upgrade replace their old signatures. Sect claims keep the existing signature and validate the rendered period under the ledger lock. All three RPCs restrict execution to the service role.
+- Chapter unlocks require price and payment consent in the app. A bodyless legacy Novel gateway call can spend existing credit or stones, but cannot authorize debt. Landmark upgrades verify the displayed level and discounted cost.
+- Settings drafts retain their starting version, preserve in-flight edits and support explicit conflict review. Imports require acknowledgment when local edits exist. Malformed successful responses retain retry keys. Bootstrap checks eligibility queries and keeps live data on transient failure.
+- Ledger totals cover the filtered period across whole-day pages. Active blocks and valid manual sessions contribute focus time once. Credit deltas participate in direction filters. Sect batches summarize actual awards, duplicates, expirations and failures.
+- Toggl polls follow configured minutes and connector backoff. Settings and manual inputs share schema limits. All four Vault layouts label elapsed units directly. The four masked titles and tribulation source remain unchanged.
+
 ## Live Post-MVP Releases (Wave 3 — Deployed on `cult.medolingo.me`)
 - **Master Architecture Plan:** `docs/changes/wave3-ux-shop-3d-inner-demon-seals/master-plan.md`
 - **Shop Inventory & Active Buffs HUD Plan:** `docs/changes/shop-inventory-and-hud-buffs/plan.md`

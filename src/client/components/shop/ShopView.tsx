@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetchJson, ApiRequestError } from '@/client/api/client';
-import { unlockChapter } from '@/client/api/unlock-chapter';
+import { useChapterUnlock } from './ChapterUnlockDialog';
 import { IconBook, IconPlus, IconUnlock } from '@/client/components/icons';
 import { useCultivation } from '@/client/store/cultivation-provider';
 import { matchesArabicQuery } from '@/domain/i18n/ar';
@@ -47,7 +47,10 @@ export function ShopView() {
   });
   const [busyLock, setBusyLock] = useState(false);
   const [chapterInput, setChapterInput] = useState('');
-  const [unlockingChapter, setUnlockingChapter] = useState(false);
+  const { unlocking: unlockingChapter, requestUnlock: handleDirectUnlock, dialog } = useChapterUnlock(async () => {
+    setChapterInput('');
+    await refreshAll();
+  });
   const suppressNextEffectRef = useRef(false);
   const suppressResetTimerRef = useRef<number | null>(null);
   const hasSnapshotRef = useRef(false);
@@ -240,6 +243,7 @@ export function ShopView() {
       await refreshAll();
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'تعذر تعديل قفل العهد', 'danger');
+      if (err instanceof ApiRequestError && err.payload.ambiguous) await refreshAll();
     } finally {
       setBusyLock(false);
     }
@@ -258,6 +262,7 @@ export function ShopView() {
       await refreshAll();
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'تعذر إلغاء طلب فك القفل', 'danger');
+      if (err instanceof ApiRequestError && err.payload.ambiguous) await refreshAll();
     } finally {
       setBusyLock(false);
     }
@@ -276,34 +281,15 @@ export function ShopView() {
       await refreshAll();
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'تعذر إلغاء الإنشاء المعلّق', 'danger');
+      if (err instanceof ApiRequestError && err.payload.ambiguous) await refreshAll();
     } finally {
       setBusyLock(false);
     }
   }
 
-  async function handleDirectUnlock(chapterNum: number) {
-    if (unlockingChapter || !canDirectUnlock || !Number.isInteger(chapterNum) || chapterNum < 1) return;
-    setUnlockingChapter(true);
-    try {
-      const res = await unlockChapter(novelGateQuickState.novelSlug, chapterNum);
-      if (res.alreadyUnlocked) pushToast('هذا الفصل مفتوح بالفعل', 'info');
-      else {
-        playFeedbackSound();
-        emitStageEvent('pill', { titleAr: `فُتح الفصل #${chapterNum}` });
-      }
-      setChapterInput('');
-      await refreshAll();
-    } catch (err) {
-      if (err instanceof ApiRequestError) {
-        pushToast(err.message, 'danger');
-      }
-    } finally {
-      setUnlockingChapter(false);
-    }
-  }
-
   return (
     <div className="space-y-5">
+      {dialog}
       {/* 1. VERY TOP: Four Large Tabular Resource Balances */}
       <ShopBalancesHeader
         stoneBalance={accountState.stone_balance}
@@ -500,8 +486,8 @@ export function ShopView() {
             </h3>
           </div>
           <p className="m-0 mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-            الفصل المغلق التالي <strong className="tabular">#{novelGateQuickState.nextLockedChapter}</strong> — يُخصم من
-            رصيد الفصول أولاً ثم <strong className="tabular">{novelGateQuickState.singleChapterCost}</strong> حجر روحي.
+            الفصل المغلق التالي <bdi dir="ltr" className="tabular font-bold">#{novelGateQuickState.nextLockedChapter}</bdi> — يُخصم من
+            رصيد الفصول أولاً ثم <bdi dir="ltr" className="tabular font-bold">{novelGateQuickState.singleChapterCost}</bdi> حجر روحي.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
@@ -512,7 +498,7 @@ export function ShopView() {
               style={{ background: 'var(--jade)', color: 'var(--jade-contrast)' }}
             >
               <IconUnlock size={15} />
-              <span>فتح الفصل #{novelGateQuickState.nextLockedChapter}</span>
+              <span>فتح الفصل <bdi dir="ltr">#{novelGateQuickState.nextLockedChapter}</bdi></span>
             </button>
             <form
               onSubmit={(ev) => {
@@ -575,6 +561,7 @@ export function ShopView() {
 
       {/* 6. Purchase Confirmation Sheet */}
       <PurchaseSheet
+        onAmbiguous={refreshAll}
         quote={buyQuote}
         currentBalances={{
           stones: accountState.stone_balance,

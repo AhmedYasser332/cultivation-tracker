@@ -2,13 +2,14 @@ import { apiFetchJson, ApiRequestError } from '@/client/api/client';
 import type { SectMissionEvaluation as Mission } from '@/domain/sect';
 import { emitStageEvent } from './stage-events';
 
-export type ClaimPhase = 'queued' | 'sending' | 'retrying' | 'acknowledged' | 'uncertain' | 'failed';
+export type ClaimOutcome = 'awarded' | 'already_claimed' | 'expired' | 'failed';
+export type ClaimPhase = 'expired' | 'queued' | 'sending' | 'retrying' | 'acknowledged' | 'uncertain' | 'failed';
 export interface ClaimIntent {
   key: string;
   missionId: string;
   periodType: 'daily' | 'weekly';
   titleAr: string;
-  rewards: Mission['rewards'];
+  outcome?: ClaimOutcome;
   intent: string;
   phase: ClaimPhase;
   attempts: number;
@@ -16,11 +17,15 @@ export interface ClaimIntent {
 }
 
 interface Receipt {
-  qiAwarded?: number;
-  stonesAwarded?: number;
-  essenceAwarded?: number;
-  contributionAwarded?: number;
+  outcome: ClaimOutcome;
+  claimKey: string;
+  qiAwarded: number;
+  stonesAwarded: number;
+  essenceAwarded: number;
+  contributionAwarded: number;
 }
+
+type Result = { outcome: 'awarded'; receipt: Receipt } | { outcome: Exclude<ClaimOutcome, 'awarded'> };
 
 interface ClaimServices {
   refreshBootstrap: (silent: boolean) => Promise<unknown>;
@@ -33,7 +38,7 @@ const backoff = [500, 1500];
 
 export function createClaimQueue(services: ClaimServices) {
   const rows = new Map<string, ClaimIntent>();
-  const pending: string[] = [];
+  const pending: string[][] = [];
   const subscribers = new Set<() => void>();
   let worker: Promise<void> | null = null;
   let stopped = false;
@@ -60,87 +65,105 @@ export function createClaimQueue(services: ClaimServices) {
 
   function enqueueClaimAll(missions: readonly Mission[]) {
     // Reserve the entire display-order snapshot before publishing to React.
-    const before = pending.length;
+    const batch: string[] = [];
     for (const m of missions) {
       if (!canEnqueue(m)) continue;
       rows.set(m.claimKey, {
         key: m.claimKey, missionId: m.id, titleAr: m.titleAr, periodType: m.periodType,
-        rewards: { ...m.rewards }, intent: 'sect-claim:' + m.claimKey, phase: 'queued', attempts: 0,
+        intent: 'sect-claim:' + m.claimKey, phase: 'queued', attempts: 0,
       });
-      pending.push(m.claimKey);
+      batch.push(m.claimKey);
     }
-    if (pending.length > before) {
+    if (batch.length) {
+      pending.push(batch);
       start();
       notify();
     }
   }
 
-  async function send(row: ClaimIntent) {
+  async function send(row: ClaimIntent): Promise<Result> {
     while (true) {
-      if (!services.isCurrent(row.key)) {
-        update(row, 'failed', 'تغيّرت أهلية المهمة أو انقطع الاتصال');
-        return false;
-      }
-      row = update({ ...row, attempts: row.attempts + 1 }, 'sending');
-      let receipt: Receipt;
+      row = update({ ...row, outcome: undefined, attempts: row.attempts + 1 }, 'sending');
       try {
-        receipt = await apiFetchJson<Receipt>('/api/sect/missions/claim', {
+        const receipt = await apiFetchJson<Receipt>('/api/sect/missions/claim', {
           method: 'POST',
-          body: { missionId: row.missionId, periodType: row.periodType },
+          body: { missionId: row.missionId, periodType: row.periodType, expectedClaimKey: row.key },
           idempotencyIntent: row.intent,
         });
+        if (receipt?.outcome !== 'awarded' || receipt.claimKey !== row.key ||
+            ![receipt.qiAwarded, receipt.stonesAwarded, receipt.essenceAwarded, receipt.contributionAwarded]
+              .every(Number.isSafeInteger)) {
+          update({ ...row, outcome: 'failed' }, 'uncertain');
+          return { outcome: 'failed' };
+        }
+        update({ ...row, outcome: 'awarded' }, 'acknowledged');
+        return { outcome: 'awarded', receipt };
       } catch (err) {
         const { status, payload, message } = err instanceof ApiRequestError
           ? err : new ApiRequestError(0, { error: 'NETWORK_ERROR' });
         if (status === 401) {
-          // apiFetchJson handles the login redirect. Never replay a previous session.
           stopped = true;
           pending.length = 0;
           rows.clear();
           notify();
-          return false;
+          return { outcome: 'failed' };
         }
-        if (status === 409 && payload.error === 'ALREADY_CLAIMED' &&
-            (payload.claimKey == null || payload.claimKey === row.key)) {
-          receipt = payload as Receipt;
-        } else {
-          const transient = status === 0 || status === 408 || status === 429 || status >= 500;
-          const delay = backoff[row.attempts - 1];
-          const retryAfterMs = (payload.retryAfterSeconds ?? 0) * 1000;
-          if (transient && delay !== undefined && retryAfterMs <= 5_000) {
-            row = update(row, 'retrying');
-            await new Promise(resolve => setTimeout(resolve, Math.min(5_000, Math.max(delay, retryAfterMs))));
-            continue;
+        if (status === 409 && (payload.claimKey == null || payload.claimKey === row.key)) {
+          if (payload.error === 'ALREADY_CLAIMED') {
+            update({ ...row, outcome: 'already_claimed' }, 'acknowledged');
+            return { outcome: 'already_claimed' };
           }
-          update(row, transient ? 'uncertain' : 'failed', message);
-          services.pushToast(row.titleAr + (transient ? ' — تعذر تأكيد الاستلام' : ' — تعذر استلام المكافأة'), 'warning');
-          return false;
+          if (payload.error === 'CLAIM_EXPIRED') {
+            update({ ...row, outcome: 'expired' }, 'expired');
+            return { outcome: 'expired' };
+          }
         }
+        const transient = payload.ambiguous || status === 0 || status === 408 || status === 429 || status >= 500;
+        const delay = backoff[row.attempts - 1];
+        const retryAfterMs = (payload.retryAfterSeconds ?? 0) * 1000;
+        if (transient && delay !== undefined && retryAfterMs <= 5_000) {
+          row = update(row, 'retrying');
+          await new Promise(resolve => setTimeout(resolve, Math.max(delay, retryAfterMs)));
+          continue;
+        }
+        update({ ...row, outcome: 'failed' }, transient ? 'uncertain' : 'failed', message);
+        return { outcome: 'failed' };
       }
-
-      update(row, 'acknowledged');
-      services.playFeedbackSound();
-      emitStageEvent('claim', {
-        titleAr: row.titleAr, subtitleAr: 'تم استلام مكافأة الطائفة',
-        deltas: {
-          qi: receipt.qiAwarded ?? row.rewards.qi,
-          stones: receipt.stonesAwarded ?? row.rewards.stones,
-          essence: receipt.essenceAwarded ?? row.rewards.essence,
-          contribution: receipt.contributionAwarded ?? row.rewards.contribution,
-        },
-      });
-      return true;
     }
   }
 
   async function drain() {
-    let successes = 0;
     while (pending.length) {
-      const row = rows.get(pending.shift()!);
-      if (row && await send(row)) successes++;
+      const batch = pending.shift()!;
+      const counts = { awarded: 0, already_claimed: 0, expired: 0, failed: 0 };
+      const deltas = { qi: 0, stones: 0, essence: 0, contribution: 0 };
+      for (const key of batch) {
+        const result = await send(rows.get(key)!);
+        if (stopped) return;
+        counts[result.outcome]++;
+        if (result.outcome !== 'awarded') continue;
+        deltas.qi += result.receipt.qiAwarded;
+        deltas.stones += result.receipt.stonesAwarded;
+        deltas.essence += result.receipt.essenceAwarded;
+        deltas.contribution += result.receipt.contributionAwarded;
+      }
+      if (counts.awarded) {
+        services.playFeedbackSound();
+        emitStageEvent('claim', {
+          titleAr: batch.length === 1 ? rows.get(batch[0]!)!.titleAr : 'مكافآت الطائفة',
+          subtitleAr: 'تم استلام المكافأة', deltas,
+        });
+      }
+      if (batch.length > 1 || !counts.awarded) {
+        const summary = [
+          counts.awarded && 'تم استلام مكافآت ' + counts.awarded,
+          counts.already_claimed && 'سبق استلامها ' + counts.already_claimed,
+          counts.expired && 'انتهت مدتها ' + counts.expired,
+          counts.failed && 'تعذّر تأكيدها ' + counts.failed,
+        ].filter(Boolean).join(' · ');
+        services.pushToast(summary, counts.awarded === batch.length ? 'success' : 'warning');
+      }
     }
-    if (stopped) return;
-    if (successes > 1) services.pushToast('تم استلام مكافآت ' + successes + ' مهام', 'success');
     await services.refreshBootstrap(true);
   }
 

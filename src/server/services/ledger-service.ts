@@ -13,6 +13,7 @@ import type {
 import {
   asRecord,
   fetchLedgerEnrichmentMaps,
+  focusSeconds,
   resolveRowProjectsAndDuration,
 } from './ledger-enrichment';
 
@@ -213,13 +214,22 @@ function matchesSourceFilter(item: LedgerFeedItem, sources: Set<string>): boolea
   return false;
 }
 
+function followsCursor(item: LedgerFeedItem, cursor: ParsedLedgerCursor | null) {
+  if (!cursor) return true;
+  const date = item.effective_date ?? '';
+  if (cursor.kind === 'day') return date < cursor.date;
+  if (!cursor.date) return item.id < cursor.id;
+  return date < cursor.date || (date === cursor.date && item.id < cursor.id);
+}
+
 function matchesDirection(item: LedgerFeedItem, direction: LedgerDirectionFilter): boolean {
   if (direction === 'all') return true;
   const qi = item.qi_delta ?? 0;
   const st = item.stone_delta ?? 0;
   const es = item.essence_delta ?? 0;
   const co = (item.contribution_delta ?? 0) - (item.committed_delta ?? 0);
-  return direction === 'earn' ? (qi > 0 || st > 0 || es > 0 || co > 0) : (qi < 0 || st < 0 || es < 0 || co < 0);
+  const credits = item.credit_delta ?? 0;
+  return direction === 'earn' ? (credits > 0 || qi > 0 || st > 0 || es > 0 || co > 0) : (credits < 0 || qi < 0 || st < 0 || es < 0 || co < 0);
 }
 
 function matchesResource(item: LedgerFeedItem, resource: LedgerResourceFilter): boolean {
@@ -247,7 +257,7 @@ function matchesSearch(item: LedgerFeedItem, needle: string): boolean {
 function emptyPeriodTotals(): LedgerPeriodTotals {
   return {
     qi_in: 0, qi_out: 0, qi_net: 0, stones_in: 0, stones_out: 0, stones_net: 0,
-    essence_net: 0, contribution_net: 0, focus_seconds: 0, entry_count: 0, day_count: 0, breakthrough_count: 0,
+    credits_net: 0, essence_net: 0, contribution_net: 0, focus_seconds: 0, entry_count: 0, day_count: 0, breakthrough_count: 0,
   };
 }
 
@@ -300,16 +310,15 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
 
   if (isAuditOnly) {
     const sanitizedAudit: LedgerFeedItem[] = [];
-    let lastAuditId: number | null = parsedCursor?.kind === 'row' ? parsedCursor.id : null;
-    const upperDay = parsedCursor?.kind === 'day' ? parsedCursor.date : null;
-    const maxAuditChunks = 6;
-    let auditCapHit = false;
-    const desiredCount = dayLimit !== null ? 500 : limit + 1;
-
-    for (let chunk = 0; chunk < maxAuditChunks; chunk++) {
+    let lastAuditId: number | null = null;
+    const auditDays = new Set<string>();
+    let auditCount = 0;
+    while (true) {
       let auditQ = db.from('audit_log').select('*').order('id', { ascending: false }).limit(250);
       if (lastAuditId !== null) auditQ = auditQ.lt('id', lastAuditId);
-      if (dateTo) auditQ = auditQ.lte('created_at', `${dateTo}T23:59:59.999Z`);
+      // Include the UTC boundary on either side, then filter by the owner’s local calendar day.
+      if (dateTo) auditQ = auditQ.lte('created_at', new Date(Date.parse(dateTo) + 172800000).toISOString());
+      if (dateFrom) auditQ = auditQ.gte('created_at', prevCalendarDate(dateFrom));
       const { data, error } = await auditQ;
       if (error) throw new Error(`Failed to fetch audit_log: ${error.message}`);
       const batch = data ?? [];
@@ -320,7 +329,6 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
         const normalized = normalizeWard(r.payload_json ?? {}, 'out');
         try { assertPublicZeroLeak(normalized); } catch { continue; }
         const localDay = toLocalDate(String(r.created_at), timeZone);
-        if (upperDay && localDay >= upperDay) continue;
         if (dateFrom && localDay < dateFrom) continue;
         if (dateTo && localDay > dateTo) continue;
         const item: LedgerFeedItem = {
@@ -328,21 +336,17 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
           event_type: String(r.event_type ?? 'audit'), summary: String(r.event_type ?? 'تدقيق'),
           details_json: normalized as Record<string, unknown>, entry_type: 'audit',
         };
-        if (matchesSearch(item, search)) sanitizedAudit.push(item);
+        if (!matchesSearch(item, search)) continue;
+        auditCount++;
+        auditDays.add(localDay);
+        if (sanitizedAudit.length < 1201 && followsCursor(item, parsedCursor)) sanitizedAudit.push(item);
       }
       if (batch.length < 250) break;
-      if (dayLimit !== null) {
-        const distinctDays = new Set(sanitizedAudit.map((x) => x.effective_date ?? '')).size;
-        if (distinctDays > dayLimit) break;
-      } else if (sanitizedAudit.length >= desiredCount) {
-        break;
-      }
-      if (chunk === maxAuditChunks - 1) auditCapHit = true;
     }
 
     const sliced =
       dayLimit !== null
-        ? sliceByWholeDays(sanitizedAudit, dayLimit, auditCapHit)
+        ? sliceByWholeDays(sanitizedAudit, dayLimit)
         : {
             page: sanitizedAudit.slice(0, limit),
             hasMore: sanitizedAudit.length > limit,
@@ -351,7 +355,7 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
 
     const resp: LedgerFeedResponse = {
       items: sliced.page, breakthroughs: [], daySummaries: [],
-      periodTotals: { ...emptyPeriodTotals(), entry_count: sanitizedAudit.length },
+      periodTotals: { ...emptyPeriodTotals(), entry_count: auditCount, day_count: auditDays.size },
       availableProjects, nextCursor: sliced.nextCursor,
     };
     assertPublicZeroLeak(resp);
@@ -359,68 +363,9 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
   }
 
   // Include prevCalendarDate(dateFrom) in DB fetch so day-over-day comparison works on "اليوم"/"7 أيام"/"30 يوم".
-  // Keyset-chunk reads (C12) until we gather enough distinct calendar days or exhaust DB (up to 4,000 raw rows).
   const fetchFromDate = dateFrom ? prevCalendarDate(dateFrom) : null;
-  const CHUNK_SIZE = 500;
-  const MAX_CHUNKS = dayLimit !== null ? 8 : 3;
-  const rawRows: Array<Record<string, unknown>> = [];
-  let dbRowCapHit = false;
-  let chunkUpperDate: string | null =
-    parsedCursor?.kind === 'day'
-      ? prevCalendarDate(parsedCursor.date)
-      : parsedCursor?.kind === 'row' && parsedCursor.date
-        ? parsedCursor.date
-        : dateTo;
-  let chunkUpperId: number | null = parsedCursor?.kind === 'row' ? parsedCursor.id : null;
-
-  const btPromise = db.from('breakthrough_chronicle').select('*').order('reached_at', { ascending: false }).limit(200);
-  const distinctFetchedDates = new Set<string>();
-
-  for (let chunk = 0; chunk < MAX_CHUNKS; chunk++) {
-    let q = db
-      .from('ledger_entries')
-      .select('*')
-      .order('effective_date', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(CHUNK_SIZE);
-    if (fetchFromDate) q = q.gte('effective_date', fetchFromDate);
-    if (dateTo && (!chunkUpperDate || dateTo < chunkUpperDate)) q = q.lte('effective_date', dateTo);
-    if (chunkUpperDate && chunkUpperId !== null) {
-      q = q.or(`effective_date.lt.${chunkUpperDate},and(effective_date.eq.${chunkUpperDate},id.lt.${chunkUpperId})`);
-    } else if (chunkUpperDate) {
-      q = q.lte('effective_date', chunkUpperDate);
-    }
-    const { data, error } = await q;
-    if (error) throw new Error(`Failed to fetch ledger_entries: ${error.message}`);
-    const batch = (data ?? []) as Array<Record<string, unknown>>;
-    if (batch.length === 0) break;
-    rawRows.push(...batch);
-    for (const r of batch) {
-      const d = r.effective_date ? String(r.effective_date) : String(r.created_at ?? '').slice(0, 10);
-      if (d) distinctFetchedDates.add(d);
-    }
-    const tail = batch[batch.length - 1]!;
-    chunkUpperDate = tail.effective_date ? String(tail.effective_date) : String(tail.created_at ?? '').slice(0, 10);
-    chunkUpperId = Number(tail.id);
-
-    if (batch.length < CHUNK_SIZE) break;
-    // If no client-side filters are active and we already have > dayLimit + 1 distinct dates (including lookback), stop early
-    const noPostFilters =
-      sources.size === 0 && direction === 'all' && resource === 'all' && projectId === null && !breakthroughOnly && !search;
-    if (dayLimit !== null && noPostFilters && distinctFetchedDates.size >= dayLimit + 2) {
-      dbRowCapHit = true;
-      break;
-    }
-    if (dayLimit === null && rawRows.length >= 1500) {
-      dbRowCapHit = true;
-      break;
-    }
-    if (chunk === MAX_CHUNKS - 1) dbRowCapHit = true;
-  }
-
-  const btRes = await btPromise;
+  const btRes = await db.from('breakthrough_chronicle').select('*').order('reached_at', { ascending: false }).limit(200);
   if (btRes.error) throw new Error(`Failed to fetch breakthrough_chronicle: ${btRes.error.message}`);
-  const enrichMaps = await fetchLedgerEnrichmentMaps(db, rawRows);
 
   const pacingAt = (isoTs: string): number => {
     const ts = Date.parse(isoTs);
@@ -453,85 +398,100 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
   });
   const btDates = new Set(allBreakthroughs.map((b) => b.local_date));
 
-  const sanitizedAll: LedgerFeedItem[] = rawRows.map((r) => {
-    if (r.kind === 'inner_balance') return maskInnerBalance(r);
-    const meta = normalizeWard(asRecord(r.metadata_json), 'out') as Record<string, unknown>;
-    const { projects, durationSeconds } = resolveRowProjectsAndDuration(meta, enrichMaps, projectById);
-    return {
-      id: Number(r.id),
-      created_at: String(r.created_at),
-      effective_date: r.effective_date ? String(r.effective_date) : toLocalDate(String(r.created_at), timeZone),
-      entry_type: 'ledger',
-      source: r.source as LedgerFeedItem['source'],
-      kind: r.kind as LedgerFeedItem['kind'],
-      title: typeof r.title === 'string' ? r.title : '',
-      qi_delta: Number(r.qi_delta ?? 0),
-      stone_delta: Number(r.stone_delta ?? 0),
-      credit_delta: Number(r.credit_delta ?? 0),
-      essence_delta: Number(r.essence_delta ?? 0),
-      contribution_delta: Number(r.contribution_delta ?? 0),
-      committed_delta: Number(r.committed_delta ?? 0),
-      metadata_json: meta,
-      is_voided: enrichMaps.voidedSet.has(Number(r.id)),
-      duration_seconds: durationSeconds,
-      projects,
-    };
-  });
-
-  // Apply non-date filters first so the lookback day (prevCalendarDate(dateFrom)) uses identical filter semantics
-  const filteredWithLookback = sanitizedAll.filter((item) => {
-    if (!matchesSourceFilter(item, sources)) return false;
-    if (!matchesDirection(item, direction)) return false;
-    if (!matchesResource(item, resource)) return false;
-    if (projectId !== null && !(item.projects ?? []).some((p) => p.project_id === projectId)) return false;
-    if (breakthroughOnly && !btDates.has(item.effective_date ?? '')) return false;
-    if (!matchesSearch(item, search)) return false;
-    return true;
-  });
-
-  // Track preceding-day Qi net across filteredWithLookback (including the 1-day lookback before dateFrom)
-  const qiNetByDate = new Map<string, number>();
-  for (const it of filteredWithLookback) {
-    const d = it.effective_date ?? it.created_at.slice(0, 10);
-    qiNetByDate.set(d, (qiNetByDate.get(d) ?? 0) + (it.qi_delta ?? 0));
-  }
-
-  const filtered = dateFrom
-    ? filteredWithLookback.filter((it) => (it.effective_date ?? '') >= dateFrom)
-    : filteredWithLookback;
-
-  filtered.sort((a, b) => {
-    const da = a.effective_date ?? '';
-    const dbDate = b.effective_date ?? '';
-    return da !== dbDate ? (da < dbDate ? 1 : -1) : b.id - a.id;
-  });
-
+  // Scan the entire filter scope in bounded keyset batches. Only page candidates
+  // and one lookahead row are retained. The cursor never limits the aggregates.
+  const CHUNK_SIZE = 500;
+  let chunkUpperDate: string | null = null;
+  let chunkUpperId: number | null = null;
   const dayMap = new Map<string, LedgerDaySummary>();
+  const qiNetByDate = new Map<string, number>();
+  const counted = new Set<string>();
   const periodTotals = emptyPeriodTotals();
-  for (const item of filtered) {
-    const day = item.effective_date ?? item.created_at.slice(0, 10);
-    let s = dayMap.get(day);
-    if (!s) {
-      s = {
-        effective_date: day, qi_in: 0, qi_out: 0, qi_net: 0, stones_in: 0, stones_out: 0, stones_net: 0,
-        essence_net: 0, contribution_net: 0, focus_seconds: 0, entry_count: 0,
-        prev_day_date: null, prev_day_qi_net: null, qi_delta_pct_vs_prev: null, has_breakthrough: btDates.has(day),
-      };
-      dayMap.set(day, s);
+  const afterCursor: LedgerFeedItem[] = [];
+  const candidateLimit = dayLimit === null ? limit + 1 : 1201;
+  while (true) {
+    let q = db
+      .from('ledger_entries')
+      .select('*')
+      .order('effective_date', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(CHUNK_SIZE);
+    if (fetchFromDate) q = q.gte('effective_date', fetchFromDate);
+    if (dateTo) q = q.lte('effective_date', dateTo);
+    if (chunkUpperDate && chunkUpperId !== null) {
+      q = q.or(`effective_date.lt.${chunkUpperDate},and(effective_date.eq.${chunkUpperDate},id.lt.${chunkUpperId})`);
     }
-    const q = item.qi_delta ?? 0;
-    const st = item.stone_delta ?? 0;
-    const es = item.essence_delta ?? 0;
-    const co = (item.contribution_delta ?? 0) - (item.committed_delta ?? 0);
-    const dur = item.duration_seconds ?? 0;
-    s.qi_in += Math.max(0, q); s.qi_out += Math.max(0, -q); s.qi_net += q;
-    s.stones_in += Math.max(0, st); s.stones_out += Math.max(0, -st); s.stones_net += st;
-    s.essence_net += es; s.contribution_net += co; s.focus_seconds += dur; s.entry_count += 1;
+    const { data, error } = await q;
+    if (error) throw new Error(`Failed to fetch ledger_entries: ${error.message}`);
+    const batch = (data ?? []) as Array<Record<string, unknown>>;
+    if (batch.length === 0) break;
+    const enrichMaps = await fetchLedgerEnrichmentMaps(db, batch);
+    const sanitizedAll: LedgerFeedItem[] = batch.map((r) => {
+      if (r.kind === 'inner_balance') return maskInnerBalance(r);
+      const meta = normalizeWard(asRecord(r.metadata_json), 'out') as Record<string, unknown>;
+      const { projects, durationSeconds } = resolveRowProjectsAndDuration(meta, enrichMaps, projectById);
+      return {
+        id: Number(r.id),
+        created_at: String(r.created_at),
+        effective_date: r.effective_date ? String(r.effective_date) : toLocalDate(String(r.created_at), timeZone),
+        entry_type: 'ledger',
+        source: r.source as LedgerFeedItem['source'],
+        kind: r.kind as LedgerFeedItem['kind'],
+        title: typeof r.title === 'string' ? r.title : '',
+        qi_delta: Number(r.qi_delta ?? 0),
+        stone_delta: Number(r.stone_delta ?? 0),
+        credit_delta: Number(r.credit_delta ?? 0),
+        essence_delta: Number(r.essence_delta ?? 0),
+        contribution_delta: Number(r.contribution_delta ?? 0),
+        committed_delta: Number(r.committed_delta ?? 0),
+        metadata_json: meta,
+        is_voided: enrichMaps.voidedSet.has(Number(r.id)),
+        duration_seconds: durationSeconds,
+        projects,
+      };
+    });
 
-    periodTotals.qi_in += Math.max(0, q); periodTotals.qi_out += Math.max(0, -q); periodTotals.qi_net += q;
-    periodTotals.stones_in += Math.max(0, st); periodTotals.stones_out += Math.max(0, -st); periodTotals.stones_net += st;
-    periodTotals.essence_net += es; periodTotals.contribution_net += co; periodTotals.focus_seconds += dur;
-    periodTotals.entry_count += 1;
+    for (const item of sanitizedAll) {
+      if (!matchesSourceFilter(item, sources)) continue;
+      if (!matchesDirection(item, direction)) continue;
+      if (!matchesResource(item, resource)) continue;
+      if (projectId !== null && !(item.projects ?? []).some((p) => p.project_id === projectId)) continue;
+      if (breakthroughOnly && !btDates.has(item.effective_date ?? '')) continue;
+      if (!matchesSearch(item, search)) continue;
+      const day = item.effective_date ?? item.created_at.slice(0, 10);
+      qiNetByDate.set(day, (qiNetByDate.get(day) ?? 0) + (item.qi_delta ?? 0));
+      if (dateFrom && day < dateFrom) continue;
+      if (afterCursor.length < candidateLimit && followsCursor(item, parsedCursor)) afterCursor.push(item);
+      let s = dayMap.get(day);
+      if (!s) {
+        s = {
+          effective_date: day, qi_in: 0, qi_out: 0, qi_net: 0, stones_in: 0, stones_out: 0, stones_net: 0,
+          credits_net: 0, essence_net: 0, contribution_net: 0, focus_seconds: 0, entry_count: 0,
+          prev_day_date: null, prev_day_qi_net: null, qi_delta_pct_vs_prev: null, has_breakthrough: btDates.has(day),
+        };
+        dayMap.set(day, s);
+      }
+      const q = item.qi_delta ?? 0;
+      const st = item.stone_delta ?? 0;
+      const es = item.essence_delta ?? 0;
+      const co = (item.contribution_delta ?? 0) - (item.committed_delta ?? 0);
+      const dur = focusSeconds(item, enrichMaps, counted);
+      s.credits_net += item.credit_delta ?? 0;
+      periodTotals.credits_net += item.credit_delta ?? 0;
+      s.qi_in += Math.max(0, q); s.qi_out += Math.max(0, -q); s.qi_net += q;
+      s.stones_in += Math.max(0, st); s.stones_out += Math.max(0, -st); s.stones_net += st;
+      s.essence_net += es; s.contribution_net += co; s.focus_seconds += dur; s.entry_count += 1;
+
+      periodTotals.qi_in += Math.max(0, q); periodTotals.qi_out += Math.max(0, -q); periodTotals.qi_net += q;
+      periodTotals.stones_in += Math.max(0, st); periodTotals.stones_out += Math.max(0, -st); periodTotals.stones_net += st;
+      periodTotals.essence_net += es; periodTotals.contribution_net += co; periodTotals.focus_seconds += dur;
+      periodTotals.entry_count += 1;
+    }
+    const tail = batch[batch.length - 1]!;
+    chunkUpperDate = tail.effective_date ? String(tail.effective_date) : String(tail.created_at ?? '').slice(0, 10);
+    chunkUpperId = Number(tail.id);
+
+    if (batch.length < CHUNK_SIZE) break;
   }
 
   const daySummaries = Array.from(dayMap.values()).sort((a, b) => (a.effective_date < b.effective_date ? 1 : -1));
@@ -545,19 +505,10 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
     }
   }
 
-  const afterCursor = parsedCursor
-    ? filtered.filter((it) => {
-        const d = it.effective_date ?? '';
-        if (parsedCursor.kind === 'day') return d < parsedCursor.date;
-        if (parsedCursor.date) return d < parsedCursor.date || (d === parsedCursor.date && it.id < parsedCursor.id);
-        return it.id < parsedCursor.id;
-      })
-    : filtered;
-
   let page: LedgerFeedItem[];
   let nextCursor: string | null;
   if (dayLimit !== null) {
-    const sliced = sliceByWholeDays(afterCursor, dayLimit, dbRowCapHit);
+    const sliced = sliceByWholeDays(afterCursor, dayLimit);
     page = sliced.page;
     nextCursor = sliced.nextCursor;
   } else {

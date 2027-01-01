@@ -1,4 +1,5 @@
 import type { ConnectorSource } from '@/domain/types';
+import { getLatestSettingsVersion } from './settings-service';
 import { getEnv } from '@/server/config/env';
 import { dbRpc } from '@/server/db/rpc';
 import { getSupabaseAdmin } from '@/server/db/supabase';
@@ -12,11 +13,17 @@ export function registerPollHandler(source: ConnectorSource, handler: ScheduledP
 }
 
 const TEN_MINUTES_MS = 10 * 60_000;
-const FIFTEEN_MINUTES_MS = 15 * 60_000;
+const TICK_MS = 60_000;
+
+export function nextTogglDue(lastPollMs: number, intervalMinutes: number, retryAtMs = 0) {
+  return Math.max(lastPollMs + intervalMinutes * TICK_MS, retryAtMs);
+}
 const TWENTY_FOUR_HOURS_MS = 24 * 3_600_000;
 
 declare global {
   var __cultivationSchedulerStarted: boolean | undefined;
+  var __cultivationLastOtherTickMs: number | undefined;
+  var __cultivationTogglRetryAt: number | undefined;
   var __cultivationLastTogglTickMs: number | undefined;
   var __cultivationLastPruneMs: number | undefined;
   var __cultivationLastNovelPingMs: number | undefined;
@@ -86,10 +93,12 @@ export async function runSchedulerTick(options: { forceAll?: boolean } = {}): Pr
   // 1. Cultivation Supabase keep-alive + due 24h cooling-off promotion
   summary.promotedCoolingOff = await dbRpc.promoteDueSettings();
 
-  // 2. Run registered Timestripe & Mohasba poll handlers (10-min cadence)
-  for (const source of ['timestripe', 'mohasba'] as const) {
-    const handler = pollRegistry.get(source);
-    if (handler) {
+  // Keep the other connectors on their independent ten-minute cadence.
+  if (options.forceAll || nowMs - (globalThis.__cultivationLastOtherTickMs ?? 0) >= TEN_MINUTES_MS) {
+    globalThis.__cultivationLastOtherTickMs = nowMs;
+    for (const source of ['timestripe', 'mohasba'] as const) {
+      const handler = pollRegistry.get(source);
+      if (!handler) continue;
       try {
         summary[source] = await handler('cron');
       } catch (err) {
@@ -98,17 +107,24 @@ export async function runSchedulerTick(options: { forceAll?: boolean } = {}): Pr
     }
   }
 
-  // 3. Toggl poll on 15-min cadence (respects soft 8/12 cron budget inside handler)
-  const lastToggl = globalThis.__cultivationLastTogglTickMs ?? 0;
-  if (options.forceAll || nowMs - lastToggl >= FIFTEEN_MINUTES_MS) {
-    const togglHandler = pollRegistry.get('toggl');
-    if (togglHandler) {
-      globalThis.__cultivationLastTogglTickMs = nowMs;
-      try {
-        summary.toggl = await togglHandler('cron');
-      } catch (err) {
-        summary.toggl = { error: err instanceof Error ? err.message : 'poll_error' };
+  const toggl = pollRegistry.get('toggl');
+  if (toggl) {
+    try {
+      const { enabled, poll_interval_minutes } = (await getLatestSettingsVersion()).config_json.toggl;
+      const lastPoll = globalThis.__cultivationLastTogglTickMs ?? 0;
+      const retryAt = globalThis.__cultivationTogglRetryAt ?? 0;
+      const due = nextTogglDue(lastPoll, poll_interval_minutes, retryAt);
+      if (enabled && nowMs >= (options.forceAll ? retryAt : due)) {
+        globalThis.__cultivationLastTogglTickMs = nowMs;
+        const result = await toggl('cron');
+        summary.toggl = result;
+        if (result && typeof result === 'object' && 'retryAfterSeconds' in result &&
+            typeof result.retryAfterSeconds === 'number' && result.retryAfterSeconds > 0) {
+          globalThis.__cultivationTogglRetryAt = Date.now() + result.retryAfterSeconds * 1000;
+        }
       }
+    } catch (err) {
+      summary.toggl = { error: err instanceof Error ? err.message : 'poll_error' };
     }
   }
 
@@ -157,7 +173,7 @@ export async function startInProcessSchedulerOnce(): Promise<void> {
     void runSchedulerTick().catch((err) => {
       console.error('[cultivation-scheduler] tick failed:', err);
     });
-  }, TEN_MINUTES_MS);
+  }, TICK_MS);
 
   if (typeof timer.unref === 'function') {
     timer.unref();
