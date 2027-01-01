@@ -25,6 +25,6 @@ export function AbstinenceStats({ habit, lease, month }: { habit: HabitCard; lea
     <dl className={s.grid}>{stats.map(([title, value]) => <div key={title}>
       <dt>{title}</dt><dd className="font-bold text-(--jade)"><bdi dir="ltr">{value}</bdi></dd>
     </div>)}</dl>
-    <small>المدد بالأيام والساعات والدقائق والثواني. النسبة من إجمالي الوقت المتتبّع على أيام محلية بلا انتكاسة، بما فيها أيام الصدّ والانزلاق.</small>
+    <small>المدد بالأيام والساعات والدقائق. النسبة من إجمالي الوقت المتتبّع على أيام محلية بلا انتكاسة، بما فيها أيام الصدّ والانزلاق.</small>
   </section>;
 }

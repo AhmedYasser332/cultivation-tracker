@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { HabitCard } from '@/domain/vault/contracts';
 import type { Ready } from '@/client/vault/volatile-store';
 import type { Result } from '@/client/vault/transport';
-import { duration, useClock } from '@/client/vault/time';
+import { countdown, useClock } from '@/client/vault/time';
 import { useOccurrence, Vector } from './Fields';
 import s from './vault.module.css';
 
@@ -46,7 +46,7 @@ export function CrisisScreen({ session, habit, back }: Props) {
         {habit.reasons.map((text, i) => <li key={i}>{text}</li>)}
       </ul>
       {crisis ? <>
-        <bdi className={s.timer + ' text-center'} dir="ltr">{duration(remaining)}</bdi>
+        <bdi className={s.timer + ' text-center'} dir="ltr">{countdown(remaining)}</bdi>
         {breathing && <div aria-hidden="true" className={s.breath} />}
         <button aria-pressed={breathing} onClick={() => setBreathing(!breathing)}>
           {breathing ? 'إيقاف' : 'عرض'} دليل التنفس

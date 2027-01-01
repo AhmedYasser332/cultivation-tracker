@@ -26,7 +26,7 @@ export function HabitTimer({
     <>
       <div className={s.row}>
         <bdi className={s.timer} dir="ltr">{duration(elapsed)}</bdi>
-        <small>أيام : ساعات : دقائق : ثواني</small>
+        <small>أيام : ساعات : دقائق</small>
         {isScaled && scaling && (
           <small className="ms-auto rounded-md border px-2 py-0.5 text-xs">
             متدرّج · المرتبة <bdi dir="ltr">#{scaling.rank}</bdi> (<bdi dir="ltr">{(rules.daily.qi / 100).toFixed(2)}%</bdi>)

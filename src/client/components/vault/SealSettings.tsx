@@ -1,14 +1,152 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Ready } from '@/client/vault/volatile-store';
-import type { HabitCard } from '@/domain/vault/contracts';
+import type { PreviewChanged } from '@/client/vault/transport';
+import type { HabitCard, TrackedAtPreview } from '@/domain/vault/contracts';
 import { HabitDraftSchema, HabitRulesSchema, severityPreset, type HabitDraft, type HabitRules } from '@/domain/vault/rules';
-import { HabitSelect, Stamp } from './Fields';
+import { useClock } from '@/client/vault/time';
+import { formatNumber } from '@/domain/i18n/ar';
+import { HabitSelect, Stamp, useOccurrence } from './Fields';
 import { RuleEditor } from './RuleEditor';
 import { MilestoneRows } from './MilestoneRows';
 import { ReasonsEditor } from './ReasonsEditor';
 import { RewardCurve } from './RewardCurve';
 import { PrivateBackup } from './PrivateBackup';
 import s from './vault.module.css';
+
+function TrackedAtEditor({ session, habit }: { session: Ready; habit: HabitCard }) {
+  const { read, write, disabled, offline, lease } = session;
+  const now = useClock(lease);
+  const currentTracked = habit.trackedAt ?? habit.streakStartedAt;
+  const { field, selected, touched } = useOccurrence(habit, now, {
+    minMs: 0,
+    initialMs: Date.parse(currentTracked),
+    allowSameMinuteAsMin: true,
+    label: `تاريخ ووقت بداية الختم (${habit.zone})`,
+  });
+  const [review, setReview] = useState<{
+    trackedAt: string;
+    offsetMinutes: number;
+    preview: TrackedAtPreview;
+    revision: number;
+    changed: boolean;
+  }>();
+
+  const changedTime = touched && selected && selected.occurredAt !== currentTracked;
+
+  useEffect(() => {
+    if (!changedTime || !selected || offline) return;
+    let stale = false;
+    const t = setTimeout(async () => {
+      const val = {
+        habitId: habit.id,
+        expectedRev: habit.revision,
+        trackedAt: selected.occurredAt,
+        offsetMinutes: selected.offsetMinutes,
+      };
+      const res = await read({ op: 'previewTrackedAt', value: val }, (err: PreviewChanged) => {
+        if (!stale && 'revision' in err.replacement && 'newTrackedAt' in err.replacement.preview) {
+          setReview({
+            trackedAt: selected.occurredAt,
+            offsetMinutes: selected.offsetMinutes,
+            preview: err.replacement.preview,
+            revision: err.replacement.revision,
+            changed: true,
+          });
+        }
+      });
+      if (!stale && res) {
+        setReview({
+          trackedAt: selected.occurredAt,
+          offsetMinutes: selected.offsetMinutes,
+          preview: res,
+          revision: habit.revision,
+          changed: false,
+        });
+      }
+    }, 350);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
+  }, [changedTime, selected, habit.id, habit.revision, offline, read]);
+
+  async function saveTrackedAt() {
+    if (!review) return;
+    const res = await write(
+      {
+        op: 'setTrackedAt',
+        value: {
+          habitId: habit.id,
+          expectedRev: review.revision,
+          trackedAt: review.trackedAt,
+          offsetMinutes: review.offsetMinutes,
+        },
+        digest: review.preview.digest,
+      },
+      (err: PreviewChanged) => {
+        if ('revision' in err.replacement && 'newTrackedAt' in err.replacement.preview) {
+          setReview({
+            trackedAt: review.trackedAt,
+            offsetMinutes: review.offsetMinutes,
+            preview: err.replacement.preview,
+            revision: err.replacement.revision,
+            changed: true,
+          });
+        }
+      }
+    );
+    if (res) {
+      setReview(undefined);
+      session.notify('تم تحديث تاريخ بداية الختم وإعادة حساب الأيام فورًا.');
+    }
+  }
+
+  return (
+    <details className={s.panel}>
+      <summary>
+        تعديل تاريخ ووقت بداية الختم (الحالي: <Stamp at={currentTracked} zone={habit.zone} />)
+      </summary>
+      <div className={s.stack}>
+        <small>
+          يُنفَّذ فورًا حتى لو كان قفل العهد مفعلاً. يجب أن يكون أقدم من أو مساويًا لأول حدث على هذا الختم وأقدم من أي تعديل قواعد لاحق.
+        </small>
+        {field}
+        {changedTime && review && review.trackedAt === selected?.occurredAt && !offline && (
+          <div className={s.line + ' space-y-2'}>
+            {review.changed && (
+              <p role="alert" className={s.notice}>
+                تغيّرت المعاينة. راجع الأرقام الجديدة قبل الحفظ.
+              </p>
+            )}
+            <div className="text-xs">
+              تغيّر المستحقات المعلّقة:{' '}
+              <bdi dir="ltr">
+                {review.preview.pendingDelta.qi >= 0 ? '+' : ''}
+                {formatNumber(review.preview.pendingDelta.qi)} Qi
+              </bdi>{' '}
+              ·{' '}
+              <bdi dir="ltr">
+                {review.preview.pendingDelta.stones >= 0 ? '+' : ''}
+                {formatNumber(review.preview.pendingDelta.stones)}
+              </bdi>{' '}
+              حجر
+            </div>
+            {(review.preview.netDelta.qi !== 0 || review.preview.netDelta.stones !== 0) && (
+              <div className="text-xs">
+                تسوية على الرصيد الفعلي:{' '}
+                <bdi dir="ltr">{formatNumber(review.preview.netDelta.qi)} Qi</bdi> ·{' '}
+                <bdi dir="ltr">{formatNumber(review.preview.netDelta.stones)}</bdi> حجر
+              </div>
+            )}
+            <button type="button" className={s.primary} disabled={disabled} onClick={() => void saveTrackedAt()}>
+              حفظ تاريخ البداية الجديد
+            </button>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
 
 function Editor({ session, habit, saved }: { session: Ready; habit?: HabitCard; saved: (id: string) => void }) {
   const [draft, setDraft] = useState<HabitDraft>(() => habit
@@ -87,6 +225,7 @@ export function SealSettings({ session }: { session: Ready }) {
       <button disabled={!current} onClick={() => create(true)}>إضافة ختم جديد</button>
     </div>
     <Editor key={current ? current.id + current.revision : 'new'} session={session} habit={current} saved={select} />
+    {current && <TrackedAtEditor key={`tracked:${current.id}:${current.revision}`} session={session} habit={current} />}
     <PrivateBackup session={session} />
   </>;
 }

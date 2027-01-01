@@ -11,26 +11,53 @@ export function useClock(lease: Lease) {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Seal abstinence duration without seconds: DD:HH:MM. */
 export function duration(seconds: number) {
   const t = Math.floor(Math.max(0, seconds));
-  return [Math.floor(t / 86400), Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60]
-    .map(pad).join(':');
+  return [Math.floor(t / 86400), Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60]
+    .map(pad)
+    .join(':');
+}
+
+/** Active crisis breathing countdown with seconds: MM:SS (or HH:MM:SS if >= 1 hour). */
+export function countdown(seconds: number) {
+  const t = Math.floor(Math.max(0, seconds));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor(t / 60) % 60;
+  const s = t % 60;
+  return h > 0 ? [h, m, s].map(pad).join(':') : [m, s].map(pad).join(':');
 }
 
 export function localTime(ms: number, zone: string) {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'medium',
-    hourCycle: 'h23' }).format(ms).replace(' ', 'T');
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: zone,
+    dateStyle: 'short',
+    timeStyle: 'medium',
+    hourCycle: 'h23',
+  })
+    .format(ms)
+    .replace(' ', 'T');
+}
+
+/** Local wall-clock timestamp truncated to minute precision: YYYY-MM-DDTHH:MM. */
+export function localMinute(ms: number, zone: string) {
+  return localTime(ms, zone).slice(0, 16);
 }
 
 // Try both offsets around a transition and round-trip to reject skipped local times.
+// Accepts both minute-precision ("YYYY-MM-DDTHH:MM") and second-precision ("YYYY-MM-DDTHH:MM:SS").
 export function instants(local: string, zone: string) {
-  const wall = Date.parse(local + 'Z');
+  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) ? `${local}:00` : local;
+  const wall = Date.parse(normalized + 'Z');
   if (!Number.isFinite(wall)) return [];
-  const offsets = new Set([-86400000, 0, 86400000].map(delta => {
-    const sample = wall + delta;
-    return (Date.parse(localTime(sample, zone) + 'Z') - sample) / 60000;
-  }));
-  return [...offsets].flatMap(offsetMinutes => {
+  const offsets = new Set(
+    [-86400000, 0, 86400000].map((delta) => {
+      const sample = wall + delta;
+      return (Date.parse(localTime(sample, zone) + 'Z') - sample) / 60000;
+    })
+  );
+  return [...offsets].flatMap((offsetMinutes) => {
     const ms = wall - offsetMinutes * 60000;
     const clock = localTime(ms, zone);
     if (Date.parse(clock + 'Z') !== wall) return [];

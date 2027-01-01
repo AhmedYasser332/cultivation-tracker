@@ -25,6 +25,54 @@ export const PenaltySchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...event, kind: z.literal('relapse') }),
   z.strictObject({ ...event, kind: z.literal('near'), percent: z.int().min(1).max(100), wound: z.boolean() }),
 ])
+export const PenaltyBatchItemsSchema = z
+  .array(PenaltySchema)
+  .min(1)
+  .max(20)
+  .refine((items) => new Set(items.map((i) => i.habitId)).size === items.length, {
+    message: 'DUPLICATE_HABIT_IN_BATCH',
+  })
+
+export const EventDeleteInputSchema = z.strictObject({
+  eventId: id,
+  expectedRev: rev,
+})
+
+const editEventBase = {
+  eventId: id,
+  expectedRev: rev,
+  occurredAt: instant,
+  offsetMinutes: z.int().min(-840).max(840),
+}
+export const EventEditInputSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...editEventBase,
+    kind: z.literal('relapse'),
+    trigger,
+    mood,
+    note: z.string().max(2000).regex(/^[^\p{Cc}\p{Cf}]*$/u).optional(),
+  }),
+  z.strictObject({
+    ...editEventBase,
+    kind: z.literal('near'),
+    percent: z.int().min(1).max(100),
+    wound: z.boolean(),
+    trigger,
+    mood,
+    note: z.string().max(2000).regex(/^[^\p{Cc}\p{Cf}]*$/u).optional(),
+  }),
+  z.strictObject({
+    ...editEventBase,
+    kind: z.literal('offline_resist'),
+  }),
+])
+
+export const TrackedAtInputSchema = z.strictObject({
+  habitId: id,
+  expectedRev: rev,
+  trackedAt: instant,
+  offsetMinutes: z.int().min(-840).max(840),
+})
 const cursor = z.string().max(100).refine((s) => z.tuple([instant, id]).safeParse(s.split('|')).success)
 
 const historyKind = z.enum([
@@ -37,12 +85,18 @@ export type VaultViewMode = z.infer<typeof VaultViewModeSchema>
 export const VaultQuerySchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.enum(['snapshot', 'touch']) }),
   z.strictObject({ op: z.literal('preview'), value: PenaltySchema }),
+  z.strictObject({ op: z.literal('previewBatch'), items: PenaltyBatchItemsSchema }),
+  z.strictObject({ op: z.literal('previewEventDelete'), eventId: id, expectedRev: rev }),
+  z.strictObject({ op: z.literal('previewEventEdit'), value: EventEditInputSchema }),
+  z.strictObject({ op: z.literal('previewTrackedAt'), value: TrackedAtInputSchema }),
   z.strictObject({ op: z.literal('month'), habitId: id, month: z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/) }),
   z.strictObject({
     op: z.literal('history'),
     habitId: id.nullable().optional(),
     cursor: cursor.optional(),
     limit: z.int().min(1).max(100).optional(),
+    dayLimit: z.int().min(1).max(60).optional(),
+    dayCursor: z.iso.date().optional(),
     includeBuckets: z.boolean().optional(),
     day: z.iso.date().optional(),
     dateFrom: z.iso.date().optional(),
@@ -66,6 +120,10 @@ export const VaultCommandSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('cancel'), target, expectedRev: rev }),
   z.strictObject({ op: z.literal('claim'), habitId: id.nullable(), through: instant, attest: z.literal(true) }),
   z.strictObject({ op: z.literal('penalty'), value: PenaltySchema, digest }),
+  z.strictObject({ op: z.literal('penaltyBatch'), items: PenaltyBatchItemsSchema, digest }),
+  z.strictObject({ op: z.literal('deleteEvent'), eventId: id, expectedRev: rev, digest }),
+  z.strictObject({ op: z.literal('editEvent'), value: EventEditInputSchema, digest }),
+  z.strictObject({ op: z.literal('setTrackedAt'), value: TrackedAtInputSchema, digest }),
   z.strictObject({ op: z.literal('start'), habitId: id }),
   z.strictObject({ op: z.enum(['finish', 'cancelTimer']), crisisId: id }),
   z.strictObject({ op: z.literal('resisted'), habitId: id, occurredAt: instant, attest: z.literal(true) }),
@@ -89,6 +147,7 @@ export const PairedArchiveSchema = z.strictObject({
     offsets: rows,
     bucket_settlements: rows,
     offset_apps: rows,
+    adjustments: rows.optional().default([]),
     receipts: rows,
   }),
 })
@@ -96,6 +155,7 @@ export const PairedArchiveSchema = z.strictObject({
 const n = z.int().nonnegative()
 const vector = z.strictObject({ qi: n, stones: n, essence: n, contribution: n })
 const signed = z.int()
+const signedVector = z.strictObject({ qi: signed, stones: signed, essence: signed, contribution: signed })
 const delta = z.strictObject({ qi: signed, stones: signed, credits: signed, essence: signed, contribution: signed, committed: signed })
 const time = instant.nullable()
 const metric = z.number().nonnegative()
@@ -104,6 +164,7 @@ const card = HabitDraftSchema.safeExtend({
   id,
   revision: rev,
   zone: z.string(),
+  trackedAt: instant.optional(),
   archivedAt: time,
   streakStartedAt: instant,
   pending: vector,
@@ -117,6 +178,18 @@ const card = HabitDraftSchema.safeExtend({
   savedMinor: n.nullable(),
   savedMinutes: n.nullable(),
   crisis: crisis.nullable(),
+})
+
+const lastRelapse = z.strictObject({
+  eventId: id,
+  habitId: id,
+  habitTitle: z.string(),
+  kind: z.enum(['relapse', 'near']),
+  occurredAt: instant,
+  zone: z.string(),
+  trigger: trigger.nullable(),
+  mood: mood.nullable(),
+  note: z.string().nullable(),
 })
 
 const scaling = z.strictObject({
@@ -138,6 +211,7 @@ const snapshot = z.strictObject({
   revision: rev,
   pending: z.array(z.strictObject({ target, dueAt: instant })),
   wound: metric,
+  lastRelapse: lastRelapse.nullable().optional().default(null),
   scaling: scaling.optional().default({ rank: 1, realmNameAr: '', realmGap: 2500, nextRealmGap: 2700, iwLevels: 0 }),
 })
 
@@ -159,6 +233,65 @@ const preview = z.strictObject({
   newStart: instant,
 })
 
+const batchPreview = z.strictObject({
+  digest,
+  items: z.array(z.strictObject({
+    habitId: id,
+    revision: rev,
+    preview,
+  })),
+  combined: z.strictObject({
+    totalLossQi: signed,
+    totalLossStones: signed,
+    totalReversalQi: signed,
+    totalReversalStones: signed,
+    totalReversalEssence: signed,
+    totalWound: metric,
+    afterQi: signed,
+    afterStones: signed,
+    floorQi: n,
+  }),
+})
+
+const eventDeletePreview = z.strictObject({
+  eventId: id,
+  habitId: id,
+  kind: z.enum(['relapse', 'near', 'resist', 'offline_resist']),
+  refund: vector,
+  clawback: vector,
+  netDelta: signedVector,
+  afterQi: signed,
+  afterStones: signed,
+  woundRemoved: metric,
+  mergedStreak: z.boolean(),
+  digest,
+})
+
+const eventEditPreview = z.strictObject({
+  eventId: id,
+  habitId: id,
+  metadataOnly: z.boolean(),
+  netDelta: signedVector,
+  afterQi: signed,
+  afterStones: signed,
+  wound: metric,
+  expiresAt: time,
+  questUntil: time,
+  salvesPreserved: n,
+  digest,
+})
+
+const trackedAtPreview = z.strictObject({
+  habitId: id,
+  oldTrackedAt: instant,
+  newTrackedAt: instant,
+  netDelta: signedVector,
+  pendingDelta: signedVector,
+  afterQi: signed,
+  afterStones: signed,
+  digest,
+})
+
 const edit = z.strictObject({ rev, target, state: z.enum(['applied', 'pending', 'mixed']), dueAt: time })
 const completion = z.strictObject({
   state: z.enum(['completed', 'cancelled']),
@@ -167,7 +300,13 @@ const completion = z.strictObject({
   heart: n,
   remainingThisWeek: n,
 })
-export const changedPreview = z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview, revision: rev })
+export const changedPreview = z.union([
+  z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview, revision: rev }),
+  z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview: batchPreview, revisions: z.record(id, rev) }),
+  z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview: eventDeletePreview, revision: rev }),
+  z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview: eventEditPreview, revision: rev }),
+  z.strictObject({ error: z.literal('PREVIEW_CHANGED'), preview: trackedAtPreview, revision: rev }),
+])
 
 const pricingInfo = z.looseObject({
   rank: z.number().optional(),
@@ -200,6 +339,10 @@ export const VaultResults = {
   touch: z.strictObject({ expiresAt: instant }),
   snapshot,
   preview,
+  previewBatch: batchPreview,
+  previewEventDelete: eventDeletePreview,
+  previewEventEdit: eventEditPreview,
+  previewTrackedAt: trackedAtPreview,
   month: z.strictObject({
     stats: card,
     days: z.array(z.strictObject({
@@ -219,6 +362,9 @@ export const VaultResults = {
       trigger: trigger.nullable(),
       mood: mood.nullable(),
       note: z.string().nullable(),
+      percent: z.int().min(1).max(100).nullable().optional(),
+      woundPoints: metric.optional(),
+      woundEnabled: z.boolean().optional(),
       delta: z.union([delta, vector]).nullable(),
       reversal: z.union([delta, vector]).nullable().optional(),
       pricing: pricingInfo,
@@ -252,6 +398,7 @@ export const VaultResults = {
     })),
     breakthroughs: z.array(vaultBreakthrough).optional().default([]),
     nextCursor: cursor.nullable(),
+    nextDayCursor: z.iso.date().nullable().optional().default(null),
   }),
   create: edit,
   edit,
@@ -261,6 +408,10 @@ export const VaultResults = {
   cancel: edit,
   claim: z.strictObject({ paid: vector, bucketCount: n, appliedOffsets: vector }),
   penalty: z.strictObject({ applied: preview, revision: rev }),
+  penaltyBatch: z.strictObject({ applied: batchPreview, revisions: z.record(id, rev) }),
+  deleteEvent: z.strictObject({ applied: eventDeletePreview, revision: rev }),
+  editEvent: z.strictObject({ applied: eventEditPreview, revision: rev, eventId: id }),
+  setTrackedAt: z.strictObject({ applied: trackedAtPreview, revision: rev }),
   start: crisis.extend({ serverNow: instant }),
   finish: completion,
   cancelTimer: completion,
@@ -272,8 +423,14 @@ export type VaultQuery = z.infer<typeof VaultQuerySchema>
 export type VaultCommand = z.infer<typeof VaultCommandSchema>
 export type VaultSnapshot = z.infer<typeof snapshot>
 export type HabitCard = z.infer<typeof card>
+export type LastRelapse = z.infer<typeof lastRelapse>
 export type Penalty = z.infer<typeof PenaltySchema>
 export type Preview = z.infer<typeof preview>
+export type BatchPreview = z.infer<typeof batchPreview>
+export type EventDeletePreview = z.infer<typeof eventDeletePreview>
+export type EventEditPreview = z.infer<typeof eventEditPreview>
+export type TrackedAtPreview = z.infer<typeof trackedAtPreview>
+export type EventEditInput = z.infer<typeof EventEditInputSchema>
 export type PairedArchive = z.infer<typeof PairedArchiveSchema>
 export type VaultHistoryResult = z.infer<typeof VaultResults.history>
 export type VaultBreakthrough = z.infer<typeof vaultBreakthrough>

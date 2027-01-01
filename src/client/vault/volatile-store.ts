@@ -108,7 +108,9 @@ export function useVaultSession({ client, onPublicBalanceMutated }: SessionProps
             'crisisId' in command && snapshot?.habits.find(h => h.crisis?.id === command.crisisId)?.id;
           if (id) setAllowances(old => ({ ...old, [id]: result.remainingThisWeek }));
         }
-        if (['claim', 'penalty', 'finish', 'resisted'].includes(command.op)) onPublicBalanceMutated();
+        if (['claim', 'penalty', 'penaltyBatch', 'deleteEvent', 'editEvent', 'setTrackedAt', 'finish', 'resisted'].includes(command.op)) {
+          onPublicBalanceMutated();
+        }
         if ('target' in result) {
           notify(result.state === 'applied' ? 'حُفظ التعديل.' : 'أُدرج التعديل المؤجّل في قائمة الانتظار.');
         }

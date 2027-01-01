@@ -10,9 +10,9 @@ export function AtlasDrawer() {
   const { setAtlasOpen } = useCultivation();
   useLayoutEffect(() => {
     const dialog = ref.current!;
-    const trigger = document.activeElement;
+    const trigger = document.querySelector<HTMLElement>('[data-rank-badge]:not([data-mirror])');
     const mirror = dialog.firstElementChild as HTMLElement;
-    if (trigger instanceof HTMLElement && trigger.hasAttribute('data-rank-badge')) {
+    if (trigger) {
       const rect = trigger.getBoundingClientRect();
       mirror.hidden = false;
       mirror.style.left = rect.left + 'px';
@@ -25,15 +25,24 @@ export function AtlasDrawer() {
       dialog.lastElementChild?.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], { duration: 200, easing: 'ease-out' });
     }
     return () => {
-      dialog.close();
-      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+      if (dialog.open) dialog.close();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, []);
   return (
-    <dialog ref={ref} aria-label="أطلس المراتب" onCancel={() => setAtlasOpen(false)}
-      onClick={event => { if (event.target === event.currentTarget) setAtlasOpen(false); }}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(420px,100%)] max-w-none border-0 bg-(--spine-bg) p-0 backdrop:bg-(--backdrop)">
-      <div hidden className="fixed z-10"><RankBadge mirror /></div>
+    <dialog
+      ref={ref}
+      data-atlas-dialog=""
+      aria-label="أطلس المراتب"
+      onCancel={() => setAtlasOpen(false)}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) setAtlasOpen(false);
+      }}
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(420px,100%)] max-w-none border-0 bg-(--spine-bg) p-0 backdrop:bg-(--backdrop)"
+    >
+      <div hidden className="fixed z-10">
+        <RankBadge mirror />
+      </div>
       <RealmAtlasPanel />
     </dialog>
   );

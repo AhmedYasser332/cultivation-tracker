@@ -321,7 +321,7 @@ export function SealItemView({
   }
 
   // 'minimal' — calm low-distraction tiles
-  const hms = duration(elapsed).split(':').slice(1).join(':');
+  const hm = duration(elapsed).split(':').slice(1).join(':');
   return (
     <article className={s.panel + ' gap-2 p-3'} {...dragProps}>
       <ReorderHeader reorder={reorder} title={habit.title} />
@@ -342,7 +342,7 @@ export function SealItemView({
           <bdi dir="ltr">{days}</bdi> {days === 1 ? 'يوم' : 'أيام'}
         </span>
         <small className="tabular text-xs opacity-75">
-          <bdi dir="ltr">{hms}</bdi>
+          <bdi dir="ltr">{hm}</bdi>
         </small>
       </div>
 

@@ -6,6 +6,7 @@ import type { VaultBreakthrough, VaultHistoryResult } from '@/domain/vault/contr
 import { localTime } from '@/client/vault/time';
 import { formatNumber } from '@/domain/i18n/ar';
 import { moods, Stamp, triggers, Vector } from './Fields';
+import { EventManageModal } from './EventManageModal';
 import {
   VaultLedgerFilterBar,
   type VaultDatePreset,
@@ -129,7 +130,21 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
   const [fetching, setFetching] = useState(false);
   const [dayCollapsedOverrides, setDayCollapsedOverrides] = useState<Record<string, boolean>>({});
   const [collapseAllState, setCollapseAllState] = useState<boolean | null>(null);
+  const [manageTarget, setManageTarget] = useState<{ event: EventRow; mode: 'edit' | 'delete' } | null>(null);
   const reqIdRef = useRef(0);
+
+  const habitsById = useMemo(
+    () => new Map(snapshot.habits.map((h) => [h.id, h])),
+    [snapshot.habits]
+  );
+
+  const latestRelapseMsByHabit = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const h of snapshot.habits) {
+      map.set(h.id, Date.parse(h.streakStartedAt));
+    }
+    return map;
+  }, [snapshot.habits]);
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(searchInput.trim()), 250);
@@ -145,16 +160,16 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
   }, [datePreset, dateFrom, dateTo, todayIso]);
 
   const fetchChunk = useCallback(
-    async (cursor?: string) => {
+    async (dayCursor?: string) => {
       const reqId = ++reqIdRef.current;
       setFetching(true);
       try {
         const res = await read({
           op: 'history',
           habitId,
-          cursor,
+          dayLimit: 15,
+          dayCursor,
           includeBuckets: true,
-          limit: 80,
           kinds: selectedKinds.length > 0 ? selectedKinds : undefined,
           status: status !== 'all' ? status : undefined,
           dateFrom: effectiveDates.from,
@@ -163,7 +178,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
         });
         if (reqId !== reqIdRef.current || !res) return;
         setHistory((prev) =>
-          !cursor || !prev
+          !dayCursor || !prev
             ? res
             : {
                 events: dedupeById(prev.events, res.events),
@@ -171,6 +186,7 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                 buckets: dedupeById(prev.buckets, res.buckets),
                 breakthroughs: dedupeById(prev.breakthroughs, res.breakthroughs),
                 nextCursor: res.nextCursor,
+                nextDayCursor: res.nextDayCursor,
               }
         );
       } finally {
@@ -400,7 +416,12 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                       </div>
                     ))}
 
-                    {group.events.map((e) => (
+                    {group.events.map((e) => {
+                      const evHabit = (e.habitId ? habitsById.get(e.habitId) : undefined) ?? (habitId ? habitsById.get(habitId) : undefined);
+                      const isActiveHabit = !!evHabit && !evHabit.archivedAt;
+                      const canEditEvent = isActiveHabit && (e.kind === 'relapse' || e.kind === 'near' || e.kind === 'offline_resist');
+                      const canDeleteEvent = isActiveHabit && (e.kind === 'relapse' || e.kind === 'near' || e.kind === 'resist' || e.kind === 'offline_resist');
+                      return (
                       <div key={`ev:${e.id}`} className={s.line}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -409,7 +430,30 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                               <span className="rounded border px-1.5 py-0.5 text-xs">{e.habitTitle}</span>
                             )}
                           </div>
-                          <Stamp at={e.occurredAt} zone={zone} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Stamp at={e.occurredAt} zone={evHabit?.zone ?? zone} />
+                            {canEditEvent && (
+                              <button
+                                type="button"
+                                className="text-xs"
+                                disabled={session.disabled}
+                                onClick={() => setManageTarget({ event: e, mode: 'edit' })}
+                              >
+                                تعديل
+                              </button>
+                            )}
+                            {canDeleteEvent && (
+                              <button
+                                type="button"
+                                className="text-xs"
+                                disabled={session.disabled}
+                                style={{ color: 'var(--crimson-text)', borderColor: 'var(--crimson-border)' }}
+                                onClick={() => setManageTarget({ event: e, mode: 'delete' })}
+                              >
+                                حذف
+                              </button>
+                            )}
+                          </div>
                         </div>
                         {(e.trigger || e.mood) && (
                           <div className="text-xs opacity-80">
@@ -426,7 +470,8 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
                         )}
                         <PricingFormula pricing={e.pricing} />
                       </div>
-                    ))}
+                      );
+                    })}
 
                     {group.buckets.map((b) => {
                       const stateLabel = b.voidedAt
@@ -480,11 +525,32 @@ export function VaultDayLedger({ session, habitId }: { session: Ready; habitId: 
         </div>
       )}
 
-      {history?.nextCursor && (
-        <button type="button" disabled={fetching || offline} onClick={() => void fetchChunk(history.nextCursor!)}>
-          {fetching ? 'جارٍ التحميل…' : 'تحميل أيام أقدم'}
+      {history?.nextDayCursor && (
+        <button type="button" disabled={fetching || offline} onClick={() => void fetchChunk(history.nextDayCursor!)}>
+          {fetching ? 'جارٍ تحميل 15 يومًا أقدم…' : 'تحميل 15 يومًا أقدم'}
         </button>
       )}
+
+      {manageTarget && (() => {
+        const targetHabit =
+          (manageTarget.event.habitId ? habitsById.get(manageTarget.event.habitId) : undefined) ??
+          (habitId ? habitsById.get(habitId) : undefined);
+        if (!targetHabit) return null;
+        const latestStart = latestRelapseMsByHabit.get(targetHabit.id) ?? 0;
+        const hasNewerRelapse =
+          manageTarget.event.kind === 'relapse' && Date.parse(manageTarget.event.occurredAt) < latestStart;
+        return (
+          <EventManageModal
+            session={session}
+            event={manageTarget.event}
+            habit={targetHabit}
+            hasNewerRelapse={hasNewerRelapse}
+            initialMode={manageTarget.mode}
+            onClose={() => setManageTarget(null)}
+            onChanged={() => void fetchChunk()}
+          />
+        );
+      })()}
     </section>
   );
 }

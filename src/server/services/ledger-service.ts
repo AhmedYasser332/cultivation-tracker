@@ -68,6 +68,7 @@ export interface LedgerQueryParams {
   breakthroughOnly?: boolean;
   cursor?: string | null;
   limit?: number;
+  dayLimit?: number | null;
 }
 
 const SPEND_KINDS = new Set([
@@ -93,16 +94,97 @@ function toLocalDate(isoTs: string, timeZone: string): string {
   }
 }
 
-function parseCompositeCursor(cursor: string | null | undefined): { date: string | null; id: number } | null {
+export type ParsedLedgerCursor =
+  | { kind: 'day'; date: string }
+  | { kind: 'row'; date: string | null; id: number };
+
+export function parseCompositeCursor(cursor: string | null | undefined): ParsedLedgerCursor | null {
   if (!cursor) return null;
+  if (cursor.startsWith('day:')) {
+    const d = cursor.slice(4);
+    return ISO_DATE_RE.test(d) ? { kind: 'day', date: d } : null;
+  }
   if (cursor.includes('|')) {
     const [d, rawId] = cursor.split('|');
     const id = Number(rawId);
-    if (d && ISO_DATE_RE.test(d) && Number.isInteger(id) && id > 0) return { date: d, id };
+    if (d && ISO_DATE_RE.test(d) && Number.isInteger(id) && id > 0) return { kind: 'row', date: d, id };
     return null;
   }
   const id = Number(cursor);
-  return Number.isInteger(id) && id > 0 ? { date: null, id } : null;
+  return Number.isInteger(id) && id > 0 ? { kind: 'row', date: null, id } : null;
+}
+
+/**
+ * Slices descending-sorted ledger items into whole local calendar days (C12 lossless pagination).
+ * Never splits a calendar day unless a single day alone exceeds `maxItems` (falling back to row cursor).
+ * When `dbRowCapHit` is true and the oldest fetched day may be truncated by the SQL fetch cap,
+ * drops that incomplete boundary day (when >1 day exists) and sets `hasMore = true` so no rows are lost.
+ */
+export function sliceByWholeDays(
+  items: readonly LedgerFeedItem[],
+  dayLimit: number,
+  dbRowCapHit = false,
+  maxItems = 1200
+): { page: LedgerFeedItem[]; hasMore: boolean; nextCursor: string | null } {
+  if (items.length === 0) return { page: [], hasMore: false, nextCursor: null };
+
+  const groups: Array<{ date: string; rows: LedgerFeedItem[] }> = [];
+  for (const it of items) {
+    const d = it.effective_date ?? it.created_at.slice(0, 10);
+    const last = groups[groups.length - 1];
+    if (last && last.date === d) last.rows.push(it);
+    else groups.push({ date: d, rows: [it] });
+  }
+
+  // If the SQL fetch cap was hit and we don't already have > dayLimit groups,
+  // the final group's tail may be incomplete — drop it when >1 group exists so we never skip rows.
+  let usableGroups = groups;
+  let truncatedByCap = false;
+  if (dbRowCapHit && groups.length <= dayLimit && groups.length > 1) {
+    usableGroups = groups.slice(0, -1);
+    truncatedByCap = true;
+  }
+
+  const page: LedgerFeedItem[] = [];
+  let daysTaken = 0;
+  let hitSingleDayOverflow = false;
+  for (const g of usableGroups) {
+    if (daysTaken >= dayLimit) break;
+    if (page.length > 0 && page.length + g.rows.length > maxItems) break;
+    if (page.length === 0 && g.rows.length > maxItems) {
+      page.push(...g.rows.slice(0, maxItems));
+      hitSingleDayOverflow = true;
+      daysTaken = 1;
+      break;
+    }
+    page.push(...g.rows);
+    daysTaken += 1;
+  }
+
+  if (hitSingleDayOverflow) {
+    const lastRow = page[page.length - 1]!;
+    return {
+      page,
+      hasMore: true,
+      nextCursor: `${lastRow.effective_date ?? ''}|${lastRow.id}`,
+    };
+  }
+
+  const hasMore = daysTaken < usableGroups.length || truncatedByCap || (dbRowCapHit && groups.length === 1);
+  const lastDate = page.length > 0 ? (page[page.length - 1]!.effective_date ?? page[page.length - 1]!.created_at.slice(0, 10)) : null;
+  if (hasMore && dbRowCapHit && groups.length === 1) {
+    const lastRow = page[page.length - 1]!;
+    return {
+      page,
+      hasMore: true,
+      nextCursor: `${lastRow.effective_date ?? ''}|${lastRow.id}`,
+    };
+  }
+  return {
+    page,
+    hasMore,
+    nextCursor: hasMore && lastDate ? `day:${lastDate}` : null,
+  };
 }
 
 function realmGapForRank(rank: number, thresholds: Map<number, number>, pacingScale: number): number {
@@ -172,6 +254,10 @@ function emptyPeriodTotals(): LedgerPeriodTotals {
 export async function queryLedgerFeed(params: LedgerQueryParams): Promise<LedgerFeedResponse> {
   const db = getSupabaseAdmin();
   const limit = Math.max(1, Math.min(100, Math.trunc(Number.isFinite(params.limit) ? Number(params.limit) : 40)));
+  const dayLimit =
+    params.dayLimit != null && Number.isFinite(params.dayLimit)
+      ? Math.max(1, Math.min(60, Math.trunc(params.dayLimit)))
+      : null;
 
   const sourceList = (params.sources ?? []).map((s) => s.trim()).filter(Boolean);
   if (sourceList.length === 0 && params.filter && params.filter !== 'all') sourceList.push(params.filter.trim());
@@ -213,58 +299,127 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
   const thresholdMap = new Map((realmsRes.data ?? []).map((r) => [Number(r.rank), Number(r.base_qi_threshold)]));
 
   if (isAuditOnly) {
-    let auditQ = db.from('audit_log').select('*').order('id', { ascending: false }).limit(500);
-    if (parsedCursor) auditQ = auditQ.lt('id', parsedCursor.id);
-    const { data, error } = await auditQ;
-    if (error) throw new Error(`Failed to fetch audit_log: ${error.message}`);
-
     const sanitizedAudit: LedgerFeedItem[] = [];
-    for (const r of data ?? []) {
-      if (/vault|relapse|inner_?demon|habit|streak|crisis|wound|covenant|whisper/i.test(String(r.event_type ?? ''))) continue;
-      const normalized = normalizeWard(r.payload_json ?? {}, 'out');
-      try { assertPublicZeroLeak(normalized); } catch { continue; }
-      const localDay = toLocalDate(String(r.created_at), timeZone);
-      if (dateFrom && localDay < dateFrom) continue;
-      if (dateTo && localDay > dateTo) continue;
-      const item: LedgerFeedItem = {
-        id: Number(r.id), created_at: String(r.created_at), effective_date: localDay,
-        event_type: String(r.event_type ?? 'audit'), summary: String(r.event_type ?? 'تدقيق'),
-        details_json: normalized as Record<string, unknown>, entry_type: 'audit',
-      };
-      if (matchesSearch(item, search)) sanitizedAudit.push(item);
+    let lastAuditId: number | null = parsedCursor?.kind === 'row' ? parsedCursor.id : null;
+    const upperDay = parsedCursor?.kind === 'day' ? parsedCursor.date : null;
+    const maxAuditChunks = 6;
+    let auditCapHit = false;
+    const desiredCount = dayLimit !== null ? 500 : limit + 1;
+
+    for (let chunk = 0; chunk < maxAuditChunks; chunk++) {
+      let auditQ = db.from('audit_log').select('*').order('id', { ascending: false }).limit(250);
+      if (lastAuditId !== null) auditQ = auditQ.lt('id', lastAuditId);
+      if (dateTo) auditQ = auditQ.lte('created_at', `${dateTo}T23:59:59.999Z`);
+      const { data, error } = await auditQ;
+      if (error) throw new Error(`Failed to fetch audit_log: ${error.message}`);
+      const batch = data ?? [];
+      if (batch.length === 0) break;
+      lastAuditId = Number(batch[batch.length - 1]!.id);
+      for (const r of batch) {
+        if (/vault|relapse|inner_?demon|habit|streak|crisis|wound|covenant|whisper/i.test(String(r.event_type ?? ''))) continue;
+        const normalized = normalizeWard(r.payload_json ?? {}, 'out');
+        try { assertPublicZeroLeak(normalized); } catch { continue; }
+        const localDay = toLocalDate(String(r.created_at), timeZone);
+        if (upperDay && localDay >= upperDay) continue;
+        if (dateFrom && localDay < dateFrom) continue;
+        if (dateTo && localDay > dateTo) continue;
+        const item: LedgerFeedItem = {
+          id: Number(r.id), created_at: String(r.created_at), effective_date: localDay,
+          event_type: String(r.event_type ?? 'audit'), summary: String(r.event_type ?? 'تدقيق'),
+          details_json: normalized as Record<string, unknown>, entry_type: 'audit',
+        };
+        if (matchesSearch(item, search)) sanitizedAudit.push(item);
+      }
+      if (batch.length < 250) break;
+      if (dayLimit !== null) {
+        const distinctDays = new Set(sanitizedAudit.map((x) => x.effective_date ?? '')).size;
+        if (distinctDays > dayLimit) break;
+      } else if (sanitizedAudit.length >= desiredCount) {
+        break;
+      }
+      if (chunk === maxAuditChunks - 1) auditCapHit = true;
     }
-    const hasMore = sanitizedAudit.length > limit;
-    const page = hasMore ? sanitizedAudit.slice(0, limit) : sanitizedAudit;
+
+    const sliced =
+      dayLimit !== null
+        ? sliceByWholeDays(sanitizedAudit, dayLimit, auditCapHit)
+        : {
+            page: sanitizedAudit.slice(0, limit),
+            hasMore: sanitizedAudit.length > limit,
+            nextCursor: sanitizedAudit.length > limit ? String(sanitizedAudit[limit - 1]!.id) : null,
+          };
+
     const resp: LedgerFeedResponse = {
-      items: page, breakthroughs: [], daySummaries: [],
+      items: sliced.page, breakthroughs: [], daySummaries: [],
       periodTotals: { ...emptyPeriodTotals(), entry_count: sanitizedAudit.length },
-      availableProjects, nextCursor: hasMore ? String(page[page.length - 1]!.id) : null,
+      availableProjects, nextCursor: sliced.nextCursor,
     };
     assertPublicZeroLeak(resp);
     return resp;
   }
 
-  // Include prevCalendarDate(dateFrom) in DB fetch so day-over-day comparison works on "اليوم"/"7 أيام"/"30 يوم"
+  // Include prevCalendarDate(dateFrom) in DB fetch so day-over-day comparison works on "اليوم"/"7 أيام"/"30 يوم".
+  // Keyset-chunk reads (C12) until we gather enough distinct calendar days or exhaust DB (up to 4,000 raw rows).
   const fetchFromDate = dateFrom ? prevCalendarDate(dateFrom) : null;
-  let ledgerQuery = db
-    .from('ledger_entries')
-    .select('*')
-    .order('effective_date', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(1500);
-  if (fetchFromDate) ledgerQuery = ledgerQuery.gte('effective_date', fetchFromDate);
-  if (dateTo) ledgerQuery = ledgerQuery.lte('effective_date', dateTo);
-  // Push cursor upper bound into SQL when paginating deeper history so rows beyond 1,500 are always reachable
-  if (parsedCursor?.date) ledgerQuery = ledgerQuery.lte('effective_date', parsedCursor.date);
+  const CHUNK_SIZE = 500;
+  const MAX_CHUNKS = dayLimit !== null ? 8 : 3;
+  const rawRows: Array<Record<string, unknown>> = [];
+  let dbRowCapHit = false;
+  let chunkUpperDate: string | null =
+    parsedCursor?.kind === 'day'
+      ? prevCalendarDate(parsedCursor.date)
+      : parsedCursor?.kind === 'row' && parsedCursor.date
+        ? parsedCursor.date
+        : dateTo;
+  let chunkUpperId: number | null = parsedCursor?.kind === 'row' ? parsedCursor.id : null;
 
-  const [ledgerRes, btRes] = await Promise.all([
-    ledgerQuery,
-    db.from('breakthrough_chronicle').select('*').order('reached_at', { ascending: false }).limit(200),
-  ]);
-  if (ledgerRes.error) throw new Error(`Failed to fetch ledger_entries: ${ledgerRes.error.message}`);
+  const btPromise = db.from('breakthrough_chronicle').select('*').order('reached_at', { ascending: false }).limit(200);
+  const distinctFetchedDates = new Set<string>();
+
+  for (let chunk = 0; chunk < MAX_CHUNKS; chunk++) {
+    let q = db
+      .from('ledger_entries')
+      .select('*')
+      .order('effective_date', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(CHUNK_SIZE);
+    if (fetchFromDate) q = q.gte('effective_date', fetchFromDate);
+    if (dateTo && (!chunkUpperDate || dateTo < chunkUpperDate)) q = q.lte('effective_date', dateTo);
+    if (chunkUpperDate && chunkUpperId !== null) {
+      q = q.or(`effective_date.lt.${chunkUpperDate},and(effective_date.eq.${chunkUpperDate},id.lt.${chunkUpperId})`);
+    } else if (chunkUpperDate) {
+      q = q.lte('effective_date', chunkUpperDate);
+    }
+    const { data, error } = await q;
+    if (error) throw new Error(`Failed to fetch ledger_entries: ${error.message}`);
+    const batch = (data ?? []) as Array<Record<string, unknown>>;
+    if (batch.length === 0) break;
+    rawRows.push(...batch);
+    for (const r of batch) {
+      const d = r.effective_date ? String(r.effective_date) : String(r.created_at ?? '').slice(0, 10);
+      if (d) distinctFetchedDates.add(d);
+    }
+    const tail = batch[batch.length - 1]!;
+    chunkUpperDate = tail.effective_date ? String(tail.effective_date) : String(tail.created_at ?? '').slice(0, 10);
+    chunkUpperId = Number(tail.id);
+
+    if (batch.length < CHUNK_SIZE) break;
+    // If no client-side filters are active and we already have > dayLimit + 1 distinct dates (including lookback), stop early
+    const noPostFilters =
+      sources.size === 0 && direction === 'all' && resource === 'all' && projectId === null && !breakthroughOnly && !search;
+    if (dayLimit !== null && noPostFilters && distinctFetchedDates.size >= dayLimit + 2) {
+      dbRowCapHit = true;
+      break;
+    }
+    if (dayLimit === null && rawRows.length >= 1500) {
+      dbRowCapHit = true;
+      break;
+    }
+    if (chunk === MAX_CHUNKS - 1) dbRowCapHit = true;
+  }
+
+  const btRes = await btPromise;
   if (btRes.error) throw new Error(`Failed to fetch breakthrough_chronicle: ${btRes.error.message}`);
-
-  const rawRows = (ledgerRes.data ?? []) as Array<Record<string, unknown>>;
   const enrichMaps = await fetchLedgerEnrichmentMaps(db, rawRows);
 
   const pacingAt = (isoTs: string): number => {
@@ -393,15 +548,24 @@ export async function queryLedgerFeed(params: LedgerQueryParams): Promise<Ledger
   const afterCursor = parsedCursor
     ? filtered.filter((it) => {
         const d = it.effective_date ?? '';
+        if (parsedCursor.kind === 'day') return d < parsedCursor.date;
         if (parsedCursor.date) return d < parsedCursor.date || (d === parsedCursor.date && it.id < parsedCursor.id);
         return it.id < parsedCursor.id;
       })
     : filtered;
 
-  const hasMore = afterCursor.length > limit;
-  const page = hasMore ? afterCursor.slice(0, limit) : afterCursor;
-  const lastItem = page[page.length - 1];
-  const nextCursor = hasMore && lastItem ? `${lastItem.effective_date ?? ''}|${lastItem.id}` : null;
+  let page: LedgerFeedItem[];
+  let nextCursor: string | null;
+  if (dayLimit !== null) {
+    const sliced = sliceByWholeDays(afterCursor, dayLimit, dbRowCapHit);
+    page = sliced.page;
+    nextCursor = sliced.nextCursor;
+  } else {
+    const hasMore = afterCursor.length > limit;
+    page = hasMore ? afterCursor.slice(0, limit) : afterCursor;
+    const lastItem = page[page.length - 1];
+    nextCursor = hasMore && lastItem ? `${lastItem.effective_date ?? ''}|${lastItem.id}` : null;
+  }
 
   const visibleDates = new Set(page.map((p) => p.effective_date ?? ''));
   const minVisible = page.length > 0 ? page[page.length - 1]!.effective_date ?? '' : dateFrom ?? '';

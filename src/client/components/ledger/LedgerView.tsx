@@ -50,7 +50,7 @@ function buildLedgerParams(
   todayIso: string,
   cursor?: string | null
 ): URLSearchParams {
-  const params = new URLSearchParams({ limit: '40' });
+  const params = new URLSearchParams({ dayLimit: '15' });
   if (filters.sources.length > 0) params.set('sources', filters.sources.join(','));
   if (filters.direction !== 'all') params.set('direction', filters.direction);
   if (filters.resource !== 'all') params.set('resource', filters.resource);
@@ -292,7 +292,7 @@ export function LedgerView() {
             onClick={() => void loadFeed(nextCursor)}
             className="ct-surface-btn tap-target rounded-xl border px-6 py-2.5 text-xs font-semibold"
           >
-            {loadingMore ? 'جارٍ تحميل أيام أقدم...' : 'تحميل المزيد'}
+            {loadingMore ? 'جارٍ تحميل 15 يومًا أقدم...' : 'تحميل 15 يومًا أقدم'}
           </button>
         </div>
       ) : null}

@@ -29,6 +29,8 @@ export async function GET(req: Request) {
   const cursor = url.searchParams.get('cursor');
   const limitParam = url.searchParams.get('limit');
   const limit = limitParam ? Number(limitParam) : 40;
+  const dayLimitParam = url.searchParams.get('dayLimit');
+  const dayLimit = dayLimitParam ? Number(dayLimitParam) : null;
 
   const feed = await queryLedgerFeed({
     filter,
@@ -42,6 +44,7 @@ export async function GET(req: Request) {
     breakthroughOnly,
     cursor,
     limit: Number.isFinite(limit) ? limit : 40,
+    dayLimit: dayLimit !== null && Number.isFinite(dayLimit) ? dayLimit : null,
   });
 
   return jsonNoStore(normalizeWard(feed, 'out'), 200);

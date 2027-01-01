@@ -5,6 +5,7 @@ import type { HabitCard } from '@/domain/vault/contracts';
 import { localTime } from '@/client/vault/time';
 import { moods, Stamp, triggers, Vector } from './Fields';
 import { AbstinenceStats } from './AbstinenceStats';
+import { EventManageModal } from './EventManageModal';
 import { MonthCalendar } from './MonthCalendar';
 import { RewardCurve } from './RewardCurve';
 import { VaultDayLedger } from './VaultDayLedger';
@@ -20,21 +21,56 @@ const kinds = {
   redemption: 'تعافٍ',
 };
 
-function DayEvents({ events, zone }: { events: Page['events']; zone: string }) {
+function DayEvents({
+  events,
+  habit,
+  disabled,
+  onManage,
+}: {
+  events: Page['events'];
+  habit: HabitCard;
+  disabled: boolean;
+  onManage: (event: Page['events'][number], mode: 'edit' | 'delete') => void;
+}) {
+  const active = !habit.archivedAt;
   return (
     <ol className={s.stack}>
-      {events.map((e) => (
-        <li key={e.id} className={s.line}>
-          <div className={s.row}>
-            <strong>{kinds[e.kind]}</strong>
-            <Stamp at={e.occurredAt} zone={zone} />
-          </div>
-          {e.trigger && <span>{triggers[e.trigger]} </span>}
-          {e.mood && <span>{moods[e.mood]}</span>}
-          {e.note && <p>{e.note}</p>}
-          {e.delta && <Vector value={e.delta} />}
-        </li>
-      ))}
+      {events.map((e) => {
+        const canEdit = active && (e.kind === 'relapse' || e.kind === 'near' || e.kind === 'offline_resist');
+        const canDelete = active && (e.kind === 'relapse' || e.kind === 'near' || e.kind === 'resist' || e.kind === 'offline_resist');
+        return (
+          <li key={e.id} className={s.line}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className={s.row}>
+                <strong>{kinds[e.kind]}</strong>
+                <Stamp at={e.occurredAt} zone={habit.zone} />
+              </div>
+              <div className="flex items-center gap-1.5">
+                {canEdit && (
+                  <button type="button" className="text-xs" disabled={disabled} onClick={() => onManage(e, 'edit')}>
+                    تعديل
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    type="button"
+                    className="text-xs"
+                    disabled={disabled}
+                    style={{ color: 'var(--crimson-text)', borderColor: 'var(--crimson-border)' }}
+                    onClick={() => onManage(e, 'delete')}
+                  >
+                    حذف
+                  </button>
+                )}
+              </div>
+            </div>
+            {e.trigger && <span>{triggers[e.trigger]} </span>}
+            {e.mood && <span>{moods[e.mood]}</span>}
+            {e.note && <p>{e.note}</p>}
+            {e.delta && <Vector value={e.delta} />}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -46,6 +82,7 @@ function SingleHabitAnalytics({ session, habit }: { session: Ready; habit: Habit
   const [calendar, setCalendar] = useState<Result<'month'>>();
   const [day, select] = useState('');
   const [dayState, setDayState] = useState<{ day: string; events: Page['events'] } | null>(null);
+  const [manageTarget, setManageTarget] = useState<{ event: Page['events'][number]; mode: 'edit' | 'delete' } | null>(null);
 
   useEffect(() => {
     let stale = false;
@@ -104,9 +141,28 @@ function SingleHabitAnalytics({ session, habit }: { session: Ready; habit: Habit
                 </h3>
                 <button onClick={() => select('')}>إغلاق التفاصيل</button>
               </div>
-              <DayEvents events={sameDay} zone={zone} />
+              <DayEvents
+                events={sameDay}
+                habit={habit}
+                disabled={session.disabled}
+                onManage={(ev, mode) => setManageTarget({ event: ev, mode })}
+              />
               {dayLoading ? <p>جارٍ استكمال أحداث اليوم…</p> : !sameDay.length && <p>لا أحداث في هذا اليوم.</p>}
             </section>
+          )}
+          {manageTarget && (
+            <EventManageModal
+              session={session}
+              event={manageTarget.event}
+              habit={habit}
+              hasNewerRelapse={
+                manageTarget.event.kind === 'relapse' &&
+                Date.parse(manageTarget.event.occurredAt) < Date.parse(habit.streakStartedAt)
+              }
+              initialMode={manageTarget.mode}
+              onClose={() => setManageTarget(null)}
+              onChanged={() => setDayState(null)}
+            />
           )}
         </>
       )}

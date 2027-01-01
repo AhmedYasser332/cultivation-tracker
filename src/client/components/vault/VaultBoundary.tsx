@@ -61,7 +61,14 @@ export function VaultBoundary({ onOpenChange }: { onOpenChange: (value: boolean)
 
     function dismiss() { lock(); }
     function activate(event: Event) {
-      if (event instanceof CustomEvent && event.detail instanceof MouseEvent && event.detail.isTrusted) {
+      if (!(event instanceof CustomEvent)) return;
+      const detail = event.detail;
+      const isPointer = typeof PointerEvent !== 'undefined' && detail instanceof PointerEvent;
+      const isTrustedBadgeEvent =
+        (detail instanceof MouseEvent || isPointer) &&
+        detail.isTrusted &&
+        (detail.target instanceof Element ? Boolean(detail.target.closest('[data-rank-badge]')) : true);
+      if (isTrustedBadgeEvent) {
         void open();
       }
     }
@@ -77,8 +84,12 @@ export function VaultBoundary({ onOpenChange }: { onOpenChange: (value: boolean)
       pending = true;
       const id = ++generation;
       focus = document.activeElement?.closest<HTMLElement>('[data-rank-badge]') ??
-        document.querySelector<HTMLElement>('[data-rank-badge]');
-      if (document.querySelector('dialog[open]')) setAtlasOpen(false);
+        document.querySelector<HTMLElement>('[data-rank-badge]:not([data-mirror])');
+      const atlasDialog = document.querySelector<HTMLDialogElement>('dialog[data-atlas-dialog][open]');
+      if (atlasDialog) {
+        atlasDialog.close();
+        setAtlasOpen(false);
+      }
       try {
         const { createTransport } = await import('@/client/vault/transport');
         if (id !== generation) return;
